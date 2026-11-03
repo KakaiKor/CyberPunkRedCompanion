@@ -1,0 +1,64 @@
+/* ============================================================
+   DESIGN TOKENS — единый источник правды.
+   Загружается ПОСЛЕ base.css и ПЕРЕД components.css.
+   ============================================================ */
+:root {
+  /* Surfaces */
+  --bg:            #0b0e14;
+  --surface:       #121826;
+  --surface-2:     #1a2233;
+  --surface-3:     #0f1219;
+  --border:        #28334a;
+  --border-soft:   #1f2937;
+
+  /* Text */
+  --text:          #e9eef7;
+  --dim:           #93a3bc;
+  --faint:         #6b7890;
+
+  /* Accents */
+  --brand:         #ff2e63;
+  --brand-soft:    rgba(255, 46, 99, .14);
+  --cyan:          #22d3ee;
+  --cyan-soft:     rgba(34, 211, 238, .12);
+  --ok:            #34d399;
+  --warn:          #fbbf24;
+  --amber:         #fb923c;
+
+  /* Stat colors */
+  --hp:            #ff5c77;
+  --hum:           #22d3ee;
+  --money:         #fbbf24;
+  --rep:           #fb923c;
+  --ip:            #34d399;
+
+  /* Shape */
+  --radius:        12px;
+  --radius-sm:     8px;
+  --shadow:        0 10px 30px rgba(0,0,0,.35);
+  --shadow-soft:   0 4px 12px rgba(0,0,0,.28);
+  --glow-cyan:     0 0 20px rgba(34,211,238,.25);
+  --glow-brand:    0 6px 20px rgba(255,46,99,.28);
+
+  /* Type */
+  --mono:    ui-monospace, 'Cascadia Mono', 'JetBrains Mono', Consolas, monospace;
+  --sans:    'Inter', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  --display: 'Orbitron', 'Advent Pro', 'Consolas', monospace;
+
+  /* ============================================================
+     LEGACY ALIASES — чтобы старый код не сломался.
+     Удалить после миграции gameplay-*.css на новые токены.
+     ============================================================ */
+  --bg-dark:        var(--bg);
+  --bg-card:        var(--surface);
+  --bg-hover:       var(--surface-2);
+  --bg-card-hover:  var(--surface-2);   /* была необъявлена в components.css */
+  --text-primary:   var(--text);
+  --text-secondary: var(--dim);
+  --accent-red:     var(--brand);
+  --accent-orange:  var(--amber);
+  --accent-green:   var(--ok);
+  --accent-cyan:    var(--cyan);        /* была необъявлена */
+  --border-color:   var(--border);
+  --glitch-duration: .9s;
+}

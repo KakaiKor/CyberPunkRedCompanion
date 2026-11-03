@@ -1,0 +1,273 @@
+/* ============================================================
+   PHASE 1 OVERRIDES — очищенный слой поверх components.css
+   Не заменяет оригинал. Загружается ПОСЛЕ components/*,
+   ПЕРЕД cyberpunk-theme.css.
+   ============================================================ */
+
+/* ---------- Body ---------- */
+body {
+  font-family: var(--sans);
+  background-color: var(--bg);
+  color: var(--text);
+}
+
+/* ---------- App header ---------- */
+header {
+  background: var(--surface);
+  border: 1px solid var(--border-soft);
+  border-bottom: 2px solid var(--brand);
+  border-radius: var(--radius);
+  padding: 14px 18px;
+  box-shadow: var(--shadow-soft);
+}
+h1 {
+  font-size: 1.55rem;
+  letter-spacing: 1px;
+  background: linear-gradient(135deg, var(--brand), var(--amber));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* ---------- Search / toolbar ---------- */
+#globalSearch {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 10px 15px;
+  color: var(--text);
+}
+#globalSearch:focus {
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 2px var(--cyan-soft);
+  outline: none;
+}
+.reset-btn, .tool-btn {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--text);
+  padding: 8px 14px;
+  transition: background .15s, border-color .15s, color .15s;
+}
+.reset-btn:hover, .tool-btn:hover {
+  background: var(--brand-soft);
+  border-color: var(--brand);
+  color: var(--text);
+}
+
+/* ---------- Tabs ---------- */
+.main-tabs, .sub-tabs {
+  border-bottom-color: var(--border);
+}
+.tab-btn, .sub-tab-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  color: var(--dim);
+  transition: background .15s, color .15s, border-color .15s;
+}
+.tab-btn:hover, .sub-tab-btn:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.tab-btn.active, .sub-tab-btn.active {
+  background: var(--brand-soft);
+  border-color: rgba(255, 46, 99, .5);
+  color: var(--text);
+  box-shadow: none;
+}
+.tab-btn.active::after, .sub-tab-btn.active::after {
+  display: none;
+}
+
+/* ---------- Cards ---------- */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+  padding: 18px;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  transition: border-color .15s, box-shadow .15s;
+  animation: cardFadeIn .3s ease-out;
+}
+.card:hover {
+  transform: none;
+  border-color: var(--border);
+  box-shadow: var(--shadow-soft);
+}
+.card h3 {
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: .2px;
+  padding-left: 10px;
+  border-left: 3px solid var(--brand);
+  margin-bottom: 14px;
+}
+
+/* ---------- Forms ---------- */
+input, select, textarea {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  padding: 8px 12px;
+  font-family: inherit;
+  font-size: .9rem;
+  transition: border-color .15s, box-shadow .15s;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: var(--cyan);
+  outline: none;
+  box-shadow: 0 0 0 2px var(--cyan-soft);
+}
+select option {
+  background: var(--surface-2);
+  color: var(--text);
+}
+label {
+  font-weight: 500;
+  color: var(--text);
+}
+
+/* Кнопки — все, включая .cyber-btn (он без своих стилей в базе) */
+button {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  padding: 8px 14px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background .15s, border-color .15s, color .15s;
+}
+button:hover {
+  background: var(--brand-soft);
+  border-color: var(--brand);
+  color: var(--text);
+}
+
+/* ---------- Info block ---------- */
+.info-block {
+  background: var(--surface-3);
+  border-left: 4px solid var(--brand);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  color: var(--text);
+}
+
+/* ---------- Tables ---------- */
+.cyber-table {
+  font-size: .85rem;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.cyber-table th, .cyber-table td {
+  border-color: var(--border);
+  padding: 8px 10px;
+  vertical-align: top;
+}
+.cyber-table th {
+  background: var(--surface-2);
+  color: var(--brand);
+  font-weight: 600;
+}
+.cyber-table tr:hover {
+  background: rgba(255, 46, 99, .10);
+  box-shadow: inset 0 0 0 1px rgba(255, 46, 99, .35);
+}
+
+/* ---------- NEW PRIMITIVES (аддитивно) ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: center;
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 600;
+  border: 1px solid transparent;
+  transition: background .15s, border-color .15s, box-shadow .15s, transform .1s;
+}
+.btn:active { transform: translateY(1px); }
+.btn-primary {
+  background: linear-gradient(135deg, var(--brand), var(--hp));
+  color: #fff;
+  border: none;
+  box-shadow: var(--glow-brand);
+}
+.btn-primary:hover {
+  box-shadow: 0 8px 26px rgba(255, 46, 99, .4);
+  background: linear-gradient(135deg, #ff4577, var(--hp));
+}
+.btn-ghost {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+.btn-ghost:hover {
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+.btn-cyan {
+  background: var(--cyan-soft);
+  border: 1px solid rgba(34, 211, 238, .35);
+  color: var(--cyan);
+}
+.btn-cyan:hover {
+  background: rgba(34, 211, 238, .2);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  background: var(--surface-2);
+  border: 1px solid var(--border-soft);
+  color: var(--text);
+}
+.chip .v {
+  font-family: var(--mono);
+  font-weight: 700;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .3px;
+}
+.tag-x2   { background: rgba(251, 191, 36, .15); color: var(--warn); }
+.tag-base { background: var(--cyan-soft);          color: var(--cyan); }
+
+.bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.bar > i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  transition: width .3s ease;
+}
+
+/* ---------- Адаптив ---------- */
+@media (max-width: 700px) {
+  h1 { font-size: 1.2rem; }
+  .card { padding: 14px; }
+  .btn  { padding: 9px 14px; font-size: 13px; }
+}
