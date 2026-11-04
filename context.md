@@ -869,3 +869,176 @@ css/gameplay/combat-help.css — стили травм, урона, кнопок
 🩹 Кнопка ✖ прямо в карточке для снятия травмы одним кликом.
 
 🌧 Атмосфера ЮКИ (время, погода, слух дня).
+---
+
+## Сессия 4 — Редизайн UI (v0.0.0.23)
+
+### Общая задача
+
+Мокап `redesign_mockup.html` — целевой UX. **Цвета — НЕ из мокапа**, а из `tokens.css` (`--brand`, `--cyan`, `--surface`, `--border-soft`, `--text`, `--dim`, `--mono`). Логика функционала сохраняется, меняется только подача.
+
+Стратегия: **постепенные шаги**, каждый шаг проверяется в браузере.
+
+### ⚠️ Важные ограничения сессии
+
+- **Визард создания персонажа НЕ трогается** (по запросу пользователя). Шаг 4 из плана отменён.
+- Правая колонка «Основное» (`Проверка навыка` + `ЮКИ`) — **порядок не менялся** (пока).
+- `#characterCardContainer` (большая карточка `CharacterHelper` внизу) — **оставлен как есть** (решение A: не трогаем).
+
+---
+
+### 1. Критический баг-фикс: переключение табов в визарде
+
+**Симптом:** выбор в визарде (Роль, Стиль, Расходы, ХАР, Снаряжение, Навыки, Импланты) применялся только при переключении таба шагов.
+
+**Причина:** `modules/wizard/wizard-core.js` использует `icon()` в `saveProgress()`, но не импортирует его → `ReferenceError: icon is not defined`. Обработчики падали на `saveProgress()` и не доходили до `renderStep()`.
+
+**Фикс:** добавлен `import { icon } from '../ui/icons.js';` в шапку `wizard-core.js`.
+
+### 2. Онбординг при первом заходе
+
+Новый файл **`js/modules/onboarding.js`** (`class Onboarding`, `initOnboarding()`).
+
+- Показывается один раз при `localStorage.getItem('cpr_onboarding_done') !== 'true'`.
+- «Я игрок» → вкладка «Персонаж» + существующая модалка визарда (если персонажа нет).
+- «Я мастер» → вкладка «GM инструменты».
+- «Пропустить» → как «Игрок», без модалки.
+- Пишет `cpr_mode` (`player` / `gm`) — используется `ModeSwitch`.
+- Метод `_injectOverlay()` создаёт DOM сам, если `#onboardingOverlay` нет в HTML (страховка).
+- Метод `window.onboarding.reset()` — перезапустить онбординг.
+- Эмитит событие `onboarding:completed` с `{ mode }` — на него подписан `ModeSwitch`.
+
+**CSS:** новый файл **`css/onboarding.css`** (импортируется в `style.css` **после** `tokens.css`). Использует только токены, нейтрален к `cyberpunk-theme`.
+
+### 3. Mode switch «Игрок / Мастер»
+
+Новый файл **`js/modules/mode-switch.js`** (`class ModeSwitch`, `initModeSwitch()`).
+
+- Кнопки в шапке: `<div class="mode-switch" id="modeSwitch">` с `.mode-btn[data-mode="player|gm"]`.
+- Режим в `localStorage` под `cpr_mode`. На `body` — `data-mode="player|gm"`.
+- Вкладки `tab-gm` и `tab-story` помечены `data-gm-only` → в режиме «Игрок» скрыты.
+- При уходе из GM-режима, если активна GM-вкладка, мягко переключается на «Персонаж».
+- Слушает `onboarding:completed`, применяет режим.
+- Метод `window.modeSwitch.toggle()` — для консоли и тестов.
+- Эмитит `mode:changed` с `{ mode }` (задел на будущее).
+
+**Стили** — секция `MODE SWITCH` в `css/onboarding.css`.
+
+### 4. Hero-блок «Основное»
+
+Новый файл **`css/dashboard.css`** (импорт `@import url(./css/dashboard.css);` уже был в `style.css`, но файла не существовало — создан).
+
+- HTML: `.dash-hero#dashHero` перед `.card-grid` внутри `#char-main`.
+- Поля: `#heroAvatar`, `#heroName`, `#heroSub`, кнопки `#heroEditBtn` / `#heroNewBtn`.
+- `character-helper.js`: новый метод `renderHeroBlock({ name, role, roleRank, avatar })`.
+- Вызывается из `displaySavedCharacterCard()`.
+- Кнопки в `main.js` → `.click()` на существующие `#editCardBtn` / `#openWizardModalBtn`.
+
+### 5. «Состояние» — 6 чипсов + 2 прогресс-бара
+
+**УДЧ как 6-й чипс (вместо отдельного `char-luck-bar`)** — HTML `#cqsLuckChip` внутри `#charQuickStats`:
+
+- Клик по чипсу → потратить 1 УДЧ.
+- Кнопка `↺` (`#cqsLuckResetBtn`) внутри чипса → восстановить до максимума. Видна на hover (на мобильных — всегда).
+
+**`quick-stats.js` переписан:**
+
+- Поля: `luckChipEl`, `luckEl`, `luckResetBtn` (вместо `luckBar/luckFill/luckCurrent/luckMax/luckTrack/luckResetBtn`).
+- `spendLuck()` эмитит `luckSpent` (`{ amount, remaining, max }`) — **восстановлено для ЮКИ**.
+- `resetLuck()` эмитит `luckRestored` только при реальном изменении.
+- `refreshLuck()` ставит классы `luck-low` / `luck-mid` / `cqs-critical` на чипс.
+
+**Прогресс-бары ПЗ и ЧЕЛ** — HTML `#charStatusBars` с `#sbHpText` / `#sbHpFill` / `#sbHumText` / `#sbHumFill`.
+
+- `quick-stats.js`: поля `hpBarTextEl`, `hpBarFillEl`, `humBarTextEl`, `humBarFillEl`.
+- В `refresh()`: Человечность считается **один раз**, затем обновляются и чипс, и бар.
+- Класс `csb-critical` на fill при HP ≤ 50% или ЧЕЛ ≤ 0 (пульсация).
+- `setEmpty()` сбрасывает бары.
+
+**CSS:** секции 8 (УДЧ-чипс) и 9 (прогресс-бары) в `css/gameplay/char-quick-stats.css`.
+
+### 6. Карточка «Персонаж» (сводка ХАР)
+
+- HTML: обёртка `.dash-col-left` (flex-колонка) вокруг «Состояние» и «Персонаж».
+- Заголовок «Основной персонаж» → **«⚡ Состояние»** (поля Имя/Роль внутри — сохранены для `syncFromTabs`).
+- Новая карточка `.character-summary` с `#ccAvatar`, `#ccName`, `#ccRole`, `#ccStatsGrid`.
+- Сетка 2×5 ХАР (порядок: ИНТ, РЕФ, ЛВК, ТЕХ, КРУТ, ВОЛЯ, УДЧ, СКО, ТЕЛО, ЭМП).
+- `character-helper.js`: новый метод `renderCharacterSummary({ name, role, roleRank, avatar, stats })`. Вызывается из `displaySavedCharacterCard()` рядом с `renderHeroBlock()`.
+- `main.js`: при загрузке, если `loadCharacter()` вернул объект — принудительный вызов `displaySavedCharacterCard()` (иначе hero и «Персонаж» пустые до первого `characterUpdated`).
+- Ширина левой колонки `minmax(300px, 380px)` (правило `.card-grid:has(.skill-check-card)`).
+
+### 7. Магазин — карточки с категориями цен
+
+- Сетка карточек (было — таблица): `.shop-items-grid` → `grid-template-columns: repeat(auto-fill, minmax(220px, 1fr))`.
+- Плашка в шапке: `🔓 Без фиксера: до «Премиум» (100eb)` — **информационная**, покупку не блокирует.
+- Категории цены (`getPriceCategory()` в `ShopUI`):
+
+| Диапазон | Категория | Иконка | CSS-класс |
+|---|---|---|---|
+| ≤ 20 eb | Повседневно | 💚 | `cat-everyday` |
+| 21–100 eb | Премиум | 💛 | `cat-premium` |
+| 101+ eb | Дорого | 🧡 | `cat-expensive` |
+
+- Для товаров > 100 eb — значок `🤝 фиксер` (`title="Без фиксера недоступно"`).
+- Логика покупки (`buyItem`, `confirmBuy`, `InventoryUI`) **не тронута**.
+
+**CSS:** секция «МАГАЗИН — КАРТОЧКИ С КАТЕГОРИЯМИ ЦЕН» в `css/gameplay/shop-and-wizard.css`.
+
+---
+
+### 📂 Файлы сессии 4
+
+**Созданы:**
+
+- `css/onboarding.css` — онбординг + mode-switch
+- `css/dashboard.css` — hero + `.dash-col-left` + `.character-summary` + `.cc-stats-grid`
+- `js/modules/onboarding.js`
+- `js/modules/mode-switch.js`
+
+**Изменены:**
+
+- `modules/wizard/wizard-core.js` — импорт `icon` (фикс табов)
+- `index.html` — `#onboardingOverlay`, `.mode-switch` в `.toolbar`, `data-gm-only` на `tab-gm`/`tab-story`, `.dash-hero` в `#char-main`, `.dash-col-left` обёртка, `#cqsLuckChip`, `#charStatusBars`, `.character-summary`
+- `style.css` — `@import url(./css/onboarding.css);` после `tokens.css`
+- `js/main.js` — `initOnboarding()`, `initModeSwitch()`, обработчики `heroEditBtn`/`heroNewBtn`, принудительный `displaySavedCharacterCard()` при загрузке
+- `js/modules/quick-stats.js` — УДЧ-чипс, `luckSpent`/`luckRestored`, прогресс-бары
+- `js/modules/character-helper.js` — `renderHeroBlock()`, `renderCharacterSummary()`, вызовы из `displaySavedCharacterCard()`
+- `css/gameplay/char-quick-stats.css` — секции 8 (УДЧ-чипс) и 9 (прогресс-бары)
+- `js/modules/market/shop.js` — `getPriceCategory()`, плашка «Без фиксера», обновлённый `renderItemCard()`
+- `css/gameplay/shop-and-wizard.css` — карточки магазина с бейджами
+
+---
+
+### 🎯 Бэклог редизайна (на будущее, не реализовано)
+
+Помечено для следующих сессий:
+
+1. **Главные табы** — переименовать/перегруппировать: `🏠 Главная · 📖 Справочник · ⚔️ Бой · 🌐 Нетраннинг · 🛒 Магазин` (в мокапе). Вопросы: «Персонаж» → «Главная»? «Снаряжение» — отдельно / в «Магазин» / в «Главной» подтабом? «Справочник» — отдельная вкладка?
+2. **Next-steps chips** — блок `💡 Что дальше?` между hero и сеткой (`1. Проверь снаряжение · 2. Попробуй проверку навыка → · 3. Загляни в магазин`). Статичные кнопки-переключатели табов.
+3. **Правая колонка** — порядок в мокапе: **ЮКИ сверху**, «Проверка навыка» снизу (сейчас наоборот).
+4. **Компактный ЮКИ** — по умолчанию только аватар + реплика + совет. Блоки «Инициатива», «Лог», «Спасбросок» — под `details «▸ Ещё»`.
+5. **Служебные кнопки** в «Состоянии» (Синхронизировать, Редактировать, Экспорт, Импорт, Быстрые действия ПЗ, Счётчик сессии) — спрятать под `details «⚙ Действия»` (или перенести в `dash-footer`).
+6. **Справочник / Бой / Магазин** — экраны по мокапу:
+   - Справочник: 3 карточки-шпаргалки (Сложности, Ранения, Криты и Удача).
+   - Бой: переставить блоки (Атака → Урон → Инициатива → Дистанция → Таблица СЛ).
+   - Магазин: чипсы-категории над сеткой (замена `.shop-tabs` на `.shop-category-chips`) — визуальный рефакторинг, логика та же.
+7. **Визард** — по запросу пользователя **не трогаем**.
+
+---
+
+### 🐛 Известные технические заметки
+
+- `quick-stats.js` и `character-helper.js` считают Человечность **по-разному**: `character-helper.js` использует прямой импорт `detailedCyberware`, `quick-stats.js` — `window.__detailedCyberware` (может быть не установлено → потери не учитываются). Значения могут расходиться на 1–2 единицы, если `window.__detailedCyberware` не выставлен в `main.js`. Не критично для UI, но стоит унифицировать позже.
+- `#sbHpText` / `#sbHpFill` / `#sbHumText` / `#sbHumFill` — ID из мокапа. Проверено: в проекте встречаются **только** в новой вставке `index.html`, коллизий нет.
+- `onboarding.js` содержит fallback `_injectOverlay()` — если `#onboardingOverlay` вырежут из HTML, overlay создастся программно.
+
+### ✅ Что проверено после сессии
+
+- Баг с табами визарда — исправлен.
+- Онбординг показывается один раз, флаг `cpr_onboarding_done`.
+- Переключение «Игрок / Мастер» скрывает/показывает GM-вкладки.
+- Hero обновляется при `characterUpdated` и при загрузке (если персонаж уже есть).
+- УДЧ как 6-й чипс: клик тратит, ↺ восстанавливает, ЮКИ реагирует.
+- Прогресс-бары ПЗ/ЧЕЛ обновляются вместе с чипсами, пульсируют в критическом состоянии.
+- «Персонаж» (сводка ХАР) заполняется из `finalStats` (учитывает импланты, броню).
+- Магазин: карточки с бейджами цен, плашка «Без фиксера», 🤝 для >100 eb.
