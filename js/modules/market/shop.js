@@ -36,6 +36,14 @@ export class ShopUI {
         if (window.inventoryUI) window.inventoryUI.render();
     }
 
+    // [SHOP 5.3] Категория цены — по правилам CP:R (упрощённо, 3 уровня)
+    getPriceCategory(cost) {
+        const num = Number(cost) || 0;
+        if (num <= 20)  return { key: 'everyday',  label: 'Повседневно', icon: '💚', className: 'cat-everyday' };
+        if (num <= 100) return { key: 'premium',   label: 'Премиум',     icon: '💛', className: 'cat-premium' };
+        return                { key: 'expensive', label: 'Дорого',      icon: '🧡', className: 'cat-expensive' };
+    }
+
     render() {
         const char = this.getCharacter();
         let html = `
@@ -43,6 +51,9 @@ export class ShopUI {
                 <div class="shop-header">
                     <h3>🛒 Магазин</h3>
                     <div class="shop-money">💰 Ваши деньги: <strong>${char.money} eb</strong></div>
+                </div>
+                <div class="shop-fixer-hint">
+                    🔓 Без фиксера: до «Премиум» (100eb)
                 </div>
                 <div class="shop-tabs">
                     ${this.categories.map(cat => `
@@ -110,10 +121,16 @@ export class ShopUI {
         } else if (categoryId === 'attachments') {
             detailsHtml = `<div class="item-details">${item.effect}</div>`;
         }
+        const priceCat = this.getPriceCategory(priceValue);
+        const needsFixer = priceValue > 100;
         return `
             <div class="shop-item-card" data-item='${JSON.stringify({ name: item.name, cost: priceValue, type: categoryId })}'>
                 <div class="item-name">${item.name}</div>
-                <div class="item-price">${priceValue} eb</div>
+                <div class="item-price-row">
+                    <span class="item-price">${priceValue} eb</span>
+                    <span class="item-category ${priceCat.className}">${priceCat.icon} ${priceCat.label}</span>
+                    ${needsFixer ? '<span class="item-fixer" title="Без фиксера недоступно">🤝 фиксер</span>' : ''}
+                </div>
                 ${detailsHtml}
                 <button class="buy-btn" data-item='${JSON.stringify({ name: item.name, cost: priceValue, type: categoryId })}'>Купить</button>
             </div>
