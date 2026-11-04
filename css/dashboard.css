@@ -1,0 +1,281 @@
+/* ============================================================
+   DASHBOARD — hero, сетка, чипсы, блок «Персонаж».
+   Стили под Шаг 3 редизайна «Персонаж → Основное».
+   Все цвета — из tokens.css. Не конфликтует с cyberpunk-theme.
+   ============================================================ */
+
+/* ---------- HERO ---------- */
+.dash-hero {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding: 16px 20px;
+    margin-bottom: 18px;
+    background: var(--surface);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-soft);
+}
+
+.hero-avatar {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--brand), var(--cyan));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 22px;
+    color: #08131a;
+    flex-shrink: 0;
+    overflow: hidden;
+    letter-spacing: -.5px;
+}
+
+.hero-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+}
+
+.hero-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.hero-name {
+    margin: 0 0 4px;
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--text);
+    letter-spacing: -.2px;
+    word-break: break-word;
+}
+
+.hero-sub {
+    color: var(--dim);
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.hero-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+}
+
+.hero-actions .cyber-btn {
+    white-space: nowrap;
+}
+
+/* ---------- Адаптив ---------- */
+@media (max-width: 700px) {
+    .dash-hero {
+        padding: 12px 14px;
+        gap: 12px;
+    }
+    .hero-avatar {
+        width: 40px;
+        height: 40px;
+        font-size: 18px;
+    }
+    .hero-name {
+        font-size: 17px;
+    }
+    .hero-sub {
+        font-size: 12px;
+    }
+    .hero-actions {
+        width: 100%;
+    }
+    .hero-actions .cyber-btn {
+        flex: 1;
+        justify-content: center;
+    }
+}
+
+/* ---------- Cyberpunk theme ---------- */
+body.cyberpunk-theme .dash-hero {
+    background: var(--black-color);
+    border: 2px solid var(--yellow-color);
+    box-shadow: 0 0 20px rgba(249, 240, 2, .15);
+}
+body.cyberpunk-theme .hero-avatar {
+    background: linear-gradient(135deg, var(--red-color), var(--yellow-color));
+    color: var(--black-color);
+    border: 2px solid var(--yellow-color);
+}
+body.cyberpunk-theme .hero-name {
+    color: var(--yellow-color);
+    text-shadow: 0 0 3px var(--yellow-color);
+}
+body.cyberpunk-theme .hero-sub {
+    color: #c8b84a;
+}
+
+body.cyberpunk-theme .hero-sub {
+    color: #c8b84a;
+}
+
+/* ============================================================
+   ЛЕВАЯ КОЛОНКА — контейнер для «Состояние» + «Персонаж»
+   ============================================================ */
+
+.dash-col-left {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+}
+
+/* Чуть шире, чем было (по мокапу — 300–380px) */
+.card-grid:has(.skill-check-card) {
+    grid-template-columns: minmax(300px, 380px) 1fr;
+    align-items: start;
+}
+
+/* ============================================================
+   КАРТОЧКА «ПЕРСОНАЖ» (сводка)
+   ============================================================ */
+
+.character-summary {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+/* ---------- Верх: аватар + имя + роль ---------- */
+.cc-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.cc-avatar {
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, var(--brand), var(--cyan));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 20px;
+    color: #08131a;
+    flex-shrink: 0;
+    overflow: hidden;
+    letter-spacing: -.5px;
+}
+
+.cc-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.cc-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.cc-name {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.25;
+    word-break: break-word;
+}
+
+.cc-role {
+    font-size: 12px;
+    color: var(--cyan);
+    margin-top: 2px;
+    line-height: 1.3;
+    word-break: break-word;
+}
+
+/* ---------- Сетка 2×5 ---------- */
+.cc-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0;
+}
+
+.cc-stat-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    padding: 6px 2px;
+    border-bottom: 1px dashed var(--border-soft);
+    font-size: 13px;
+}
+
+/* Убираем нижнюю границу у последних двух (визуально чище) */
+.cc-stat-row:nth-last-child(-n+2) {
+    border-bottom: none;
+}
+
+.cc-stat-key {
+    color: var(--dim);
+    font-weight: 500;
+    letter-spacing: .2px;
+}
+
+.cc-stat-val {
+    font-family: var(--mono);
+    font-weight: 700;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Адаптив ---------- */
+@media (max-width: 700px) {
+    .dash-col-left {
+        gap: 12px;
+    }
+    .cc-avatar {
+        width: 40px;
+        height: 40px;
+        font-size: 18px;
+    }
+    .cc-name {
+        font-size: 15px;
+    }
+    .cc-role {
+        font-size: 11px;
+    }
+    .cc-stat-row {
+        font-size: 12px;
+        padding: 5px 2px;
+    }
+}
+
+/* ---------- Cyberpunk theme ---------- */
+body.cyberpunk-theme .cc-avatar {
+    background: linear-gradient(135deg, var(--red-color), var(--yellow-color));
+    color: var(--black-color);
+    border: 2px solid var(--yellow-color);
+}
+body.cyberpunk-theme .cc-name {
+    color: var(--yellow-color);
+    text-shadow: 0 0 2px var(--yellow-color);
+}
+body.cyberpunk-theme .cc-role {
+    color: #c8b84a;
+}
+body.cyberpunk-theme .cc-stat-row {
+    border-bottom-color: rgba(255, 215, 0, 0.2);
+}
+body.cyberpunk-theme .cc-stat-key {
+    color: #c8b84a;
+}
+body.cyberpunk-theme .cc-stat-val {
+    color: var(--yellow-color);
+    text-shadow: 0 0 2px var(--yellow-color);
+}

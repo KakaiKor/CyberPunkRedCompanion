@@ -119,9 +119,24 @@
 
             <!-- Остальные под-панели (Основное, ХАР, Киберимпланты, Идеал-шоп, Идеал конструктор, Роли) -->
             <div id="char-main" class="sub-pane">
+
+                <!-- ===== HERO ===== -->
+                <div class="dash-hero" id="dashHero">
+                    <div class="hero-avatar" id="heroAvatar">?</div>
+                    <div class="hero-info">
+                        <h1 class="hero-name" id="heroName">Персонаж не создан</h1>
+                        <div class="hero-sub" id="heroSub">Нажми «Создать персонажа», чтобы начать</div>
+                    </div>
+                    <div class="hero-actions">
+                        <button type="button" class="cyber-btn" id="heroEditBtn">✏️ Редактировать</button>
+                        <button type="button" class="cyber-btn" id="heroNewBtn">✨ Создать персонажа</button>
+                    </div>
+                </div>
+
                 <div class="card-grid">
+                    <div class="dash-col-left">
                     <div class="card">
-                        <h3>Основной персонаж</h3>
+                        <h3>⚡ Состояние</h3>
                         <label>Имя: <input type="text" id="charName" placeholder="Джонни Сильверхенд"></label>
                         <label>Роль: <select id="genRole">
                                 <option>Рокербой</option>
@@ -135,7 +150,7 @@
                                 <option>Фиксер</option>
                                 <option>Кочевник</option>
                             </select></label>
-                                                                        <!-- ===== МИНИ-СТАТУС-БАР ===== -->
+                                                                        <!-- ===== МИНИ-СТАТУС-БАР (6 чипсов, УДЧ — 6-й) ===== -->
                         <div class="char-quick-stats" id="charQuickStats">
                             <span class="cqs-chip cqs-hp" data-stat="hp" title="Пункты здоровья">
                                 <span class="cqs-icon"><span data-icon="heart" data-icon-size="14"></span></span>
@@ -157,17 +172,35 @@
                                 <span class="cqs-icon"><span data-icon="sparkles" data-icon-size="14"></span></span>
                                 <span class="cqs-value" id="cqsIp">—</span>
                             </span>
+                            <span class="cqs-chip cqs-luck" data-stat="luck" id="cqsLuckChip"
+                                  title="УДЧ: клик — потратить 1 · ↺ — восстановить до максимума">
+                                <span class="cqs-icon"><span data-icon="dice" data-icon-size="14"></span></span>
+                                <span class="cqs-value" id="cqsLuck">—</span>
+                                <button type="button" class="cqs-luck-reset" id="cqsLuckResetBtn"
+                                        title="Восстановить УДЧ до максимума">↺</button>
+                            </span>
                         </div>
 
-                        <!-- ===== ПУЛ УДАЧИ ===== -->
-                                                <div class="char-luck-bar" id="charLuckBar">
-                            <span class="luck-label" id="luckResetBtn" title="Клик — восстановить УДЧ до максимума"><span data-icon="dice" data-icon-size="14"></span> УДЧ</span>
-                            <div class="luck-track" id="luckTrack" title="Клик — потратить 1 УДЧ">
-                                <div class="luck-fill" id="luckFill"></div>
+                        <!-- ===== ПРОГРЕСС-БАРЫ ПЗ И ЧЕЛ ===== -->
+                        <div class="char-status-bars" id="charStatusBars">
+                            <div class="csb-item">
+                                <div class="csb-row">
+                                    <span class="csb-label"><span data-icon="heart" data-icon-size="12"></span> Здоровье</span>
+                                    <span class="csb-value" id="sbHpText">—</span>
+                                </div>
+                                <div class="csb-bar">
+                                    <i class="csb-fill csb-fill-hp" id="sbHpFill" style="width:0%"></i>
+                                </div>
                             </div>
-                            <span class="luck-value">
-                                <span id="luckCurrent">0</span> / <span id="luckMax">0</span>
-                            </span>
+                            <div class="csb-item">
+                                <div class="csb-row">
+                                    <span class="csb-label"><span data-icon="brain" data-icon-size="12"></span> Человечность</span>
+                                    <span class="csb-value" id="sbHumText">—</span>
+                                </div>
+                                <div class="csb-bar">
+                                    <i class="csb-fill csb-fill-hum" id="sbHumFill" style="width:0%"></i>
+                                </div>
+                            </div>
                         </div>
 
                         <!-- ===== БЫСТРЫЕ ДЕЙСТВИЯ С ПЗ ===== -->
@@ -197,6 +230,33 @@
                             <span title="Количество бросков за сессию"><span data-icon="dice" data-icon-size="12"></span> Бросков: <span id="sessionRolls">0</span></span>
                         </div>
                     </div>
+
+                    <!-- ===== ПЕРСОНАЖ (сводка) ===== -->
+                    <div class="card character-summary">
+                        <h3>🪪 Персонаж</h3>
+
+                        <div class="cc-top">
+                            <div class="cc-avatar" id="ccAvatar">?</div>
+                            <div class="cc-info">
+                                <div class="cc-name" id="ccName">Персонаж не создан</div>
+                                <div class="cc-role" id="ccRole">—</div>
+                            </div>
+                        </div>
+
+                        <div class="cc-stats-grid" id="ccStatsGrid">
+                            <div class="cc-stat-row"><span class="cc-stat-key">ИНТ</span><span class="cc-stat-val">—</span></div>
+                            <div class="cc-stat-row"><span class="cc-stat-key">РЕФ</span><span class="cc-stat-val">—</span></div>
+                            <div class="cc-stat-row"><span class="cc-stat-key">ЛВК</span><span class="cc-stat-val">—</span></div>
+                            <div class="cc-stat-row"><span class="cc-stat-key">ТЕХ</span><span class="cc-stat-val">—</span></div>
+                            <div class="cc-stat-row"><span class="cc-stat-key">КРУТ</span><span class="cc-stat-val">—</span></div>
+                            <div class="cc-stat-row"><span class="cc-stat-key">ВОЛЯ</span><span class="cc-stat-val">—</span></div>
+                            <div class="cc-stat-row"><span class="cc-stat-key">УДЧ</span><span class="cc-stat-val">—</span></div>
+                            <div class="cc-stat-row"><span class="cc-stat-key">СКО</span><span class="cc-stat-val">—</span></div>
+                            <div class="cc-stat-row"><span class="cc-stat-key">ТЕЛО</span><span class="cc-stat-val">—</span></div>
+                            <div class="cc-stat-row"><span class="cc-stat-key">ЭМП</span><span class="cc-stat-val">—</span></div>
+                        </div>
+                    </div>
+                    </div><!-- /dash-col-left -->
 
                                                             <div class="right-column">
                     <div class="card skill-check-card">

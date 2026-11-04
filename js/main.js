@@ -290,6 +290,10 @@ document.addEventListener('DOMContentLoaded', () => {
     new CombatFormulas();
     initStoryModule();
     window.characterHelper = new CharacterHelper();
+    // Отрисовываем карточку/hero/сводку при загрузке, если персонаж уже создан
+    if (loadCharacter()) {
+        window.characterHelper.displaySavedCharacterCard();
+    }
     // Нетраннер интерфейс
     window.netrunnerInterface = new NetrunnerInterface('netrunnerInterfaceContainer');
     window.netArchUI = new NetArchitectureUI('architectureContainer');
@@ -551,6 +555,31 @@ if (openModalBtn && wizardModal) {
         if (window.wizard && window.wizard.renderStep) {
             window.wizard.renderStep();
         }
+    });
+        if (openModalBtn && wizardModal) {
+        openModalBtn.addEventListener('click', () => {
+            wizardModal.style.display = 'flex';
+            // Если конструктор уже инициализирован, обновляем отображение шага
+            if (window.wizard && window.wizard.renderStep) {
+                window.wizard.renderStep();
+            }
+        });
+        closeModalBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                wizardModal.style.display = 'none';
+            });
+        });
+        wizardModal.addEventListener('click', (e) => {
+            if (e.target === wizardModal) wizardModal.style.display = 'none';
+        });
+    }
+
+    // [DASH] Кнопки hero-блока
+    document.getElementById('heroEditBtn')?.addEventListener('click', () => {
+        document.getElementById('editCardBtn')?.click();
+    });
+    document.getElementById('heroNewBtn')?.addEventListener('click', () => {
+        document.getElementById('openWizardModalBtn')?.click();
     });
     closeModalBtns.forEach(btn => {
         btn.addEventListener('click', () => {

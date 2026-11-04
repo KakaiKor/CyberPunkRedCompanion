@@ -576,6 +576,24 @@ ${penaltyDisplay}
     const money = char.money !== undefined && !isNaN(char.money) ? char.money : 0;
     console.log('armorPenaltyInfo:', armorPenaltyInfo);
     console.log('baseStats:', baseStats);
+
+    // [DASH] Заполняем hero-блок над карточкой
+    this.renderHeroBlock({
+        name: char.name || 'Безымянный',
+        role: char.role || 'Без роли',
+        roleRank: char.roleRank || 4,
+        avatar: char.avatar || ''
+    });
+
+    // [DASH] Заполняем карточку «Персонаж» (сводка ХАР)
+    this.renderCharacterSummary({
+        name: char.name || 'Безымянный',
+        role: char.role || 'Без роли',
+        roleRank: char.roleRank || 4,
+        avatar: char.avatar || '',
+        stats: finalStats
+    });
+
     // 6. Вызываем построение карточки с итоговыми данными
     this.buildCharacterCard({
         name: char.name || 'Безымянный',
@@ -601,6 +619,73 @@ ${penaltyDisplay}
         armorPenalty: armorPenaltyInfo   // передаём информацию о штрафе
     });
 }
+
+    // [DASH] Заполнение hero-блока на странице «Основное»
+    renderHeroBlock({ name, role, roleRank, avatar }) {
+        const nameEl = document.getElementById('heroName');
+        const subEl = document.getElementById('heroSub');
+        const avatarEl = document.getElementById('heroAvatar');
+        if (!nameEl || !subEl || !avatarEl) return;
+
+        // Имя
+        const displayName = (name && String(name).trim()) || 'Безымянный';
+        nameEl.textContent = displayName;
+
+        // Подпись
+        const displayRole = role || 'Без роли';
+        const displayRank = roleRank || 4;
+        subEl.textContent = `${displayRole} · ранг ${displayRank} · Найт-Сити`;
+
+        // Аватар
+        if (avatar && String(avatar).startsWith('data:image')) {
+            avatarEl.innerHTML = `<img src="${avatar}" alt="avatar">`;
+        } else {
+            const letter = displayName.charAt(0).toUpperCase() || '?';
+            avatarEl.textContent = letter;
+        }
+    }
+ // [DASH] Заполнение карточки «Персонаж» (сводка ХАР)
+    renderCharacterSummary({ name, role, roleRank, avatar, stats }) {
+        const nameEl   = document.getElementById('ccName');
+        const roleEl   = document.getElementById('ccRole');
+        const avatarEl = document.getElementById('ccAvatar');
+        const gridEl   = document.getElementById('ccStatsGrid');
+        if (!gridEl) return;   // блока нет на странице — выходим
+
+        // Имя
+        const displayName = (name && String(name).trim()) || 'Безымянный';
+        if (nameEl) nameEl.textContent = displayName;
+
+        // Роль + ролевой навык + ранг
+        const roleInfo = rolesData.find(r => r.name === role);
+        const roleSkill = roleInfo ? roleInfo.skill : null;
+        const rolePart = roleSkill
+            ? `${role || 'Без роли'} · ${roleSkill}`
+            : (role || 'Без роли');
+        const rankText = roleRank ? ` · ранг ${roleRank}` : '';
+        if (roleEl) roleEl.textContent = `${rolePart}${rankText}`;
+
+        // Аватар
+        if (avatarEl) {
+            const src = avatar && String(avatar).trim();
+            if (src && src.startsWith('data:image')) {
+                avatarEl.innerHTML = `<img src="${src}" alt="avatar">`;
+            } else {
+                avatarEl.textContent = displayName.charAt(0).toUpperCase() || '?';
+            }
+        }
+
+        // Сетка 2×5 (порядок как в большой карточке)
+        const order = ['INT', 'REF', 'DEX', 'TECH', 'COOL', 'WILL', 'LUCK', 'MOVE', 'BODY', 'EMP'];
+        let html = '';
+        for (const key of order) {
+            const raw = stats && stats[key];
+            const val = (raw !== undefined && raw !== null) ? raw : '—';
+            const ru  = STAT_NAMES[key] || key;
+            html += `<div class="cc-stat-row"><span class="cc-stat-key">${ru}</span><span class="cc-stat-val">${val}</span></div>`;
+        }
+        gridEl.innerHTML = html;
+    }
 
     exportCharacterToJSON() {
         const char = loadCharacter();

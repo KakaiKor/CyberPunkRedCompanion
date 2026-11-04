@@ -17,13 +17,16 @@ export class QuickStats {
         this.reputationEl = document.getElementById('cqsReputation');
         this.ipEl = document.getElementById('cqsIp');
 
-        // УДЧ
-        this.luckBar = document.getElementById('charLuckBar');
-        this.luckFill = document.getElementById('luckFill');
-        this.luckCurrent = document.getElementById('luckCurrent');
-        this.luckMax = document.getElementById('luckMax');
-        this.luckTrack = document.getElementById('luckTrack');
-        this.luckResetBtn = document.getElementById('luckResetBtn');
+        // УДЧ — 6-й чипс (Шаг 3.2: вместо отдельного char-luck-bar)
+        this.luckChipEl   = document.getElementById('cqsLuckChip');
+        this.luckEl       = document.getElementById('cqsLuck');
+        this.luckResetBtn = document.getElementById('cqsLuckResetBtn');
+
+        // Прогресс-бары ПЗ и ЧЕЛ (Шаг 3.3)
+        this.hpBarTextEl  = document.getElementById('sbHpText');
+        this.hpBarFillEl  = document.getElementById('sbHpFill');
+        this.humBarTextEl = document.getElementById('sbHumText');
+        this.humBarFillEl = document.getElementById('sbHumFill');
 
         // Быстрые действия с ПЗ
         this.hpDeltaBtns = document.querySelectorAll('.qa-btn[data-hp-delta]');
@@ -42,7 +45,7 @@ export class QuickStats {
         this.sessionTimer = null;
 
         // Если ничего из UI не найдено — молча выходим
-        if (!this.hpEl && !this.luckBar) return;
+        if (!this.hpEl && !this.luckEl) return;
 
         this.attachEvents();
         this.refresh();
@@ -147,9 +150,16 @@ export class QuickStats {
         // Счётчик бросков из калькулятора
         window.addEventListener('skillCheckRolled', () => this.bumpRolls());
 
-        // ─── УДЧ: трата и восстановление ──────────────────────
-        this.luckTrack?.addEventListener('click', () => this.spendLuck(1));
-        this.luckResetBtn?.addEventListener('click', () => this.resetLuck());
+        // ─── УДЧ: клик по чипсу = потратить 1, кнопка ↺ = восстановить ─
+        this.luckChipEl?.addEventListener('click', (e) => {
+            // клик по кнопке ↺ не должен срабатывать как «потратить»
+            if (e.target.closest('.cqs-luck-reset')) return;
+            this.spendLuck(1);
+        });
+        this.luckResetBtn?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            this.resetLuck();
+        });
     }
 
     // ─── Трата УДЧ ─────────────────────────────────────────
@@ -158,12 +168,27 @@ export class QuickStats {
         if (!char) return;
         const maxLuck = (char.baseStats && char.baseStats.LUCK) || char.LUCK || 6;
         let current = char.currentLuck !== undefined ? char.currentLuck : maxLuck;
+        const prevCurrent = current;
         current = Math.max(0, current - amount);
+
+        // Если пул и так 0 — ничего не делаем (не эмитим событие)
+        if (current === prevCurrent) return;
+
         char.currentLuck = current;
         saveCharacter(char);
         this.refreshLuck(char);
-        // Оповестим калькулятор проверок, что пул уменьшился
+
+        // Калькулятор проверок пересчитает допустимый максимум УДЧ
         window.dispatchEvent(new Event('luckChanged'));
+
+        // [ЮКИ] Оповещаем о реальной трате УДЧ
+        window.dispatchEvent(new CustomEvent('luckSpent', {
+            detail: {
+                amount: prevCurrent - current,
+                remaining: current,
+                max: maxLuck
+            }
+        }));
     }
 
         // ─── Восстановление УДЧ до максимума ───────────────────
@@ -172,16 +197,19 @@ export class QuickStats {
         if (!char) return;
         const maxLuck = (char.baseStats && char.baseStats.LUCK) || char.LUCK || 6;
         const prev = char.currentLuck !== undefined ? char.currentLuck : 0;
+
+        // Уже на максимуме — ничего не делаем
+        if (prev === maxLuck) return;
+
         char.currentLuck = maxLuck;
         saveCharacter(char);
         this.refreshLuck(char);
         window.dispatchEvent(new Event('luckChanged'));
-        // [ЮКИ] Оповещаем о восстановлении УДЧ (только если реально изменилось)
-        if (maxLuck > prev) {
-            window.dispatchEvent(new CustomEvent('luckRestored', {
-                detail: { newValue: maxLuck, prevValue: prev }
-            }));
-        }
+
+        // [ЮКИ] Оповещаем о восстановлении УДЧ
+        window.dispatchEvent(new CustomEvent('luckRestored', {
+            detail: { newValue: maxLuck, prevValue: prev }
+        }));
     }
 
         // ─── Изменение ПЗ ──────────────────────────────────────────
@@ -240,7 +268,7 @@ export class QuickStats {
         const maxHp = char.maxHp || getHP(body, will);
         const currentHp = char.currentHp !== undefined ? char.currentHp : maxHp;
 
-        // ── ПЗ ──
+        // ── ПЗ: чипс ──
         if (this.hpEl) {
             this.hpEl.textContent = `${currentHp}/${maxHp}`;
             const hpChip = this.hpEl.closest('.cqs-chip');
@@ -250,30 +278,51 @@ export class QuickStats {
             }
         }
 
-        // ── Человечность ──
+        // ── ПЗ: прогресс-бар ──
+        const severeHp = Math.ceil(maxHp / 2);
+        if (this.hpBarTextEl) {
+            this.hpBarTextEl.textContent = `${currentHp} / ${maxHp}`;
+        }
+        if (this.hpBarFillEl) {
+            const pct = maxHp > 0 ? (currentHp / maxHp) * 100 : 0;
+            this.hpBarFillEl.style.width = `${pct}%`;
+            this.hpBarFillEl.classList.toggle('csb-critical', currentHp <= severeHp);
+        }
+
+        // ── Человечность: расчёт один раз ──
+        const emp = (char.baseStats && char.baseStats.EMP) || char.EMP || 6;
+        const maxHumanity = emp * 10;
+        let currentHumanity = char.humanity;
+        if (currentHumanity === undefined) {
+            const cyberware = char.cyberware || [];
+            let loss = 0;
+            try {
+                const data = window.__detailedCyberware || [];
+                for (const name of cyberware) {
+                    const item = data.find(i => i.name === name);
+                    if (item) loss += parseInt(item.humanity) || 0;
+                }
+            } catch (e) { /* ignore */ }
+            currentHumanity = Math.max(0, maxHumanity - loss);
+        }
+
+        // ── Человечность: чипс ──
         if (this.humanityEl) {
-            const emp = (char.baseStats && char.baseStats.EMP) || char.EMP || 6;
-            const maxHumanity = emp * 10;
-            let currentHumanity = char.humanity;
-            if (currentHumanity === undefined) {
-                // Считаем по имплантам
-                const cyberware = char.cyberware || [];
-                let loss = 0;
-                // dynamic import чтобы не тянуть зависимость жёстко
-                try {
-                    const data = window.__detailedCyberware || [];
-                    for (const name of cyberware) {
-                        const item = data.find(i => i.name === name);
-                        if (item) loss += parseInt(item.humanity) || 0;
-                    }
-                } catch (e) { /* ignore */ }
-                currentHumanity = Math.max(0, maxHumanity - loss);
-            }
             this.humanityEl.textContent = `${currentHumanity}/${maxHumanity}`;
             const chip = this.humanityEl.closest('.cqs-chip');
             if (chip) {
                 chip.classList.toggle('cqs-critical', currentHumanity <= 0);
             }
+        }
+
+        // ── Человечность: прогресс-бар ──
+        if (this.humBarTextEl) {
+            this.humBarTextEl.textContent = `${currentHumanity} / ${maxHumanity}`;
+        }
+        if (this.humBarFillEl) {
+            const pct = maxHumanity > 0 ? (currentHumanity / maxHumanity) * 100 : 0;
+            this.humBarFillEl.style.width = `${pct}%`;
+            this.humBarFillEl.classList.toggle('csb-critical', currentHumanity <= 0);
         }
 
         // ── Деньги ──
@@ -297,9 +346,10 @@ export class QuickStats {
         this.refreshLuck(char);
     }
 
-     refreshLuck(char) {
-        if (!this.luckBar) return;
+    refreshLuck(char) {
+        if (!this.luckEl) return;
         const luckStat = (char.baseStats && char.baseStats.LUCK) || char.LUCK || 6;
+
         // Инициализируем currentLuck при первом запуске
         if (char.currentLuck === undefined) {
             char.currentLuck = luckStat;
@@ -308,16 +358,18 @@ export class QuickStats {
         const current = Math.min(char.currentLuck, luckStat);
         const max = luckStat;
 
-        if (this.luckCurrent) this.luckCurrent.textContent = current;
-        if (this.luckMax) this.luckMax.textContent = max;
+        // Текст 6/6
+        this.luckEl.textContent = `${current}/${max}`;
 
-        const pct = max > 0 ? (current / max) * 100 : 0;
-        if (this.luckFill) this.luckFill.style.width = `${pct}%`;
-
-        this.luckBar.classList.remove('luck-low', 'luck-mid');
-        const ratio = max > 0 ? current / max : 0;
-        if (ratio <= 0.25) this.luckBar.classList.add('luck-low');
-        else if (ratio <= 0.6) this.luckBar.classList.add('luck-mid');
+        // Состояния чипса
+        const chip = this.luckChipEl;
+        if (chip) {
+            chip.classList.remove('luck-low', 'luck-mid', 'cqs-critical');
+            const ratio = max > 0 ? current / max : 0;
+            if (current === 0) chip.classList.add('cqs-critical');
+            else if (ratio <= 0.25) chip.classList.add('luck-low');
+            else if (ratio <= 0.6)  chip.classList.add('luck-mid');
+        }
     }
 
     setEmpty() {
@@ -326,8 +378,21 @@ export class QuickStats {
         if (this.moneyEl) this.moneyEl.textContent = '—';
         if (this.reputationEl) this.reputationEl.textContent = '—';
         if (this.ipEl) this.ipEl.textContent = '—';
-        if (this.luckFill) this.luckFill.style.width = '0%';
-        if (this.luckCurrent) this.luckCurrent.textContent = '0';
-        if (this.luckMax) this.luckMax.textContent = '0';
+        if (this.luckEl) this.luckEl.textContent = '—';
+        if (this.luckChipEl) {
+            this.luckChipEl.classList.remove('luck-low', 'luck-mid', 'cqs-critical');
+        }
+
+        // Прогресс-бары (Шаг 3.3)
+        if (this.hpBarTextEl)  this.hpBarTextEl.textContent = '—';
+        if (this.humBarTextEl) this.humBarTextEl.textContent = '—';
+        if (this.hpBarFillEl) {
+            this.hpBarFillEl.style.width = '0%';
+            this.hpBarFillEl.classList.remove('csb-critical');
+        }
+        if (this.humBarFillEl) {
+            this.humBarFillEl.style.width = '0%';
+            this.humBarFillEl.classList.remove('csb-critical');
+        }
     }
 }

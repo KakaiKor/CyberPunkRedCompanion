@@ -356,3 +356,249 @@ body.cyberpunk-theme .char-luck-bar .luck-label:hover {
 body.cyberpunk-theme .char-luck-bar .luck-track:hover {
     border-color: #ffd700;
 }
+body.cyberpunk-theme .char-luck-bar .luck-label:hover {
+    background: rgba(255, 215, 0, 0.15);
+    color: #ffd700;
+}
+body.cyberpunk-theme .char-luck-bar .luck-track:hover {
+    border-color: #ffd700;
+}
+
+/* ============================================================
+   8. УДЧ КАК 6-й ЧИПС (Шаг 3.2)
+   ============================================================ */
+
+.cqs-chip.cqs-luck {
+    cursor: pointer;
+    user-select: none;
+    padding-right: 6px;
+    border-color: rgba(255, 154, 60, 0.35);
+}
+.cqs-chip.cqs-luck .cqs-value { color: #ff9a3c; }
+.cqs-chip.cqs-luck:hover {
+    background: rgba(255, 154, 60, 0.1);
+    border-color: rgba(255, 154, 60, 0.65);
+    transform: translateY(-1px);
+}
+.cqs-chip.cqs-luck:active {
+    transform: translateY(0) scale(0.98);
+}
+
+/* Кнопка восстановления ↺ внутри чипса */
+.cqs-chip.cqs-luck .cqs-luck-reset {
+    width: 16px;
+    height: 16px;
+    padding: 0;
+    margin-left: 2px;
+    background: transparent;
+    border: 1px solid rgba(255, 154, 60, 0.25);
+    border-radius: 3px;
+    color: var(--dim);
+    font-family: inherit;
+    font-size: 10px;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.15s ease, color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    flex-shrink: 0;
+}
+.cqs-chip.cqs-luck:hover .cqs-luck-reset {
+    opacity: 0.7;
+}
+.cqs-chip.cqs-luck .cqs-luck-reset:hover {
+    opacity: 1;
+    color: var(--amber);
+    border-color: var(--amber);
+    background: rgba(255, 154, 60, 0.12);
+}
+.cqs-chip.cqs-luck .cqs-luck-reset:active {
+    transform: scale(0.9);
+}
+
+/* Состояния пула */
+.cqs-chip.cqs-luck.luck-low {
+    border-color: rgba(255, 60, 95, 0.4);
+}
+.cqs-chip.cqs-luck.luck-low .cqs-value {
+    color: #ff3c5f;
+}
+.cqs-chip.cqs-luck.luck-mid {
+    border-color: rgba(255, 154, 60, 0.5);
+}
+.cqs-chip.cqs-luck.luck-mid .cqs-value {
+    color: #ffb867;
+}
+
+/* На мобильных ↺ всегда видна (hover недоступен) */
+@media (hover: none) {
+    .cqs-chip.cqs-luck .cqs-luck-reset {
+        opacity: 0.6;
+    }
+}
+@media (max-width: 700px) {
+    .cqs-chip.cqs-luck .cqs-luck-reset {
+        width: 14px;
+        height: 14px;
+        font-size: 9px;
+    }
+}
+
+/* Cyberpunk theme */
+body.cyberpunk-theme .cqs-chip.cqs-luck {
+    border-color: rgba(255, 215, 0, 0.35);
+}
+body.cyberpunk-theme .cqs-chip.cqs-luck .cqs-value {
+    color: #ffd700;
+}
+body.cyberpunk-theme .cqs-chip.cqs-luck:hover {
+    background: rgba(255, 215, 0, 0.12);
+    border-color: rgba(255, 215, 0, 0.65);
+}
+body.cyberpunk-theme .cqs-chip.cqs-luck .cqs-luck-reset {
+    border-color: rgba(255, 215, 0, 0.3);
+    color: #a08c00;
+}
+body.cyberpunk-theme .cqs-chip.cqs-luck .cqs-luck-reset:hover {
+    color: #ffd700;
+    border-color: #ffd700;
+    background: rgba(255, 215, 0, 0.15);
+}
+body.cyberpunk-theme .cqs-chip.cqs-luck.luck-low .cqs-value { color: #ff0050; }
+body.cyberpunk-theme .cqs-chip.cqs-luck.luck-low { border-color: rgba(255, 0, 80, 0.4); }
+body.cyberpunk-theme .cqs-chip.cqs-luck.luck-mid .cqs-value { color: #ff9a3c; }
+body.cyberpunk-theme .cqs-chip.cqs-luck.luck-low .cqs-value { color: #ff0050; }
+body.cyberpunk-theme .cqs-chip.cqs-luck.luck-low { border-color: rgba(255, 0, 80, 0.4); }
+body.cyberpunk-theme .cqs-chip.cqs-luck.luck-mid .cqs-value { color: #ff9a3c; }
+
+/* ============================================================
+   9. ПРОГРЕСС-БАРЫ ПЗ И ЧЕЛ (Шаг 3.3)
+   ============================================================ */
+
+.char-status-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 12px 0;
+    padding: 10px 12px;
+    background: rgba(15, 18, 25, 0.4);
+    border: 1px solid #2a3342;
+    border-radius: 8px;
+}
+
+.csb-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.csb-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    font-size: 0.78rem;
+    line-height: 1.2;
+}
+
+.csb-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--dim, #93a3bc);
+    font-weight: 500;
+}
+
+.csb-value {
+    font-family: 'Consolas', 'Monaco', monospace;
+    font-weight: 700;
+    color: #fff;
+    white-space: nowrap;
+    font-size: 0.82rem;
+}
+
+.csb-bar {
+    height: 6px;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 999px;
+    overflow: hidden;
+    position: relative;
+}
+
+.csb-fill {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    width: 0%;
+    transition: width 0.35s ease, background 0.3s ease, box-shadow 0.3s ease;
+}
+
+.csb-fill-hp {
+    background: linear-gradient(90deg, #ff5c77, #ff2e63);
+    box-shadow: 0 0 6px rgba(255, 60, 95, 0.4);
+}
+
+.csb-fill-hum {
+    background: linear-gradient(90deg, #22d3ee, #38e0d4);
+    box-shadow: 0 0 6px rgba(34, 211, 238, 0.35);
+}
+
+/* Критическое состояние — пульсирующая яркость */
+.csb-fill.csb-critical {
+    animation: csbPulse 1.6s ease-in-out infinite;
+}
+.csb-fill-hp.csb-critical {
+    background: linear-gradient(90deg, #ff3c5f, #ff7a94);
+    box-shadow: 0 0 10px rgba(255, 60, 95, 0.7);
+}
+.csb-fill-hum.csb-critical {
+    background: linear-gradient(90deg, #ff3c5f, #ff7a94);
+    box-shadow: 0 0 10px rgba(255, 60, 95, 0.7);
+}
+
+@keyframes csbPulse {
+    0%, 100% { opacity: 1; }
+    50%      { opacity: 0.65; }
+}
+
+/* Адаптив */
+@media (max-width: 700px) {
+    .char-status-bars {
+        padding: 8px 10px;
+        gap: 8px;
+    }
+    .csb-row {
+        font-size: 0.72rem;
+    }
+    .csb-value {
+        font-size: 0.75rem;
+    }
+    .csb-bar {
+        height: 5px;
+    }
+}
+
+/* Cyberpunk theme */
+body.cyberpunk-theme .char-status-bars {
+    background: rgba(0, 0, 0, 0.5);
+    border-color: rgba(255, 215, 0, 0.3);
+}
+body.cyberpunk-theme .csb-label {
+    color: #c8b84a;
+}
+body.cyberpunk-theme .csb-value {
+    color: var(--yellow-color, #f9f002);
+}
+body.cyberpunk-theme .csb-bar {
+    background: rgba(255, 215, 0, 0.08);
+}
+body.cyberpunk-theme .csb-fill-hp {
+    background: linear-gradient(90deg, #ff0050, #ff5a7a);
+    box-shadow: 0 0 8px rgba(255, 0, 80, 0.55);
+}
+body.cyberpunk-theme .csb-fill-hum {
+    background: linear-gradient(90deg, #f9f002, #ffd700);
+    box-shadow: 0 0 8px rgba(249, 240, 2, 0.55);
+}

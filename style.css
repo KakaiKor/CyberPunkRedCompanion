@@ -21,7 +21,7 @@
 @import url(./css/components/mook.css);
 @import url(./css/components/randomEncounters.css);
 @import url(./css/components/transport.css);
-
+@import url(./css/dashboard.css);
 @import url(./css/components-override.css);  /* ← НОВОЕ, после components/* */
 
 @import url(./css/cyberpunk-theme.css);
