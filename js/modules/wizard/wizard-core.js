@@ -4,6 +4,7 @@ import { saveCharacter } from '../../storage.js';
 import { detailedCyberware, rangedWeapons, meleeWeapons, armors, gearItems } from '../../data.js';
 import { allSkills } from '../../data/skills-data.js';
 import { getRequirements, areRequirementsMet } from '../../data/cyberware-requirements.js';
+import { icon } from '../ui/icons.js';   // ← ДОБАВИТЬ ЭТУ СТРОКУ
 import { renderIdentityStep } from './wizard-step-identity.js';
 import { renderRoleStep } from './wizard-step-role.js';
 import { renderStatsStep } from './wizard-step-stats.js';
@@ -111,17 +112,20 @@ export class CharacterWizard {
     }
     container.innerHTML = html;
 
-    // ========== НАВИГАЦИЯ ПО ШАГАМ С ВАЛИДАЦИЕЙ ==========
-    document.querySelectorAll('.wizard-steps .step').forEach((el, idx) => {
-    el.style.cursor = 'pointer';
-    el.removeEventListener('click', this._stepHandler);
-    this._stepHandler = () => {
-        if (idx === this.currentStep) return;
-        this.currentStep = idx;
-        this.renderStep();
-    };
-    el.addEventListener('click', this._stepHandler);
-});
+    // ========== НАВИГАЦИЯ ПО ШАГАМ (делегированный обработчик) ==========
+    const stepsRoot = document.querySelector('.wizard-steps');
+    if (stepsRoot && !stepsRoot._stepNavAttached) {
+        stepsRoot._stepNavAttached = true;
+        stepsRoot.querySelectorAll('.step').forEach(el => el.style.cursor = 'pointer');
+        stepsRoot.addEventListener('click', (e) => {
+            const step = e.target.closest('.step');
+            if (!step) return;
+            const idx = Array.from(stepsRoot.children).indexOf(step);
+            if (idx === this.currentStep) return;
+            this.currentStep = idx;
+            this.renderStep();
+        });
+    }
 
     this.attachStepEvents();
 }
