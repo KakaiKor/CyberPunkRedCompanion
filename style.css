@@ -1,6 +1,6 @@
 @import url(./css/base.css);
 @import url(./css/tokens.css);               /* ← НОВОЕ, сразу после base */
-
+@import url(./css/onboarding.css);  
 @import url(./css/components/icons.css);
 @import url(./css/gameplay/skill-check.css);
 @import url(./css/gameplay/char-quick-stats.css);

@@ -35,6 +35,8 @@ import { QuickStats } from './modules/quick-stats.js';
 import { AICompanion } from './modules/ai-companion.js';
 import { TraumaTracker } from './modules/combat/trauma-tracker.js';
 import { icon, hydrateIcons } from './modules/ui/icons.js';
+import { initOnboarding } from './modules/onboarding.js';
+import { initModeSwitch } from './modules/mode-switch.js';
 // ========== Глобальные функции для экспорта/импорта ==========
 function exportAllData() {
     const data = {
@@ -1870,4 +1872,12 @@ setTimeout(() => {
             saveStoryBtn.style.display = 'none';
         });
     }
+
+    // Порядок важен:
+    // 1) ModeSwitch — сразу применяет сохранённый режим (из localStorage),
+    //    чтобы GM-вкладки не мигали.
+    // 2) Onboarding — если первый заход, покажет overlay; при выборе эмитит
+    //    onboarding:completed, и ModeSwitch применит новый режим.
+    initModeSwitch();
+    initOnboarding();
 });

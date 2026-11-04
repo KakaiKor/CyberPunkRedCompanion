@@ -13,6 +13,43 @@
 <body>
     <div class="scanline"></div>
 
+    <!-- ===== ONBOARDING OVERLAY ===== -->
+    <div id="onboardingOverlay" class="onboarding-overlay" style="display:none;">
+        <div class="onboarding-card">
+            <div class="onboarding-logo">⚡ CYBERPUNK RED · COMPANION</div>
+            <h1 class="onboarding-title">Добро пожаловать в <em>Найт-Сити</em>, чумба</h1>
+            <p class="onboarding-sub">
+                Это помощник для настольной игры Cyberpunk RED.
+                Он считает броски, хранит персонажа и подсказывает правила —
+                чтобы ты мог сосредоточиться на истории.
+            </p>
+
+            <div class="onboarding-choices">
+                <button type="button" class="onboarding-choice" data-mode="player">
+                    <div class="oc-icon">🦾</div>
+                    <div class="oc-title">Я игрок</div>
+                    <div class="oc-desc">Создам персонажа пошагово, с авторасчётом и подсказками на каждом шаге.</div>
+                </button>
+                <button type="button" class="onboarding-choice" data-mode="gm">
+                    <div class="oc-icon">🎲</div>
+                    <div class="oc-title">Я Мастер (GM)</div>
+                    <div class="oc-desc">Генераторы NPC, врагов, контрактов, встреч, скримлистов и сценариев.</div>
+                </button>
+            </div>
+
+            <div class="onboarding-actions">
+                <button type="button" class="btn btn-primary" data-mode="player">🦾 Создать персонажа</button>
+                <button type="button" class="btn btn-ghost"   data-mode="gm">🎲 Открыть инструменты Мастера</button>
+            </div>
+
+            <div class="onboarding-skip">
+                <button type="button" class="link-btn" id="onboardingSkip">
+                    Пропустить, я уже знаю интерфейс
+                </button>
+            </div>
+        </div>
+    </div>
+
     <div class="app-container">
         <header>
             <h1>⚡ CYBERPUNK RED Companion⚡</h1>
@@ -21,6 +58,10 @@
                 <button id="clearSearch" class="reset-btn"><span data-icon="x" data-icon-size="14"></span></button>
             </div>
                         <div class="toolbar">
+                <div class="mode-switch" id="modeSwitch" role="group" aria-label="Режим приложения">
+                    <button type="button" class="mode-btn" data-mode="player">Игрок</button>
+                    <button type="button" class="mode-btn" data-mode="gm">Мастер</button>
+                </div>
                 <button id="exportDataBtn" class="tool-btn"><span data-icon="upload" data-icon-size="16"></span> Экспорт</button>
                 <button id="importDataBtn" class="tool-btn"><span data-icon="download" data-icon-size="16"></span> Импорт</button>
                 <input type="file" id="importFileInput" style="display:none" accept=".json">
@@ -50,8 +91,8 @@
             <button class="tab-btn" data-tab="tab-gear"><span data-icon="briefcase" data-icon-size="16"></span> Снаряжение</button>
             <button class="tab-btn" data-tab="tab-combat"><span data-icon="sword" data-icon-size="16"></span> Бой</button>
             <button class="tab-btn" data-tab="tab-netrunner"><span data-icon="cpu" data-icon-size="16"></span> Нетраннинг</button>
-            <button class="tab-btn" data-tab="tab-gm"><span data-icon="bot" data-icon-size="16"></span> GM инструменты</button>
-            <button class="tab-btn" data-tab="tab-story"><span data-icon="bookOpen" data-icon-size="16"></span> GM Сценарий</button>
+            <button class="tab-btn" data-tab="tab-gm" data-gm-only><span data-icon="bot" data-icon-size="16"></span> GM инструменты</button>
+            <button class="tab-btn" data-tab="tab-story" data-gm-only><span data-icon="bookOpen" data-icon-size="16"></span> GM Сценарий</button>
             <button class="tab-btn" data-tab="tab-market"><span data-icon="mapPin" data-icon-size="16"></span> Рынок & Трофеи</button>
         </div>
 
