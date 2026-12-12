@@ -1,0 +1,10 @@
+# Windows
+desktop.ini
+Thumbs.db
+
+# Local rulebook (large binary, not for VCS)
+*.pdf
+
+# Editor
+.vscode/
+.idea/

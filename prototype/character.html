@@ -1,0 +1,2618 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Прототип улучшенного конструктора персонажа Cyberpunk RED Companion: 6 шагов, пресеты роли и живой предпросмотр.">
+<title>Создание персонажа · Прототип Cyberpunk RED</title>
+<style>
+/* ============================================================
+   CHARACTER STUDIO — прототип конструктора персонажа
+   • 6 шагов вместо 11, пресеты роли и живая карточка.
+   • Цвета синхронизированы с css/tokens.css.
+   • Автономно: без CDN, шрифтов и сборщика.
+   ============================================================ */
+
+:root {
+  --bg:            #0b0e14;
+  --surface:       #121826;
+  --surface-2:     #171f30;
+  --surface-3:     #0e131e;
+  --border:        #2a3550;
+  --border-soft:   #1f2a3d;
+
+  --text:          #eef3fb;
+  --dim:           #aab8cf;
+  --faint:         #8695ad;
+
+  --brand:         #ff3d6e;
+  --brand-strong:  #ff2e63;
+  --brand-soft:    rgba(255, 61, 110, .13);
+  --brand-text:    #ff93ac;
+  --cyan:          #38dcf2;
+  --cyan-soft:     rgba(56, 220, 242, .10);
+  --ok:            #3ddc97;
+  --ok-soft:       rgba(61, 220, 151, .12);
+  --warn:          #fbbf24;
+  --warn-soft:     rgba(251, 191, 36, .10);
+  --danger:        #ff6b83;
+  --danger-soft:   rgba(255, 107, 131, .12);
+  --violet:        #c084fc;
+
+  --radius:        16px;
+  --radius-sm:     10px;
+  --shadow:        0 18px 40px -14px rgba(0, 0, 0, .55);
+  --shadow-soft:   0 4px 16px rgba(0, 0, 0, .25);
+
+  --sans: 'Inter', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+  --mono: ui-monospace, 'Cascadia Mono', 'JetBrains Mono', Consolas, monospace;
+
+  --header-h: 64px;
+  --maxw: 1500px;
+}
+
+html { font-size: 100%; color-scheme: dark; scroll-behavior: smooth; }
+html.text-lg { font-size: 112.5%; }
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--text);
+  background:
+    radial-gradient(1100px 520px at 12% -8%, rgba(56, 220, 242, .08), transparent 60%),
+    radial-gradient(900px 480px at 98% 0%, rgba(255, 61, 110, .08), transparent 58%),
+    var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, .022) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, .022) 1px, transparent 1px);
+  background-size: 48px 48px;
+  -webkit-mask-image: radial-gradient(circle at 50% 0%, #000, transparent 78%);
+          mask-image: radial-gradient(circle at 50% 0%, #000, transparent 78%);
+}
+
+h1, h2, h3, h4, p { margin: 0; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { -webkit-tap-highlight-color: transparent; }
+a { color: var(--cyan); }
+::selection { background: var(--brand); color: #fff; }
+
+* { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+*::-webkit-scrollbar { width: 10px; height: 10px; }
+*::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; border: 2px solid var(--bg); }
+
+:focus-visible {
+  outline: 3px solid rgba(56, 220, 242, .65);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+[hidden] { display: none !important; }
+
+.svg-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.icon { width: 18px; height: 18px; flex-shrink: 0; }
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px;
+  padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+
+.skip-link {
+  position: fixed; top: -60px; left: 16px; z-index: 200;
+  padding: 10px 16px; border-radius: 0 0 10px 10px;
+  background: var(--cyan); color: #061016; font-weight: 700;
+  text-decoration: none; transition: top .15s ease;
+}
+.skip-link:focus { top: 0; }
+
+/* ---------- HEADER ---------- */
+.app-header {
+  position: sticky; top: 0; z-index: 50;
+  background: rgba(11, 14, 20, .86);
+  -webkit-backdrop-filter: blur(14px);
+          backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border-soft);
+}
+.header-inner {
+  width: min(calc(100% - 48px), var(--maxw));
+  margin-inline: auto;
+  min-height: var(--header-h);
+  display: flex; align-items: center; gap: 18px;
+}
+.brand {
+  display: flex; align-items: center; gap: 10px;
+  flex-shrink: 0; color: inherit; text-decoration: none;
+}
+.logo-mark {
+  width: 38px; height: 38px; display: grid; place-items: center;
+  font-family: var(--mono); font-weight: 800; font-size: 18px;
+  color: #071018;
+  background: linear-gradient(135deg, var(--brand), var(--cyan));
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  box-shadow: 0 6px 20px -6px rgba(255, 46, 99, .6);
+}
+.brand-text { display: flex; flex-direction: column; line-height: 1.15; }
+.brand-text strong { font-size: 13.5px; letter-spacing: .07em; text-transform: uppercase; }
+.brand-text span { font-size: 11px; color: var(--faint); letter-spacing: .03em; }
+
+.mode-switch {
+  display: flex; gap: 2px; padding: 3px; flex-shrink: 0;
+  background: var(--surface-3);
+  border: 1px solid var(--border-soft);
+  border-radius: 999px;
+}
+.mode-btn {
+  display: inline-flex; align-items: center; gap: 7px;
+  height: 34px; padding: 0 13px;
+  border: 0; border-radius: 999px; background: transparent;
+  color: var(--dim); font-size: 12.5px; font-weight: 600;
+  cursor: pointer; transition: background .15s, color .15s;
+}
+.mode-btn:hover { color: var(--text); }
+.mode-btn.is-active { background: var(--surface-2); color: var(--text); box-shadow: var(--shadow-soft); }
+.mode-btn[data-mode="gm"].is-active { background: var(--brand-soft); color: var(--brand-text); }
+
+.header-note {
+  display: inline-flex; align-items: center; gap: 7px;
+  margin-left: 4px; padding: 5px 10px;
+  border: 1px solid var(--border-soft); border-radius: 999px;
+  background: var(--surface-3);
+  font-size: 11.5px; color: var(--faint); white-space: nowrap;
+}
+.header-note .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--cyan); }
+.header-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; margin-left: auto; }
+.icon-btn {
+  width: 40px; height: 40px; display: inline-grid; place-items: center;
+  border: 1px solid transparent; border-radius: var(--radius-sm);
+  background: transparent; color: var(--dim);
+  cursor: pointer; transition: background .15s, color .15s;
+}
+.icon-btn:hover { background: var(--surface-2); color: var(--text); }
+.icon-btn[aria-pressed="true"] { background: var(--cyan-soft); color: var(--cyan); }
+.icon-btn .aa { font-family: var(--mono); font-size: 14px; font-weight: 700; letter-spacing: -.04em; }
+.avatar-btn {
+  width: 40px; height: 40px; margin-left: 4px;
+  display: inline-grid; place-items: center;
+  border: 1px solid var(--border); border-radius: 50%;
+  background: linear-gradient(135deg, rgba(255, 61, 110, .28), rgba(56, 220, 242, .22));
+  color: var(--text); font-size: 12px; font-weight: 700; letter-spacing: .04em;
+  cursor: pointer;
+}
+
+/* ---------- PAGE ---------- */
+.app-shell {
+  position: relative; z-index: 1;
+  width: min(calc(100% - 48px), var(--maxw));
+  margin-inline: auto;
+  padding: 22px 0 72px;
+}
+.crumbs { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--faint); }
+.crumbs a {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 36px;
+  color: var(--dim); text-decoration: none;
+}
+.crumbs a:hover { color: var(--cyan); }
+.crumbs .sep { color: var(--border); }
+
+.page-head {
+  display: flex; align-items: flex-end; justify-content: space-between;
+  gap: 24px; flex-wrap: wrap; margin-top: 14px;
+}
+.page-head h1 {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  font-size: clamp(24px, 2.4vw, 32px); line-height: 1.12; letter-spacing: -.02em;
+}
+.tag {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px; border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
+  color: var(--dim);
+}
+.tag.is-warn { border-color: rgba(251, 191, 36, .35); background: var(--warn-soft); color: var(--warn); }
+.tag.is-ok { border-color: rgba(61, 220, 151, .3); background: var(--ok-soft); color: var(--ok); }
+.page-sub { max-width: 720px; margin-top: 8px; font-size: 14px; color: var(--dim); }
+.page-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 42px; padding: 0 16px;
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--surface-2); color: var(--text);
+  font-size: 13.5px; font-weight: 600; line-height: 1.2;
+  cursor: pointer; text-decoration: none;
+  transition: background .15s, border-color .15s, transform .15s;
+}
+.btn:hover { background: #1d2739; border-color: #35425f; }
+.btn:active { transform: translateY(1px); }
+.btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+.btn .icon { width: 16px; height: 16px; }
+.btn-primary {
+  border-color: var(--brand);
+  background: linear-gradient(135deg, var(--brand), #e42a5b);
+  color: #fff; box-shadow: 0 8px 24px -10px rgba(255, 46, 99, .8);
+}
+.btn-primary:hover { background: linear-gradient(135deg, #ff5480, #f03467); border-color: #ff6d92; }
+.btn-cyan { border-color: rgba(56, 220, 242, .55); background: var(--cyan-soft); color: var(--cyan); }
+.btn-cyan:hover { background: rgba(56, 220, 242, .16); border-color: var(--cyan); }
+.btn-ghost { background: transparent; border-color: transparent; color: var(--dim); }
+.btn-ghost:hover { background: var(--surface-2); color: var(--text); border-color: var(--border-soft); }
+.btn-sm { min-height: 34px; padding: 0 12px; font-size: 12.5px; }
+
+.save-state {
+  display: inline-flex; align-items: center; gap: 7px;
+  font-size: 12px; color: var(--faint); white-space: nowrap;
+}
+.save-state .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px rgba(61, 220, 151, .12); }
+.save-state.is-saving .dot { background: var(--warn); box-shadow: 0 0 0 3px rgba(251, 191, 36, .12); }
+
+/* ---------- STUDIO GRID ---------- */
+.studio {
+  display: grid;
+  grid-template-columns: 236px minmax(0, 1fr) 344px;
+  gap: 20px;
+  align-items: start;
+  margin-top: 22px;
+}
+
+/* ---------- STEPPER ---------- */
+.stepper {
+  position: sticky; top: calc(var(--header-h) + 18px);
+  padding: 14px;
+  border: 1px solid var(--border-soft); border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-soft);
+}
+.stepper-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 2px 4px 10px; }
+.stepper-head strong { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
+.stepper-head span { font-family: var(--mono); font-size: 12px; color: var(--faint); }
+.progress {
+  height: 6px; margin: 0 4px 14px; border-radius: 999px;
+  background: var(--surface-3); overflow: hidden;
+}
+.progress > span {
+  display: block; height: 100%; border-radius: inherit;
+  background: linear-gradient(90deg, var(--cyan), var(--brand));
+  transition: width .25s ease;
+}
+.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.step-link {
+  position: relative; width: 100%;
+  display: flex; align-items: center; gap: 10px;
+  min-height: 48px; padding: 7px 9px;
+  border: 1px solid transparent; border-radius: var(--radius-sm);
+  background: transparent; color: var(--dim);
+  font-size: 13px; text-align: left; cursor: pointer;
+  transition: background .15s, color .15s, border-color .15s;
+}
+.step-link:hover { background: var(--surface-2); color: var(--text); }
+.step-num {
+  width: 28px; height: 28px; flex-shrink: 0;
+  display: grid; place-items: center;
+  border: 1px solid var(--border); border-radius: 8px;
+  background: var(--surface-3);
+  font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--faint);
+}
+.step-link .step-text { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
+.step-link .step-text small { font-size: 10.5px; color: var(--faint); margin-top: 2px; }
+.step-link.is-current {
+  border-color: rgba(56, 220, 242, .35);
+  background: var(--cyan-soft); color: var(--text);
+}
+.step-link.is-current .step-num { border-color: var(--cyan); background: var(--cyan); color: #061016; }
+.step-link.is-current .step-text small { color: var(--cyan); }
+.step-link.is-done { color: var(--text); }
+.step-link.is-done .step-num { border-color: rgba(61, 220, 151, .4); background: var(--ok-soft); color: var(--ok); }
+.stepper-foot {
+  margin-top: 12px; padding: 12px 6px 2px;
+  border-top: 1px solid var(--border-soft);
+  font-size: 11.5px; line-height: 1.45; color: var(--faint);
+}
+.stepper-foot strong { display: block; color: var(--dim); font-size: 12px; margin-bottom: 3px; }
+
+/* ---------- PANEL ---------- */
+.panel {
+  min-width: 0;
+  border: 1px solid var(--border-soft); border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-soft);
+}
+.panel-head { padding: 24px 26px 0; }
+.kicker {
+  display: flex; align-items: center; gap: 8px;
+  font-family: var(--mono); font-size: 11px; letter-spacing: .09em; text-transform: uppercase; color: var(--cyan);
+}
+.kicker .line { width: 22px; height: 1px; background: var(--cyan); opacity: .6; }
+.panel-head h2 { margin-top: 7px; font-size: clamp(20px, 2vw, 25px); line-height: 1.2; letter-spacing: -.015em; }
+.panel-head .hint { margin-top: 7px; max-width: 700px; font-size: 13.5px; color: var(--dim); }
+.panel-body { padding: 22px 26px 26px; }
+.panel-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 16px 26px;
+  border-top: 1px solid var(--border-soft);
+  background: var(--surface-3);
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+.panel-foot .foot-note { font-size: 12px; color: var(--faint); }
+.panel-foot .foot-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+
+/* ---------- FORM ELEMENTS ---------- */
+.field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.field-grid .span-2 { grid-column: 1 / -1; }
+.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.field > label, .field-label { font-size: 12px; font-weight: 600; letter-spacing: .02em; color: var(--dim); }
+.req { color: var(--brand-text); }
+.input, .select, .textarea {
+  width: 100%; height: 44px; padding: 0 12px;
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--surface-3); color: var(--text); font-size: 14px;
+  transition: border-color .15s, background .15s;
+}
+.textarea { height: auto; min-height: 96px; padding: 10px 12px; resize: vertical; line-height: 1.5; }
+.input::placeholder, .textarea::placeholder { color: var(--faint); }
+.input:hover, .select:hover, .textarea:hover { border-color: #35425f; }
+.input:focus, .select:focus, .textarea:focus { border-color: var(--cyan); background: #0b1019; }
+.select {
+  appearance: none; padding-right: 36px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238695ad' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center;
+}
+.field-hint { font-size: 11.5px; line-height: 1.45; color: var(--faint); }
+.field-hint.is-warn { color: var(--warn); }
+.input-counter { margin-left: auto; font-family: var(--mono); font-size: 10.5px; color: var(--faint); }
+
+.avatar-picker { display: flex; gap: 8px; flex-wrap: wrap; }
+.avatar-choice {
+  width: 46px; height: 46px; border-radius: 50%;
+  display: grid; place-items: center;
+  border: 2px solid transparent; cursor: pointer;
+  font-family: var(--mono); font-size: 14px; font-weight: 800; color: #081018;
+  transition: transform .15s, border-color .15s;
+}
+.avatar-choice:hover { transform: translateY(-2px); }
+.avatar-choice[aria-pressed="true"] { border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(56, 220, 242, .16); }
+.av-0 { background: linear-gradient(135deg, #ff3d6e, #ff9a62); }
+.av-1 { background: linear-gradient(135deg, #38dcf2, #3d7bff); }
+.av-2 { background: linear-gradient(135deg, #c084fc, #ff3d6e); }
+.av-3 { background: linear-gradient(135deg, #3ddc97, #38dcf2); }
+.av-4 { background: linear-gradient(135deg, #fbbf24, #ff6b4a); }
+.av-5 { background: linear-gradient(135deg, #8695ad, #38dcf2); }
+
+.subhead {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  flex-wrap: wrap; margin-bottom: 12px;
+}
+.subhead h3 { display: flex; align-items: center; gap: 8px; font-size: 14px; letter-spacing: .01em; }
+.subhead h3 .icon { color: var(--cyan); }
+.subhead .right { display: flex; align-items: center; gap: 8px; }
+.section-block + .section-block { margin-top: 26px; padding-top: 24px; border-top: 1px solid var(--border-soft); }
+
+/* ---------- BUDGET ---------- */
+.budget {
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 12px 14px; margin-bottom: 16px;
+  border: 1px solid var(--border); border-radius: 12px;
+  background: var(--surface-2);
+}
+.budget-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.budget-title { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; color: var(--dim); }
+.budget-title .icon { color: var(--cyan); }
+.budget-value { font-family: var(--mono); font-size: 15px; font-weight: 700; color: var(--text); }
+.budget-value strong { color: var(--ok); }
+.budget-value.is-over strong { color: var(--danger); }
+.budget-track { height: 7px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+.budget-track > span {
+  display: block; height: 100%; border-radius: inherit;
+  background: linear-gradient(90deg, var(--cyan), var(--ok));
+  transition: width .2s ease, background .2s ease;
+}
+.budget.is-over { border-color: rgba(255, 107, 131, .45); background: rgba(255, 107, 131, .05); }
+.budget.is-over .budget-track > span { background: var(--danger); }
+.budget-note { font-size: 11.5px; color: var(--faint); }
+.budget.is-over .budget-note { color: var(--danger); }
+
+/* ---------- ROLE CARDS ---------- */
+.role-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.role-card {
+  position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
+  min-height: 112px; padding: 14px;
+  border: 1px solid var(--border-soft); border-radius: 12px;
+  background: var(--surface-2); color: var(--text);
+  text-align: left; cursor: pointer;
+  transition: border-color .15s, background .15s, transform .15s;
+}
+.role-card:hover { border-color: #3a4a6b; background: #1a2437; transform: translateY(-1px); }
+.role-card.is-selected { border-color: var(--cyan); background: var(--cyan-soft); box-shadow: inset 0 0 0 1px rgba(56, 220, 242, .18); }
+.role-icon {
+  width: 34px; height: 34px; display: grid; place-items: center;
+  border-radius: 9px; background: var(--surface-3); color: var(--cyan);
+  border: 1px solid var(--border-soft);
+}
+.role-icon .icon { width: 18px; height: 18px; }
+.role-card h3 { font-size: 14px; line-height: 1.2; }
+.role-name { display: block; font-size: 14px; line-height: 1.2; font-weight: 600; }
+.role-desc { display: block; font-size: 11.5px; line-height: 1.4; color: var(--faint); }
+.role-card p { font-size: 11.5px; line-height: 1.4; color: var(--faint); }
+.role-check {
+  position: absolute; top: 10px; right: 10px;
+  width: 20px; height: 20px; display: grid; place-items: center;
+  border-radius: 50%; background: var(--cyan); color: #061016;
+  opacity: 0; transform: scale(.7); transition: opacity .15s, transform .15s;
+}
+.role-check .icon { width: 13px; height: 13px; }
+.role-card.is-selected .role-check { opacity: 1; transform: none; }
+.role-detail {
+  margin-top: 16px; padding: 16px;
+  border: 1px solid var(--border); border-radius: 12px;
+  background: var(--surface-3);
+}
+.role-detail-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.role-detail h3 { font-size: 15px; }
+.role-detail p { margin-top: 5px; max-width: 620px; font-size: 12.5px; line-height: 1.55; color: var(--dim); }
+.rank-control { display: flex; align-items: center; gap: 6px; }
+.rank-control button {
+  width: 32px; height: 32px; display: grid; place-items: center;
+  border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2);
+  color: var(--dim); cursor: pointer;
+}
+.rank-control button:hover { border-color: var(--cyan); color: var(--cyan); }
+.rank-control button:disabled { opacity: .35; cursor: not-allowed; border-color: var(--border-soft); color: var(--faint); }
+.rank-value { min-width: 42px; text-align: center; font-family: var(--mono); font-size: 15px; font-weight: 700; color: var(--cyan); }
+.role-perks { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
+.perk {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 8px; border-radius: 6px;
+  border: 1px solid var(--border-soft); background: var(--surface-2);
+  font-size: 11px; color: var(--dim);
+}
+.perk strong { color: var(--text); font-family: var(--mono); }
+
+/* ---------- STATS ---------- */
+.stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.stat-row {
+  display: flex; align-items: center; gap: 10px;
+  min-height: 58px; padding: 8px 10px;
+  border: 1px solid var(--border-soft); border-radius: 10px;
+  background: var(--surface-2);
+}
+.stat-abbr {
+  width: 38px; height: 38px; flex-shrink: 0;
+  display: grid; place-items: center;
+  border-radius: 8px; background: var(--surface-3);
+  border: 1px solid var(--border-soft);
+  font-family: var(--mono); font-size: 11.5px; font-weight: 800; color: var(--cyan);
+}
+.stat-meta { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
+.stat-meta strong { font-size: 12.5px; }
+.stat-meta small { font-size: 10.5px; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stat-controls { display: flex; align-items: center; gap: 4px; margin-left: auto; flex-shrink: 0; }
+.stat-btn {
+  width: 32px; height: 32px; display: grid; place-items: center;
+  border: 1px solid var(--border); border-radius: 8px;
+  background: var(--surface-3); color: var(--dim); cursor: pointer;
+  font-size: 16px; line-height: 1;
+}
+.stat-btn:hover:not(:disabled) { border-color: var(--cyan); color: var(--cyan); background: var(--cyan-soft); }
+.stat-btn:disabled { opacity: .3; cursor: not-allowed; }
+.stat-val { width: 26px; text-align: center; font-family: var(--mono); font-size: 16px; font-weight: 700; color: var(--text); }
+
+.derived-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+.derived-tile {
+  padding: 10px 12px; border-radius: 10px;
+  border: 1px solid var(--border-soft); background: var(--surface-3);
+}
+.derived-tile span { display: block; font-size: 10.5px; letter-spacing: .04em; text-transform: uppercase; color: var(--faint); }
+.derived-tile strong { display: block; margin-top: 3px; font-family: var(--mono); font-size: 19px; line-height: 1.1; color: var(--text); }
+.derived-tile small { display: block; margin-top: 3px; font-size: 10px; color: var(--faint); line-height: 1.3; }
+.derived-tile.is-hp strong { color: var(--danger); }
+.derived-tile.is-hum strong { color: var(--cyan); }
+.derived-tile.is-move strong { color: var(--ok); }
+.derived-tile.is-ref strong { color: var(--warn); }
+
+/* ---------- SKILLS ---------- */
+.skill-toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.search-field { position: relative; display: flex; align-items: center; flex: 1; min-width: 180px; }
+.search-field .icon { position: absolute; left: 11px; width: 15px; height: 15px; color: var(--faint); pointer-events: none; }
+.search-field input { height: 40px; padding-left: 34px; }
+.filter-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip {
+  min-height: 32px; padding: 0 10px;
+  border: 1px solid var(--border-soft); border-radius: 999px;
+  background: var(--surface-3); color: var(--dim);
+  font-size: 11.5px; font-weight: 600; cursor: pointer;
+}
+.chip:hover { border-color: #3a4a6b; color: var(--text); }
+.chip.is-active { border-color: var(--cyan); background: var(--cyan-soft); color: var(--cyan); }
+.skill-list {
+  display: flex; flex-direction: column; gap: 4px;
+  max-height: 438px; overflow-y: auto; padding-right: 4px;
+}
+.skill-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid transparent; border-radius: 9px;
+  background: var(--surface-2);
+}
+.skill-row.is-rec { border-color: rgba(56, 220, 242, .22); background: rgba(56, 220, 242, .045); }
+.skill-cat { width: 7px; height: 7px; flex-shrink: 0; border-radius: 50%; background: var(--border); }
+.skill-cat[data-cat="Бой"] { background: var(--brand); }
+.skill-cat[data-cat="Влияние"] { background: var(--violet); }
+.skill-cat[data-cat="Техника"] { background: var(--cyan); }
+.skill-cat[data-cat="Выживание"] { background: var(--ok); }
+.skill-cat[data-cat="Социум"] { background: var(--warn); }
+.skill-cat[data-cat="Знания"] { background: #7f9cff; }
+.skill-name { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.3; }
+.skill-name strong { font-size: 12.5px; font-weight: 600; }
+.skill-name small { display: flex; align-items: center; gap: 6px; margin-top: 2px; font-size: 10px; color: var(--faint); }
+.rec-badge { color: var(--cyan); font-weight: 700; }
+.skill-tags { display: flex; gap: 4px; flex-shrink: 0; }
+.skill-stat, .skill-cost {
+  padding: 2px 5px; border-radius: 4px;
+  background: var(--surface-3); border: 1px solid var(--border-soft);
+  font-family: var(--mono); font-size: 9.5px; color: var(--dim);
+}
+.skill-cost { color: var(--warn); border-color: rgba(251, 191, 36, .2); }
+.skill-controls { display: flex; align-items: center; gap: 3px; flex-shrink: 0; }
+.skill-controls .stat-btn { width: 30px; height: 30px; }
+.skill-level { width: 22px; text-align: center; font-family: var(--mono); font-size: 13px; font-weight: 700; }
+.skill-total { width: 34px; text-align: right; font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--cyan); }
+.skill-total small { font-size: 9px; color: var(--faint); font-weight: 400; }
+.skill-more { padding: 8px; text-align: center; font-size: 11.5px; color: var(--faint); }
+
+/* ---------- GEAR ---------- */
+.gear-pack {
+  padding: 14px; border: 1px solid var(--border); border-radius: 12px;
+  background: linear-gradient(135deg, rgba(56, 220, 242, .05), transparent 60%), var(--surface-2);
+}
+.gear-pack-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.gear-pack-head h3 { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.gear-pack-head h3 .icon { color: var(--cyan); }
+.gear-pack-head .pack-cost { font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--warn); }
+.gear-pack p { margin-top: 5px; font-size: 11.5px; color: var(--faint); }
+.pack-items { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.item-pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 8px; border-radius: 6px;
+  border: 1px solid var(--border-soft); background: var(--surface-3);
+  font-size: 11px; color: var(--dim);
+}
+.item-pill .icon { width: 12px; height: 12px; color: var(--faint); }
+.gear-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.gear-option {
+  position: relative; display: flex; align-items: flex-start; gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-soft); border-radius: 10px;
+  background: var(--surface-2); cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+.gear-option:hover { border-color: #3a4a6b; }
+.gear-option.is-checked { border-color: rgba(56, 220, 242, .45); background: var(--cyan-soft); }
+.gear-option input {
+  width: 18px; height: 18px; flex-shrink: 0; margin: 1px 0 0;
+  accent-color: var(--cyan); cursor: pointer;
+}
+.gear-option .go-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.35; }
+.gear-option .go-text strong { font-size: 12.5px; font-weight: 600; }
+.gear-option .go-text small { font-size: 10.5px; color: var(--faint); }
+.gear-option .go-cost {
+  margin-left: auto; flex-shrink: 0;
+  font-family: var(--mono); font-size: 11px; font-weight: 700; color: var(--warn);
+}
+.gear-option .go-hum { font-family: var(--mono); font-size: 9.5px; color: var(--danger); }
+
+.gear-modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+.gear-mode {
+  position: relative; display: flex; align-items: center; gap: 10px;
+  padding: 11px 12px; text-align: left;
+  border: 1px solid var(--border-soft); border-radius: 12px;
+  background: var(--surface-2); color: var(--dim); cursor: pointer;
+  transition: border-color .15s, background .15s, color .15s;
+}
+.gear-mode:hover { border-color: #3a4a6b; }
+.gear-mode.is-active { border-color: rgba(56, 220, 242, .5); background: var(--cyan-soft); color: var(--text); }
+.gm-icon { width: 32px; height: 32px; flex-shrink: 0; display: grid; place-items: center; border-radius: 9px; background: var(--surface-3); color: var(--cyan); }
+.gm-icon .icon { width: 17px; height: 17px; }
+.gm-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.gm-text strong { font-size: 13px; }
+.gm-text small { font-size: 10.5px; color: var(--faint); }
+.gm-check { width: 18px; height: 18px; margin-left: auto; flex-shrink: 0; display: grid; place-items: center; border: 1px solid var(--border); border-radius: 50%; color: transparent; }
+.gm-check .icon { width: 11px; height: 11px; }
+.gear-mode.is-active .gm-check { background: var(--cyan); border-color: var(--cyan); color: #061016; }
+
+.gear-custom-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  padding: 11px 13px; border: 1px solid var(--border-soft); border-radius: 12px; background: var(--surface-2);
+}
+.gear-custom-bar p { font-size: 11.5px; color: var(--dim); }
+.gear-custom-bar p strong { color: var(--text); font-family: var(--mono); }
+.gear-custom-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.gear-cat { margin-top: 14px; }
+.gear-cat-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 7px; }
+.gear-cat-head h4 { font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); }
+.gear-cat-head span { font-family: var(--mono); font-size: 10.5px; color: var(--faint); }
+
+/* ---------- SUMMARY ---------- */
+.summary-hero {
+  display: flex; align-items: center; gap: 16px;
+  padding: 18px; border: 1px solid var(--border); border-radius: 14px;
+  background:
+    linear-gradient(135deg, rgba(255, 61, 110, .09), transparent 52%),
+    linear-gradient(315deg, rgba(56, 220, 242, .07), transparent 55%),
+    var(--surface-2);
+}
+.summary-avatar {
+  width: 66px; height: 66px; flex-shrink: 0;
+  display: grid; place-items: center; border-radius: 50%;
+  border: 2px solid rgba(238, 243, 251, .18);
+  font-family: var(--mono); font-size: 20px; font-weight: 800; color: #081018;
+}
+.summary-hero .sh-main { min-width: 0; }
+.summary-hero h3 { font-size: 20px; line-height: 1.2; }
+.summary-hero .sh-role { margin-top: 3px; font-size: 12.5px; color: var(--dim); }
+.summary-hero .sh-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.summary-hero .sh-ready { margin-left: auto; text-align: right; flex-shrink: 0; }
+.summary-hero .sh-ready strong { display: block; font-family: var(--mono); font-size: 22px; color: var(--ok); }
+.summary-hero .sh-ready small { font-size: 10.5px; color: var(--faint); }
+.summary-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+.summary-block { padding: 14px; border: 1px solid var(--border-soft); border-radius: 12px; background: var(--surface-2); }
+.summary-block h4 {
+  margin-bottom: 8px;
+  font-size: 10.5px; letter-spacing: .07em; text-transform: uppercase; color: var(--faint);
+}
+.kv { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 5px 0; border-bottom: 1px dashed rgba(42, 53, 80, .6); font-size: 12px; }
+.kv:last-child { border-bottom: 0; }
+.kv span { color: var(--dim); }
+.kv strong { font-family: var(--mono); font-size: 12px; font-weight: 700; }
+.kv strong.is-accent { color: var(--cyan); }
+.kv strong.is-danger { color: var(--danger); }
+.summary-list { display: flex; flex-direction: column; gap: 4px; }
+.summary-list .kv { padding: 4px 0; }
+.summary-block .mini-note { margin-top: 8px; font-size: 10.5px; color: var(--faint); }
+.save-banner {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  margin-top: 16px; padding: 14px;
+  border: 1px solid rgba(61, 220, 151, .28); border-radius: 12px;
+  background: var(--ok-soft);
+}
+.save-banner .icon { color: var(--ok); }
+.save-banner p { font-size: 12px; color: var(--dim); flex: 1; min-width: 200px; }
+.save-banner p strong { color: var(--text); }
+
+/* ---------- LIVE PREVIEW ---------- */
+.preview {
+  position: sticky; top: calc(var(--header-h) + 18px);
+  display: flex; flex-direction: column; gap: 12px;
+  max-height: calc(100vh - var(--header-h) - 30px);
+  overflow-y: auto; overscroll-behavior: contain;
+  padding-right: 2px;
+}
+.preview-card {
+  overflow: hidden;
+  border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.preview-top { position: relative; padding: 16px; border-bottom: 1px solid var(--border-soft); }
+.preview-top::before {
+  content: ""; position: absolute; inset: 0 0 auto; height: 2px;
+  background: linear-gradient(90deg, var(--brand), var(--cyan));
+}
+.pv-eyebrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.pv-eyebrow span { font-family: var(--mono); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); }
+.pv-live { display: inline-flex; align-items: center; gap: 5px; color: var(--ok); font-family: var(--sans); font-size: 10px; letter-spacing: 0; text-transform: none; }
+.pv-live .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); animation: pulse 2s infinite; }
+.pv-head { display: flex; align-items: center; gap: 12px; }
+.pv-avatar {
+  width: 56px; height: 56px; flex-shrink: 0;
+  display: grid; place-items: center; border-radius: 50%;
+  border: 2px solid rgba(238, 243, 251, .16);
+  font-family: var(--mono); font-size: 17px; font-weight: 800; color: #081018;
+}
+.pv-id { min-width: 0; }
+.pv-id strong { display: block; font-size: 16px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pv-id span { display: block; font-size: 11.5px; color: var(--dim); }
+.pv-id .pv-alias { color: var(--faint); font-size: 10.5px; }
+.pv-meter { margin-top: 13px; }
+.pv-meter-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 5px; font-size: 10.5px; color: var(--faint); }
+.pv-meter-head strong { font-family: var(--mono); color: var(--text); }
+.pv-meter-track { height: 5px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+.pv-meter-track > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--cyan), var(--ok)); transition: width .25s ease; }
+.pv-tiles { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--border-soft); }
+.pv-tile { padding: 11px 16px; border-right: 1px solid var(--border-soft); border-bottom: 1px solid var(--border-soft); }
+.pv-tile:nth-child(2n) { border-right: 0; }
+.pv-tile:nth-last-child(-n+2) { border-bottom: 0; }
+.pv-tile span { display: block; font-size: 9.5px; letter-spacing: .05em; text-transform: uppercase; color: var(--faint); }
+.pv-tile strong { display: block; margin-top: 2px; font-family: var(--mono); font-size: 17px; line-height: 1.15; }
+.pv-tile small { display: block; font-size: 9.5px; color: var(--faint); }
+.pv-section { padding: 13px 16px; border-bottom: 1px solid var(--border-soft); }
+.pv-section:last-of-type { border-bottom: 0; }
+.pv-section h4 {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  font-size: 9.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--faint);
+}
+.pv-section h4 em { font-style: normal; font-family: var(--mono); color: var(--dim); }
+.pv-attrs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 14px; margin-top: 7px; }
+.pv-attr { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; font-size: 11px; color: var(--dim); }
+.pv-attr b { font-family: var(--mono); font-size: 11.5px; color: var(--text); }
+.pv-skill { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 2.5px 0; font-size: 11.5px; }
+.pv-skill span { color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pv-skill b { font-family: var(--mono); font-size: 12px; color: var(--cyan); }
+.pv-gear-line { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 11px; color: var(--dim); line-height: 1.4; }
+.pv-gear-line .icon { width: 13px; height: 13px; color: var(--faint); flex-shrink: 0; }
+.pv-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 13px 16px; background: var(--surface-3); }
+.pv-actions .btn { min-height: 38px; font-size: 12px; padding: 0 10px; }
+
+.tip-card {
+  padding: 13px 14px;
+  border: 1px solid var(--border-soft); border-radius: 12px;
+  background: var(--surface);
+}
+.tip-card .tip-head { display: flex; align-items: center; gap: 7px; font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--cyan); }
+.tip-card .tip-head .icon { width: 14px; height: 14px; }
+.tip-card p { margin-top: 6px; font-size: 12px; line-height: 1.5; color: var(--dim); }
+
+/* ---------- AUDIT / IMPROVEMENTS ---------- */
+.audit { margin-top: 40px; padding-top: 30px; border-top: 1px solid var(--border-soft); }
+.audit-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+.audit-head h2 { font-size: 21px; letter-spacing: -.01em; }
+.audit-head p { max-width: 760px; margin-top: 6px; font-size: 13px; color: var(--dim); }
+.audit-badges { display: flex; gap: 8px; flex-wrap: wrap; }
+.audit-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 10px; border-radius: 8px;
+  border: 1px solid var(--border-soft); background: var(--surface);
+  font-size: 11px; color: var(--dim);
+}
+.audit-badge strong { font-family: var(--mono); color: var(--cyan); }
+.audit-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 16px; }
+.audit-row {
+  display: grid; grid-template-columns: 1fr 18px 1.15fr; gap: 8px; align-items: start;
+  padding: 12px 14px;
+  border: 1px solid var(--border-soft); border-radius: 10px;
+  background: var(--surface);
+  font-size: 12px; line-height: 1.45;
+}
+.audit-row .was { color: var(--faint); }
+.audit-row .was::before { content: "Было"; display: block; font-size: 9px; letter-spacing: .08em; text-transform: uppercase; color: var(--danger); margin-bottom: 2px; }
+.audit-row .arrow { color: var(--border); text-align: center; padding-top: 12px; }
+.audit-row .now { color: var(--text); }
+.audit-row .now::before { content: "Стало"; display: block; font-size: 9px; letter-spacing: .08em; text-transform: uppercase; color: var(--ok); margin-bottom: 2px; }
+
+/* ---------- TOAST ---------- */
+.toast {
+  position: fixed; left: 50%; bottom: 24px; z-index: 120;
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  max-width: min(560px, calc(100% - 32px));
+  padding: 11px 12px 11px 15px;
+  border: 1px solid var(--border); border-left: 3px solid var(--cyan);
+  border-radius: 10px; background: #182134;
+  box-shadow: var(--shadow);
+  font-size: 12.5px; color: var(--text);
+  opacity: 0; transform: translate(-50%, 16px); pointer-events: none;
+  transition: opacity .2s ease, transform .2s ease;
+}
+.toast.is-visible { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.toast .toast-btn {
+  min-height: 30px; padding: 0 10px;
+  border: 1px solid var(--border); border-radius: 7px;
+  background: var(--surface-3); color: var(--cyan);
+  font-size: 11.5px; font-weight: 700; cursor: pointer;
+}
+.toast .toast-close { width: 30px; height: 30px; display: grid; place-items: center; border: 0; background: transparent; color: var(--faint); cursor: pointer; border-radius: 7px; }
+.toast .toast-close:hover { background: var(--surface-3); color: var(--text); }
+
+/* ---------- RESPONSIVE ---------- */
+@media (max-width: 1320px) {
+  .studio { grid-template-columns: 218px minmax(0, 1fr) 318px; gap: 16px; }
+  .panel-head, .panel-body { padding-left: 22px; padding-right: 22px; }
+  .panel-foot { padding-left: 22px; padding-right: 22px; }
+  .stat-meta small { display: none; }
+}
+@media (max-width: 1120px) {
+  .studio { grid-template-columns: 218px minmax(0, 1fr); }
+  .preview { position: static; grid-column: 1 / -1; display: grid; grid-template-columns: 1.25fr 1fr; align-items: start; max-height: none; overflow: visible; padding-right: 0; }
+  .preview-card { display: grid; grid-template-columns: 1fr 1fr; }
+  .preview-top, .pv-tiles { border-bottom: 0; }
+  .preview-top { grid-column: 1 / -1; }
+  .pv-tiles { border-right: 1px solid var(--border-soft); }
+  .pv-section { border-bottom: 0; border-top: 1px solid var(--border-soft); }
+  .pv-actions { grid-column: 1 / -1; }
+  .tip-card { position: sticky; top: calc(var(--header-h) + 18px); }
+}
+@media (max-width: 900px) {
+  .studio { grid-template-columns: minmax(0, 1fr); }
+  .stepper { position: static; padding: 12px; order: 0; }
+  .stepper-head { padding-bottom: 8px; }
+  .progress { margin-bottom: 10px; }
+  .steps { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; overflow: visible; padding-bottom: 0; }
+  .step-link { min-width: 0; flex-direction: column; justify-content: center; gap: 0; padding: 9px 4px; }
+  .step-link .step-text { display: none; }
+  .step-link .step-num { margin: 0; }
+  .stepper-foot { display: none; }
+  .panel { order: 2; }
+  .panel-foot { position: sticky; bottom: 0; z-index: 20; border-radius: 0 0 var(--radius) var(--radius); background: rgba(14, 19, 30, .94); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  /* Компактная карточка перед формой: имя, роль и ключевые числа всегда на виду. */
+  .preview { order: 1; display: block; grid-template-columns: 1fr; }
+  .preview-card { display: block; }
+  .preview .pv-section, .preview .pv-actions, .preview .tip-card { display: none; }
+  .preview-top, .pv-tiles { border-bottom: 1px solid var(--border-soft); }
+  .preview-top { grid-column: auto; }
+  .pv-tiles { border-right: 0; }
+  .pv-actions { grid-column: auto; }
+  .tip-card { position: static; }
+}
+@media (max-width: 760px) {
+  .app-shell, .header-inner { width: calc(100% - 24px); }
+  .brand-text span { display: none; }
+  .header-note { display: none; }
+  .mode-btn span { display: none; }
+  .mode-btn { padding: 0 10px; }
+  .page-head { align-items: flex-start; }
+  .page-sub { font-size: 13px; }
+  .field-grid, .role-grid, .stat-grid, .gear-grid, .summary-columns, .audit-grid { grid-template-columns: minmax(0, 1fr); }
+  .derived-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .preview { grid-template-columns: 1fr; }
+  .panel-head, .panel-body { padding-left: 18px; padding-right: 18px; }
+  .panel-head { padding-top: 20px; }
+  .panel-foot { padding: 12px 18px; }
+  .summary-hero { flex-wrap: wrap; }
+  .summary-hero .sh-ready { margin-left: 0; text-align: left; width: 100%; display: flex; align-items: baseline; gap: 8px; }
+  .summary-hero .sh-ready strong { font-size: 18px; }
+}
+@media (max-width: 520px) {
+  .brand-text { display: none; }
+  .avatar-btn { display: none; }
+  .page-actions { width: 100%; }
+  .page-actions .btn { flex: 1; }
+  .panel-head h2 { font-size: 20px; }
+  .budget-head { align-items: flex-start; }
+  .skill-list { max-height: 360px; }
+  .skill-row { gap: 6px; padding: 7px 8px; }
+  .skill-tags { display: none; }
+  .skill-controls .stat-btn { width: 28px; height: 28px; }
+  .skill-controls { gap: 2px; }
+  .skill-total { width: 28px; font-size: 12px; }
+  .gear-modes { grid-template-columns: minmax(0, 1fr); }
+  .gear-custom-bar { align-items: flex-start; }
+  .audit-row { grid-template-columns: 1fr 14px 1fr; padding: 10px; font-size: 11.5px; }
+  .toast { bottom: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+}
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+</style>
+</head>
+<body>
+<svg class="svg-sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z"/><path d="M19 16v4"/><path d="M17 18h4"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h8l-1 8 10-12h-8l1-8Z"/></symbol>
+    <symbol id="i-dice" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.1" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.1" fill="currentColor"/><circle cx="12" cy="12" r="1.1" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.1" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.1" fill="currentColor"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="i-arrow-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m20 6-11 11-5-5"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+    <symbol id="i-lightbulb" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V18h8v-3.3A7 7 0 0 0 12 2Z"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
+    <symbol id="i-activity" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></symbol>
+    <symbol id="i-bag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></symbol>
+    <symbol id="i-sword" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6"/><path d="m16 16 4 4"/><path d="m19 21 2-2"/></symbol>
+    <symbol id="i-cpu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></symbol>
+    <symbol id="i-wrench" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.3 2.3-2-2 2.3-2.3Z"/></symbol>
+    <symbol id="i-stethoscope" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v6a4 4 0 0 0 8 0V3"/><path d="M10 13v3a5 5 0 0 0 10 0v-3"/><circle cx="20" cy="8" r="2"/><path d="M4 3h4"/><path d="M12 3h4"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-megaphone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3Z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></symbol>
+    <symbol id="i-briefcase" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/><path d="M2 13h20"/></symbol>
+    <symbol id="i-dollar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></symbol>
+    <symbol id="i-car" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14l-1.5-5.5a2 2 0 0 0-2-1.5h-7a2 2 0 0 0-2 1.5L5 17Z"/><path d="M5 17v3"/><path d="M19 17v3"/><circle cx="8" cy="17" r="1.5"/><circle cx="16" cy="17" r="1.5"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21.2l7.8-7.7 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></symbol>
+  </defs>
+</svg>
+<a class="skip-link" href="#main">Перейти к содержимому</a>
+
+<header class="app-header">
+  <div class="header-inner">
+    <a class="brand" href="#">
+      <span class="logo-mark" aria-hidden="true">C</span>
+      <span class="brand-text">
+        <strong>Cyberpunk RED</strong>
+        <span>Companion · конструктор</span>
+      </span>
+    </a>
+
+    <div class="mode-switch" role="group" aria-label="Режим приложения">
+      <button type="button" class="mode-btn is-active" data-mode="player" aria-pressed="true">
+        <svg class="icon" aria-hidden="true"><use href="#i-user"/></svg>
+        <span>Игрок</span>
+      </button>
+      <button type="button" class="mode-btn" data-mode="gm" aria-pressed="false">
+        <svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg>
+        <span>Мастер</span>
+      </button>
+    </div>
+
+    <span class="header-note"><span class="dot" aria-hidden="true"></span> Черновик сохраняется</span>
+
+    <div class="header-actions">
+      <button type="button" class="icon-btn" id="textSizeBtn" aria-pressed="false" aria-label="Увеличить размер текста" title="Размер текста">
+        <span class="aa" aria-hidden="true">Aa</span>
+      </button>
+      <button type="button" class="avatar-btn" aria-label="Профиль: JS — Джонни Сильверхенд" title="Профиль">JS</button>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="app-shell">
+  <div class="crumbs">
+    <a href="front.html"><svg class="icon" aria-hidden="true" style="width:14px;height:14px"><use href="#i-arrow-left"/></svg> Персонаж</a>
+    <span class="sep" aria-hidden="true">/</span>
+    <span>Новый персонаж</span>
+  </div>
+
+  <div class="page-head">
+    <div>
+      <h1>Создание персонажа <span class="tag is-warn" id="draftTag">черновик</span></h1>
+      <p class="page-sub">Шесть шагов вместо длинной анкеты: выберите роль, подстройте цифры — карточка справа обновится сама. Имя можно ввести позже, черновик не потеряется.</p>
+    </div>
+    <div class="page-actions">
+      <button type="button" class="btn btn-primary" id="quickStartBtn">
+        <svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg> Быстрый старт
+      </button>
+      <button type="button" class="btn" id="randomBtn">
+        <svg class="icon" aria-hidden="true"><use href="#i-dice"/></svg> Случайный
+      </button>
+      <a class="btn btn-ghost" href="#audit">Что улучшено <svg class="icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></a>
+    </div>
+  </div>
+
+  <div class="studio">
+    <aside class="stepper" aria-label="Шаги создания персонажа">
+      <div class="stepper-head">
+        <strong>Шаги</strong>
+        <span id="stepCounter">1 / 6</span>
+      </div>
+      <div class="progress" role="progressbar" aria-label="Прогресс создания" aria-valuemin="1" aria-valuemax="6" aria-valuenow="1" id="stepProgress">
+        <span id="stepProgressBar" style="width: 16.6%"></span>
+      </div>
+      <ol class="steps" id="stepList"></ol>
+      <div class="stepper-foot">
+        <strong>Можно вернуться на любой шаг</strong>
+        Ответы сохраняются автоматически в этом браузере.
+      </div>
+    </aside>
+
+    <section class="panel" aria-labelledby="stepTitle">
+      <div class="panel-head">
+        <div class="kicker"><span class="line" aria-hidden="true"></span><span id="stepKicker">Шаг 1 из 6</span></div>
+        <h2 id="stepTitle" tabindex="-1">Личность</h2>
+        <p class="hint" id="stepHint">Имя и пара деталей — этого достаточно, чтобы персонаж перестал быть «безымянным». Остальное подставится из роли.</p>
+      </div>
+
+      <div class="panel-body">
+        <!-- ШАГ 1 -->
+        <section class="step-section" id="step-1" data-step="1" aria-labelledby="stepTitle">
+          <div class="field-grid">
+            <div class="field">
+              <label for="charName">Имя персонажа <span class="req" aria-hidden="true">*</span></label>
+              <input class="input" id="charName" type="text" maxlength="40" placeholder="Например, Джонни" autocomplete="off">
+              <span class="field-hint">Так персонажа будут называть за столом. Можно изменить позже.</span>
+            </div>
+            <div class="field">
+              <label for="charAlias">Прозвище</label>
+              <input class="input" id="charAlias" type="text" maxlength="32" placeholder="Например, Сильверхенд" autocomplete="off">
+              <span class="field-hint">Уличное имя — необязательно.</span>
+            </div>
+            <div class="field">
+              <label for="charCulture">Культурные корни</label>
+              <select class="select" id="charCulture">
+                <option value="Европа">Европа</option>
+                <option value="Северная Америка">Северная Америка</option>
+                <option value="Южная Америка">Южная Америка</option>
+                <option value="Азия">Азия</option>
+                <option value="Африка">Африка</option>
+                <option value="Океания">Океания</option>
+                <option value="СССР/Россия">СССР / Россия</option>
+                <option value="Ближний Восток">Ближний Восток</option>
+              </select>
+              <span class="field-hint">Влияет на имя и родной язык.</span>
+            </div>
+            <div class="field">
+              <span class="field-label" id="avatarLabel">Аватар</span>
+              <div class="avatar-picker" id="avatarPicker" role="group" aria-labelledby="avatarLabel"></div>
+              <span class="field-hint">Цвет карточки. Фото можно загрузить в профиле.</span>
+            </div>
+          </div>
+
+          <div class="section-block">
+            <div class="subhead">
+              <h3><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg> Не хочется заполнять вручную?</h3>
+            </div>
+            <div class="save-banner">
+              <svg class="icon" aria-hidden="true"><use href="#i-sparkles"/></svg>
+              <p><strong>Быстрый старт</strong> подставит имя, роль, характеристики, навыки и набор снаряжения. Дальше можно править что угодно — это черновик.</p>
+              <button type="button" class="btn btn-sm btn-cyan" id="startBannerBtn">Собрать за минуту</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ШАГ 2 -->
+        <section class="step-section" id="step-2" data-step="2" hidden aria-labelledby="stepTitle">
+          <div class="subhead">
+            <h3><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg> Выберите роль</h3>
+            <span class="field-hint">Пресет задаст ХАР, навыки и снаряжение</span>
+          </div>
+          <div class="role-grid" id="roleGrid" role="radiogroup" aria-label="Роль персонажа"></div>
+          <div class="role-detail" id="roleDetail"></div>
+        </section>
+
+        <!-- ШАГ 3 -->
+        <section class="step-section" id="step-3" data-step="3" hidden aria-labelledby="stepTitle">
+          <div class="subhead">
+            <h3><svg class="icon" aria-hidden="true"><use href="#i-activity"/></svg> Распределите очки</h3>
+            <div class="right">
+              <button type="button" class="btn btn-sm" id="statPresetBtn">Пресет роли</button>
+              <button type="button" class="btn btn-sm" id="statRandomBtn"><svg class="icon" aria-hidden="true"><use href="#i-dice"/></svg> Случайно</button>
+            </div>
+          </div>
+          <div class="budget" id="statBudget" role="status" aria-live="polite"></div>
+          <div class="stat-grid" id="statGrid"></div>
+          <div class="derived-grid" id="derivedGrid" aria-label="Производные характеристики"></div>
+          <p class="field-hint" style="margin-top: 10px">Каждая характеристика от 2 до 8. ПЗ и Человечность пересчитываются автоматически — вручную ничего считать не нужно.</p>
+        </section>
+
+        <!-- ШАГ 4 -->
+        <section class="step-section" id="step-4" data-step="4" hidden aria-labelledby="stepTitle">
+          <div class="subhead">
+            <h3><svg class="icon" aria-hidden="true"><use href="#i-target"/></svg> Навыки</h3>
+            <div class="right">
+              <button type="button" class="btn btn-sm" id="skillPresetBtn">Пресет роли</button>
+            </div>
+          </div>
+          <div class="budget" id="skillBudget" role="status" aria-live="polite"></div>
+          <div class="skill-toolbar">
+            <label class="search-field">
+              <span class="sr-only">Поиск навыка</span>
+              <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+              <input class="input" id="skillSearch" type="search" placeholder="Найти навык…" autocomplete="off">
+            </label>
+            <div class="filter-chips" id="skillFilters" role="group" aria-label="Категории навыков"></div>
+          </div>
+          <div class="skill-list" id="skillList"></div>
+          <p class="field-hint" style="margin-top: 10px">Базовые навыки уже стоят на 2 и не тратят бюджет. Навыки с меткой <span class="skill-cost">×2</span> стоят вдвое дороже. Показатель проверки = ХАР + уровень.</p>
+        </section>
+
+        <!-- ШАГ 5 -->
+        <section class="step-section" id="step-5" data-step="5" hidden aria-labelledby="stepTitle">
+          <div class="subhead">
+            <h3><svg class="icon" aria-hidden="true"><use href="#i-bag"/></svg> Снаряжение и импланты</h3>
+          </div>
+          <div class="gear-modes" id="gearModes" role="group" aria-label="Способ сборки снаряжения"></div>
+          <div class="budget" id="gearBudget" role="status" aria-live="polite"></div>
+
+          <div id="gearPackPane">
+            <div class="gear-pack" id="gearPack"></div>
+            <div class="section-block">
+              <div class="subhead">
+                <h3><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg> Дополнения</h3>
+                <button type="button" class="btn btn-sm" id="gearResetBtn"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg> Сбросить</button>
+              </div>
+              <div class="gear-grid" id="gearExtras"></div>
+            </div>
+          </div>
+
+          <div id="gearCustom" hidden>
+            <div class="gear-custom-bar">
+              <p id="gearCustomSummary">Ничего не выбрано.</p>
+              <div class="gear-custom-actions">
+                <button type="button" class="btn btn-sm" id="gearSeedBtn"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg> Взять набор роли</button>
+                <button type="button" class="btn btn-sm" id="gearClearBtn"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg> Очистить</button>
+              </div>
+            </div>
+            <div id="gearCatalog"></div>
+          </div>
+
+          <p class="field-hint" style="margin-top: 10px">Импланты уменьшают Человечность. Если она опустится ниже 20, интерфейс предупредит о риске киберпсихоза. В своём наборе броня берётся по лучшему предмету.</p>
+        </section>
+
+        <!-- ШАГ 6 -->
+        <section class="step-section" id="step-6" data-step="6" hidden aria-labelledby="stepTitle">
+          <div id="summaryHero"></div>
+          <div class="summary-columns" id="summaryColumns"></div>
+          <div class="field" style="margin-top: 16px">
+            <label for="charNotes">Заметки и зацепки для Мастера</label>
+            <textarea class="textarea" id="charNotes" maxlength="600" placeholder="Враги, долги, мечта, тайна… Всё, что поможет в игре."></textarea>
+            <span class="field-hint">Необязательно. Заметки сохранятся вместе с персонажем.</span>
+          </div>
+          <div class="save-banner" id="saveBanner">
+            <svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>
+            <p><strong>Всё готово.</strong> Проверьте карточку и сохраните персонажа. Потом его можно открыть на вкладке «Персонаж».</p>
+            <button type="button" class="btn btn-sm btn-primary" id="saveInlineBtn"><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg> Сохранить персонажа</button>
+          </div>
+        </section>
+      </div>
+
+      <div class="panel-foot">
+        <span class="foot-note" id="footNote">Шаг 1 из 6</span>
+        <div class="foot-actions">
+          <button type="button" class="btn btn-ghost" id="backBtn"><svg class="icon" aria-hidden="true"><use href="#i-arrow-left"/></svg> Назад</button>
+          <button type="button" class="btn btn-primary" id="nextBtn">Далее <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="preview" aria-label="Предпросмотр персонажа">
+      <div class="preview-card">
+        <div class="preview-top">
+          <div class="pv-eyebrow">
+            <span>Карточка персонажа</span>
+            <span class="pv-live"><span class="dot" aria-hidden="true"></span> live</span>
+          </div>
+          <div class="pv-head">
+            <div class="pv-avatar av-0" id="pvAvatar" aria-hidden="true">?</div>
+            <div class="pv-id">
+              <strong id="pvName">Безымянный</strong>
+              <span id="pvRole">Соло · ранг 4</span>
+              <span class="pv-alias" id="pvAlias">прозвище не задано</span>
+            </div>
+          </div>
+          <div class="pv-meter">
+            <div class="pv-meter-head"><span>Готовность</span><strong id="pvReady">4 / 6</strong></div>
+            <div class="pv-meter-track"><span id="pvMeter" style="width: 66%"></span></div>
+          </div>
+        </div>
+
+        <div class="pv-tiles">
+          <div class="pv-tile"><span>ПЗ</span><strong id="pvHp">—</strong><small>здоровье</small></div>
+          <div class="pv-tile"><span>Человечность</span><strong id="pvHum">—</strong><small id="pvHumNote">ЭМП × 10</small></div>
+          <div class="pv-tile"><span>Броня</span><strong id="pvArmor">—</strong><small>СП</small></div>
+          <div class="pv-tile"><span>Остаток</span><strong id="pvMoney">—</strong><small>eb</small></div>
+        </div>
+
+        <div class="pv-section">
+          <h4>Характеристики <em id="pvStatSpent">62 / 62</em></h4>
+          <div class="pv-attrs" id="pvAttrs"></div>
+        </div>
+
+        <div class="pv-section">
+          <h4>Ключевые навыки <em>ХАР + ур.</em></h4>
+          <div id="pvSkills"></div>
+        </div>
+
+        <div class="pv-section">
+          <h4>Снаряжение <em id="pvGearCost">—</em></h4>
+          <div id="pvGear"></div>
+        </div>
+
+        <div class="pv-actions">
+          <button type="button" class="btn btn-cyan" id="pvReview">К итогу</button>
+          <button type="button" class="btn btn-primary" id="pvSave"><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg> Сохранить</button>
+        </div>
+      </div>
+
+      <div class="tip-card" aria-live="polite">
+        <div class="tip-head"><svg class="icon" aria-hidden="true"><use href="#i-lightbulb"/></svg> Подсказка</div>
+        <p id="tipText">Роль задаёт стартовый набор. Не обязательно вводить всё вручную: выберите архетип и поправьте детали.</p>
+      </div>
+    </aside>
+  </div>
+
+  <section class="audit" id="audit" aria-labelledby="auditTitle">
+    <div class="audit-head">
+      <div>
+        <h2 id="auditTitle">Что изменено против текущего конструктора</h2>
+        <p>Прототип не просто перекрашивает 11 шагов. Он убирает ручную арифметику и даёт собрать играбельного персонажа за один проход — или за одну кнопку.</p>
+      </div>
+      <div class="audit-badges" aria-label="Ключевые изменения">
+        <span class="audit-badge"><strong>−5</strong> шагов</span>
+        <span class="audit-badge"><strong>0</strong> ручных формул</span>
+        <span class="audit-badge"><strong>1</strong> живой предпросмотр</span>
+      </div>
+    </div>
+    <div class="audit-grid">
+      <div class="audit-row">
+        <div class="was">11 шагов и ручная навигация: легко потеряться и закрыть модалку.</div>
+        <div class="arrow" aria-hidden="true">→</div>
+        <div class="now">6 шагов с прогрессом, возвратом и автосохранением черновика.</div>
+      </div>
+      <div class="audit-row">
+        <div class="was">10 характеристик вводились числами, сумму 62 нужно было считать в голове.</div>
+        <div class="arrow" aria-hidden="true">→</div>
+        <div class="now">Пресет роли, степперы и остаток очков, который всегда виден.</div>
+      </div>
+      <div class="audit-row">
+        <div class="was">Простыня из десятков навыков без рекомендаций и фильтра.</div>
+        <div class="arrow" aria-hidden="true">→</div>
+        <div class="now">Поиск, категории, подсветка навыков роли и бесплатная база.</div>
+      </div>
+      <div class="audit-row">
+        <div class="was">Бюджет 2550 eb на снаряжение и импланты — без наглядного остатка.</div>
+        <div class="arrow" aria-hidden="true">→</div>
+        <div class="now">Два режима: готовый набор роли или «Собрать по себя» из каталога, с живым остатком и предупреждением о перерасходе.</div>
+      </div>
+      <div class="audit-row">
+        <div class="was">Результат виден только в конце: ошибки и пустые поля всплывали на итоге.</div>
+        <div class="arrow" aria-hidden="true">→</div>
+        <div class="now">Карточка справа обновляется сразу, подсказки — на каждом шаге.</div>
+      </div>
+      <div class="audit-row">
+        <div class="was">Человечность считалась по-разному в разных модулях.</div>
+        <div class="arrow" aria-hidden="true">→</div>
+        <div class="now">Одна формула: ЭМП × 10 − потеря от имплантов, с предупреждением.</div>
+      </div>
+      <div class="audit-row">
+        <div class="was">Модалка «IN PROGRESS» перекрывала конструктор и мешала работе.</div>
+        <div class="arrow" aria-hidden="true">→</div>
+        <div class="now">Полноценный экран: быстрый старт, случайный персонаж, сохранение.</div>
+      </div>
+      <div class="audit-row">
+        <div class="was">Заполнение начиналось с пустого имени и ручного выбора всего.</div>
+        <div class="arrow" aria-hidden="true">→</div>
+        <div class="now">Одна кнопка собирает валидного персонажа, дальше — только правки.</div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite">
+  <span id="toastText"></span>
+  <button type="button" class="toast-btn" id="toastAction" hidden>Вернуть</button>
+  <button type="button" class="toast-close" id="toastClose" aria-label="Закрыть уведомление">
+    <svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>
+  </button>
+</div>
+
+<noscript>
+  <p style="max-width: 720px; margin: 24px auto; padding: 16px; border: 1px solid #2a3550; border-radius: 12px; background: #121826; color: #eef3fb; font-family: sans-serif;">
+    Для работы прототипа нужен JavaScript: на нём построены шаги, пресеты и живой предпросмотр.
+  </p>
+</noscript>
+<script>
+'use strict';
+
+/* ---------- СПРАВОЧНИКИ ПРОТОТИПА ---------- */
+const STATS = [
+  { key: 'INT',  short: 'ИНТ',  name: 'Интеллект', desc: 'Память, анализ, взлом' },
+  { key: 'REF',  short: 'РЕФ',  name: 'Реакция',   desc: 'Скорость и стрельба' },
+  { key: 'DEX',  short: 'ЛВК',  name: 'Ловкость',  desc: 'Точность и координация' },
+  { key: 'TECH', short: 'ТЕХ',  name: 'Техника',   desc: 'Ремонт и электроника' },
+  { key: 'COOL', short: 'КРУТ', name: 'Хладнокровие', desc: 'Стресс и харизма' },
+  { key: 'WILL', short: 'ВОЛЯ', name: 'Воля',      desc: 'Концентрация и стойкость' },
+  { key: 'LUCK', short: 'УДЧ',  name: 'Удача',     desc: 'Перебросы и шанс' },
+  { key: 'MOVE', short: 'СКО',  name: 'Скорость',  desc: 'Движение и уклонение' },
+  { key: 'BODY', short: 'ТЕЛО', name: 'Телосложение', desc: 'Здоровье и сила' },
+  { key: 'EMP',  short: 'ЭМП',  name: 'Эмпатия',   desc: 'Люди и Человечность' }
+];
+
+const ROLE_ORDER = ['Соло', 'Нетраннер', 'Техник', 'Медтех', 'Медиа', 'Рокербой', 'Законник', 'Менеджер', 'Фиксер', 'Кочевник'];
+
+const ROLES = {
+  'Соло': {
+    icon: 'sword', tagline: 'Бой, тактика, выживание',
+    abilityName: 'Боевой инстинкт',
+    ability: 'Распределяет ранги между боевыми специализациями: автоогонь, тактика, уклонение и другими.',
+    stats: { INT: 6, REF: 8, DEX: 7, TECH: 4, COOL: 6, WILL: 6, LUCK: 6, MOVE: 7, BODY: 8, EMP: 4 },
+    skills: { 'Автоогонь': 6, 'Короткоствольное оружие': 6, 'Холодное оружие': 6, 'Длинноствольное оружие': 6, 'Тактика': 6, 'Уклонение': 6, 'Сопротивление пыткам/наркотикам': 4, 'Допрос': 4, 'Восприятие': 6 }
+  },
+  'Нетраннер': {
+    icon: 'cpu', tagline: 'Взлом, Сеть, скрытность',
+    abilityName: 'Интерфейс',
+    ability: 'Подключается к Сети через интерфейсный разъём, ведёт программы и вскрывает чужие системы.',
+    stats: { INT: 8, REF: 8, DEX: 6, TECH: 7, COOL: 6, WILL: 6, LUCK: 6, MOVE: 5, BODY: 5, EMP: 5 },
+    skills: { 'Взлом': 6, 'Электроника/безопасность': 6, 'Криптография': 6, 'Кибертех': 6, 'Восприятие': 6, 'Скрытность': 6, 'Уклонение': 6, 'Короткоствольное оружие': 4, 'Поиск информации': 4 }
+  },
+  'Техник': {
+    icon: 'wrench', tagline: 'Ремонт, импланты, импровизация',
+    abilityName: 'Мастер на все руки',
+    ability: 'Чинит, улучшает и собирает технику — от пистолета до кибердеки, часто из подручного хлама.',
+    stats: { INT: 8, REF: 6, DEX: 7, TECH: 8, COOL: 5, WILL: 6, LUCK: 6, MOVE: 6, BODY: 5, EMP: 5 },
+    skills: { 'Кибертех': 6, 'Электроника/безопасность': 6, 'Автомеханика': 6, 'Взлом замков': 6, 'Первая помощь': 6, 'Восприятие': 6, 'Короткоствольное оружие': 4, 'Атлетика': 4, 'Скрытность': 4 }
+  },
+  'Медтех': {
+    icon: 'stethoscope', tagline: 'Медицина, импланты, спасение',
+    abilityName: 'Медицина',
+    ability: 'Ставит импланты, лечит раны и знает, как не дать команде умереть на операционном столе.',
+    stats: { INT: 8, REF: 6, DEX: 6, TECH: 8, COOL: 7, WILL: 7, LUCK: 5, MOVE: 6, BODY: 5, EMP: 4 },
+    skills: { 'Медицина': 6, 'Парамедик': 6, 'Кибертех': 6, 'Первая помощь': 6, 'Восприятие': 6, 'Общение': 6, 'Убеждение': 4, 'Атлетика': 4, 'Скрытность': 4 }
+  },
+  'Медиа': {
+    icon: 'eye', tagline: 'Информация, репортаж, влияние',
+    abilityName: 'Масс-медиа',
+    ability: 'Достаёт информацию, ведёт репортаж и влияет на общественное мнение — иногда раньше, чем новость случится.',
+    stats: { INT: 8, REF: 6, DEX: 6, TECH: 4, COOL: 8, WILL: 6, LUCK: 6, MOVE: 6, BODY: 5, EMP: 7 },
+    skills: { 'Фотография/видео': 6, 'Криптография': 4, 'Общение': 6, 'Убеждение': 6, 'Опыт на улицах': 6, 'Восприятие': 6, 'Скрытность': 4, 'Допрос': 4, 'Гардероб и стиль': 4 }
+  },
+  'Рокербой': {
+    icon: 'megaphone', tagline: 'Сцена, харизма, улица',
+    abilityName: 'Харизматическое влияние',
+    ability: 'Ведёт за собой толпу силой личности, музыки или искусства. Фанаты способны на большее, чем кажется.',
+    stats: { INT: 6, REF: 7, DEX: 7, TECH: 4, COOL: 8, WILL: 6, LUCK: 6, MOVE: 6, BODY: 5, EMP: 7 },
+    skills: { 'Исполнение': 6, 'Игра на инструменте': 6, 'Композиция': 6, 'Харизматическое влияние': 6, 'Убеждение': 6, 'Общение': 6, 'Гардероб и стиль': 6, 'Опыт на улицах': 4, 'Уход за собой': 4 }
+  },
+  'Законник': {
+    icon: 'shield', tagline: 'Власть, порядок, подкрепление',
+    abilityName: 'Подкрепление',
+    ability: 'Имеет законные полномочия и может вызвать подкрепление. Правда, не всегда вовремя и не всегда по делу.',
+    stats: { INT: 6, REF: 8, DEX: 6, TECH: 5, COOL: 8, WILL: 7, LUCK: 5, MOVE: 6, BODY: 7, EMP: 4 },
+    skills: { 'Короткоствольное оружие': 6, 'Длинноствольное оружие': 6, 'Допрос': 6, 'Тактика': 6, 'Уклонение': 6, 'Восприятие': 6, 'Убеждение': 4, 'Взяточничество': 4, 'Опыт на улицах': 4 }
+  },
+  'Менеджер': {
+    icon: 'briefcase', tagline: 'Люди, ресурсы, амбиции',
+    abilityName: 'Команда',
+    ability: 'Управляет людьми и ресурсами, собирает команду под задачу и выбивает бюджет там, где другие пасуют.',
+    stats: { INT: 8, REF: 6, DEX: 6, TECH: 5, COOL: 8, WILL: 7, LUCK: 6, MOVE: 5, BODY: 5, EMP: 6 },
+    skills: { 'Бизнес': 6, 'Убеждение': 6, 'Общение': 6, 'Взяточничество': 6, 'Харизматическое влияние': 6, 'Гардероб и стиль': 6, 'Поиск информации': 4, 'Допрос': 4, 'Опыт на улицах': 4 }
+  },
+  'Фиксер': {
+    icon: 'dollar', tagline: 'Сделки, связи, чёрный рынок',
+    abilityName: 'Посредник',
+    ability: 'Находит нужное, сводит людей и торгуется там, где другие уже достали оружие.',
+    stats: { INT: 7, REF: 7, DEX: 6, TECH: 5, COOL: 8, WILL: 6, LUCK: 6, MOVE: 6, BODY: 4, EMP: 7 },
+    skills: { 'Торговля': 6, 'Взяточничество': 6, 'Убеждение': 6, 'Общение': 6, 'Опыт на улицах': 6, 'Взлом замков': 4, 'Допрос': 4, 'Гардероб и стиль': 4, 'Поиск информации': 4 }
+  },
+  'Кочевник': {
+    icon: 'car', tagline: 'Дорога, выживание, семья',
+    abilityName: 'Семья',
+    ability: 'Водит, чинит и выживает там, где нет дорог. За ним стоит семья, которая не бросит в беде.',
+    stats: { INT: 5, REF: 8, DEX: 6, TECH: 7, COOL: 6, WILL: 6, LUCK: 5, MOVE: 8, BODY: 7, EMP: 4 },
+    skills: { 'Вождение': 6, 'Автомеханика': 6, 'Выживание в дикой местности': 6, 'Выслеживание': 6, 'Длинноствольное оружие': 6, 'Уклонение': 6, 'Обращение с животными': 4, 'Скрытность': 4, 'Атлетика': 4 }
+  }
+};
+
+const SKILLS = [
+  { name: 'Атлетика', stat: 'DEX', cat: 'Выживание', base: true },
+  { name: 'Восприятие', stat: 'INT', cat: 'Знания', base: true },
+  { name: 'Уклонение', stat: 'REF', cat: 'Бой', base: true },
+  { name: 'Скрытность', stat: 'DEX', cat: 'Выживание', base: true },
+  { name: 'Общение', stat: 'EMP', cat: 'Социум', base: true },
+  { name: 'Опыт на улицах', stat: 'COOL', cat: 'Социум', base: true },
+  { name: 'Первая помощь', stat: 'TECH', cat: 'Техника', base: true },
+  { name: 'Поиск информации', stat: 'INT', cat: 'Знания', base: true },
+  { name: 'Гардероб и стиль', stat: 'COOL', cat: 'Социум', base: true },
+  { name: 'Уход за собой', stat: 'COOL', cat: 'Социум', base: true },
+  { name: 'Автоогонь', stat: 'REF', cat: 'Бой', mult: 2 },
+  { name: 'Короткоствольное оружие', stat: 'REF', cat: 'Бой' },
+  { name: 'Длинноствольное оружие', stat: 'REF', cat: 'Бой' },
+  { name: 'Холодное оружие', stat: 'DEX', cat: 'Бой' },
+  { name: 'Тактика', stat: 'INT', cat: 'Бой', mult: 2 },
+  { name: 'Сопротивление пыткам/наркотикам', stat: 'WILL', cat: 'Выживание' },
+  { name: 'Допрос', stat: 'COOL', cat: 'Социум' },
+  { name: 'Убеждение', stat: 'COOL', cat: 'Социум' },
+  { name: 'Взлом', stat: 'TECH', cat: 'Техника', mult: 2 },
+  { name: 'Электроника/безопасность', stat: 'TECH', cat: 'Техника', mult: 2 },
+  { name: 'Криптография', stat: 'INT', cat: 'Знания', mult: 2 },
+  { name: 'Кибертех', stat: 'TECH', cat: 'Техника', mult: 2 },
+  { name: 'Взлом замков', stat: 'TECH', cat: 'Техника', mult: 2 },
+  { name: 'Вождение', stat: 'REF', cat: 'Выживание' },
+  { name: 'Автомеханика', stat: 'TECH', cat: 'Техника' },
+  { name: 'Медицина', stat: 'TECH', cat: 'Техника', mult: 2 },
+  { name: 'Парамедик', stat: 'TECH', cat: 'Техника', mult: 2 },
+  { name: 'Исполнение', stat: 'COOL', cat: 'Влияние' },
+  { name: 'Игра на инструменте', stat: 'DEX', cat: 'Влияние' },
+  { name: 'Композиция', stat: 'INT', cat: 'Влияние' },
+  { name: 'Харизматическое влияние', stat: 'COOL', cat: 'Влияние' },
+  { name: 'Фальсификация', stat: 'TECH', cat: 'Социум' },
+  { name: 'Взяточничество', stat: 'COOL', cat: 'Социум' },
+  { name: 'Торговля', stat: 'COOL', cat: 'Социум' },
+  { name: 'Выживание в дикой местности', stat: 'INT', cat: 'Выживание' },
+  { name: 'Выслеживание', stat: 'INT', cat: 'Выживание' },
+  { name: 'Обращение с животными', stat: 'EMP', cat: 'Выживание' },
+  { name: 'Фотография/видео', stat: 'TECH', cat: 'Техника' },
+  { name: 'Бизнес', stat: 'INT', cat: 'Знания' }
+];
+
+const CULTURES = ['Европа', 'Северная Америка', 'Южная Америка', 'Азия', 'Африка', 'Океания', 'СССР/Россия', 'Ближний Восток'];
+const NAMES = {
+  'Европа': ['Джонни', 'Ви', 'Роуг', 'Керри', 'Нэнси', 'Спайдер', 'Трейс', 'Ева'],
+  'Северная Америка': ['Джек', 'Морган', 'Рик', 'Сэм', 'Кейси', 'Джун', 'Билл', 'Люси'],
+  'Южная Америка': ['Диего', 'Роза', 'Мигель', 'Луна', 'Сантьяго', 'Изабель'],
+  'Азия': ['Кенджи', 'Юки', 'Рин', 'Хару', 'Мэй', 'Такаши', 'Сора'],
+  'Африка': ['Амара', 'Кваме', 'Зури', 'Коби', 'Нала', 'Сафи'],
+  'Океания': ['Кай', 'Мэл', 'Тангароа', 'Пип', 'Руа'],
+  'СССР/Россия': ['Илья', 'Вера', 'Максим', 'Аня', 'Сокол', 'Мила'],
+  'Ближний Восток': ['Фарид', 'Лейла', 'Омар', 'Ясмин', 'Карим', 'Нур']
+};
+const ALIASES = ['Сильверхенд', 'Призрак', 'Ноль', 'Вирус', 'Койот', 'Ржавчина', 'Спектр', 'Клинок', 'Пиксель', 'Тень', 'Искра', 'Механик', 'Кобра', 'Скиталец'];
+
+const PACKS = {
+  'Соло': {
+    title: 'Штурмовой набор', desc: 'Оружие и броня для прямого боя. Всё, чтобы выжить в первой перестрелке.', armor: 11, humanity: 7,
+    items: [['Тяжёлый пистолет', 100], ['Дробовик', 500], ['Бронежилет', 500], ['Киберглаз', 100], ['Нейролинк', 500], ['Сандевистан', 500], ['Аптечка', 50]]
+  },
+  'Нетраннер': {
+    title: 'Комплект взломщика', desc: 'Кибердека, разъём и минимум брони. Остальное добудете в Сети.', armor: 7, humanity: 6,
+    items: [['Кибердека', 500], ['Нейролинк', 500], ['Интерфейсный разъём', 500], ['Киберглаз', 100], ['Средний пистолет', 50], ['Набор для взлома', 100], ['Бронекуртка', 50]]
+  },
+  'Техник': {
+    title: 'Мастерская в рюкзаке', desc: 'Инструменты, киберрука и запас деталей для импровизации.', armor: 4, humanity: 6,
+    items: [['Киберрука', 500], ['Нейролинк', 500], ['Интерфейсный разъём', 500], ['Набор инструментов', 100], ['Средний пистолет', 50], ['Бронекуртка', 50]]
+  },
+  'Медтех': {
+    title: 'Полевой медик', desc: 'Медсканер, аптечка и импланты для работы на передовой.', armor: 4, humanity: 6,
+    items: [['Медсканер', 500], ['Нейролинк', 500], ['Киберглаз', 100], ['Аптечка', 50], ['Средний пистолет', 50], ['Бронекуртка', 50]]
+  },
+  'Медиа': {
+    title: 'Репортёрский набор', desc: 'Запись, связь и броня. Правда — тоже оружие.', armor: 4, humanity: 4,
+    items: [['Киберглаз', 100], ['АудиоВокс', 500], ['Агент', 100], ['Бронекуртка', 50], ['Средний пистолет', 50]]
+  },
+  'Рокербой': {
+    title: 'Сценический образ', desc: 'Свет, звук и стиль. Толпа должна запомнить лицо.', armor: 4, humanity: 7,
+    items: [['АудиоВокс', 500], ['Химкожа', 100], ['Техноволосы', 100], ['Средний пистолет', 50], ['Кожаная куртка', 50], ['Агент', 100], ['Киберглаз', 100]]
+  },
+  'Законник': {
+    title: 'Патрульный комплект', desc: 'Законная сила и броня, которую видно издалека.', armor: 11, humanity: 2,
+    items: [['Тяжёлый пистолет', 100], ['Дробовик', 500], ['Бронежилет', 500], ['Наручники', 50], ['Агент', 100], ['Киберглаз', 100]]
+  },
+  'Менеджер': {
+    title: 'Корпоративный минимум', desc: 'Связь, охрана и достаточно лоска для переговоров.', armor: 4, humanity: 4,
+    items: [['Агент', 100], ['Тяжёлый пистолет', 100], ['Кожаная куртка', 50], ['Киберглаз', 100], ['Нейролинк', 500]]
+  },
+  'Фиксер': {
+    title: 'Набор посредника', desc: 'Связь, лёгкая броня и лицо, которому доверяют.', armor: 4, humanity: 4,
+    items: [['Средний пистолет', 50], ['Кожаная куртка', 50], ['Агент', 100], ['Киберглаз', 100], ['Нейролинк', 500]]
+  },
+  'Кочевник': {
+    title: 'Дорожный набор', desc: 'Оружие, инструменты и всё, что нужно в пути.', armor: 4, humanity: 2,
+    items: [['Дробовик', 500], ['Кожаная куртка', 50], ['Набор инструментов', 100], ['Агент', 100], ['Киберглаз', 100]]
+  }
+};
+
+const GEAR_CATALOG = [
+  /* Оружие */
+  { id: 'heavy',    cat: 'Оружие', name: 'Тяжёлый пистолет', note: '3d6, скрытный', cost: 100, hum: 0, extra: true },
+  { id: 'shotgun',  cat: 'Оружие', name: 'Дробовик', note: '5d6, две руки', cost: 500, hum: 0, extra: true },
+  { id: 'pistol',   cat: 'Оружие', name: 'Средний пистолет', note: '2d6, скрытный', cost: 50, hum: 0 },
+  { id: 'blade',    cat: 'Оружие', name: 'Клинок', note: '1d6, скрытный', cost: 50, hum: 0, extra: true },
+
+  /* Броня */
+  { id: 'armor',    cat: 'Броня', name: 'Бронежилет', note: 'Тяжёлая броня', cost: 500, hum: 0, armor: 11, extra: true },
+  { id: 'jacket',   cat: 'Броня', name: 'Бронекуртка', note: 'Лёгкая броня', cost: 50, hum: 0, armor: 4 },
+  { id: 'leather',  cat: 'Броня', name: 'Кожаная куртка', note: 'Стиль и минимум защиты', cost: 50, hum: 0, armor: 4 },
+
+  /* Импланты */
+  { id: 'cybereye', cat: 'Импланты', name: 'Киберглаз', note: 'Оптика и запись', cost: 100, hum: 2, extra: true },
+  { id: 'neuro',    cat: 'Импланты', name: 'Нейролинк', note: 'Интерфейс и связь', cost: 500, hum: 2, extra: true },
+  { id: 'sande',    cat: 'Импланты', name: 'Сандевистан', note: 'Ускорение реакции', cost: 500, hum: 3, extra: true },
+  { id: 'interface',cat: 'Импланты', name: 'Интерфейсный разъём', note: 'Подключение к Сети', cost: 500, hum: 2 },
+  { id: 'cyberarm', cat: 'Импланты', name: 'Киберрука', note: 'Усиленная рука', cost: 500, hum: 2 },
+  { id: 'medscan',  cat: 'Импланты', name: 'Медсканер', note: 'Диагностика организма', cost: 500, hum: 2 },
+  { id: 'audiovox', cat: 'Импланты', name: 'АудиоВокс', note: 'Модулятор голоса', cost: 500, hum: 2 },
+  { id: 'synthskin',cat: 'Импланты', name: 'Химкожа', note: 'Цвет и текстура кожи', cost: 100, hum: 2 },
+  { id: 'tekhair',  cat: 'Импланты', name: 'Техноволосы', note: 'Светящиеся волосы', cost: 100, hum: 1 },
+
+  /* Снаряжение */
+  { id: 'medkit',   cat: 'Снаряжение', name: 'Аптечка', note: 'Первая помощь', cost: 50, hum: 0, extra: true },
+  { id: 'deck',     cat: 'Снаряжение', name: 'Кибердека', note: 'Для нетраннинга', cost: 500, hum: 0, extra: true },
+  { id: 'agent',    cat: 'Снаряжение', name: 'Агент', note: 'Смартфон с ИИ', cost: 100, hum: 0, extra: true },
+  { id: 'hackkit',  cat: 'Снаряжение', name: 'Набор для взлома', note: 'Инструменты взломщика', cost: 100, hum: 0 },
+  { id: 'toolkit',  cat: 'Снаряжение', name: 'Набор инструментов', note: 'Ремонт в поле', cost: 100, hum: 0 },
+  { id: 'cuffs',    cat: 'Снаряжение', name: 'Наручники', note: 'Законная необходимость', cost: 50, hum: 0 }
+];
+
+const GEAR_EXTRAS = GEAR_CATALOG.filter(item => item.extra);
+const GEAR_BY_NAME = Object.fromEntries(GEAR_CATALOG.map(item => [item.name, item]));
+const GEAR_CATS = ['Оружие', 'Броня', 'Импланты', 'Снаряжение'];
+
+const STEPS = [
+  { n: 1, label: 'Личность', sub: 'Имя и корни' },
+  { n: 2, label: 'Роль', sub: 'Архетип и ранг' },
+  { n: 3, label: 'Характеристики', sub: '62 очка' },
+  { n: 4, label: 'Навыки', sub: '86 очков' },
+  { n: 5, label: 'Снаряжение', sub: '2550 eb' },
+  { n: 6, label: 'Проверка', sub: 'Итог и сохранение' }
+];
+
+const STEP_HINTS = {
+  1: 'Имя и пара деталей — этого достаточно, чтобы персонаж перестал быть «безымянным». Остальное подставится из роли.',
+  2: 'Роль — это архетип, а не жёсткий класс. Она задаёт стартовые ХАР, навыки и набор снаряжения; всё можно поправить дальше.',
+  3: 'Распределите 62 очка между десятью характеристиками. Пресет роли уже сходится в бюджет — меняйте только то, что важно для задумки.',
+  4: 'Отметьте навыки, которыми персонаж будет пользоваться в игре. Базовые уже на 2, бюджет — 86 очков, дорогие навыки помечены ×2.',
+  5: 'Соберите стартовый комплект в рамках 2550 eb: возьмите готовый набор роли или выберите предметы вручную в режиме «Собрать по себя».',
+  6: 'Проверьте итог, добавьте зацепки для Мастера и сохраните. Черновик останется в браузере, даже если закрыть вкладку.'
+};
+
+const TIPS = {
+  1: 'Имя можно придумать позже. «Быстрый старт» соберёт готовый черновик, а вы поменяете то, что не понравилось.',
+  2: 'Не выбирайте роль по «силе»: берите ту, чьими занятиями хочется заниматься в игре. Пресет всё равно можно подстроить.',
+  3: 'Два-три высоких показателя работают лучше ровных шестёрок. Соло живёт на ТЕЛЕ и РЕФ, нетраннер — на ИНТ и ТЕХ.',
+  4: 'Поднимайте навыки, которые будете бросать за столом. Редкий навык на 6 полезнее пяти навыков на 3.',
+  5: 'Набор роли — быстрый старт. «Собрать по себя» пригодится, если нужен нестандартный комплект: оружие, броня и импланты выбираются вручную, бюджет тот же.',
+  6: 'Перед сохранением проверьте имя, роль и остаток бюджета. Всё остальное можно изменить позже.'
+};
+
+const BUDGET_STATS = 62;
+const BUDGET_SKILLS = 86;
+const BUDGET_GEAR = 2550;
+const STORAGE_KEY = 'cpred-character-prototype-v1';
+
+const DEFAULT_STATE = {
+  step: 1,
+  name: '', alias: '', culture: 'Европа', avatar: 0,
+  role: 'Соло', roleRank: 4,
+  stats: { ...ROLES['Соло'].stats },
+  skills: { ...ROLES['Соло'].skills },
+  gearMode: 'pack',
+  gearExtras: [],
+  customGear: [],
+  notes: '', saved: false, savedAt: 0
+};
+
+/* ---------- УТИЛИТЫ ---------- */
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+
+let skillFilter = 'Все';
+let skillQuery = '';
+let saveTimer = null;
+let toastTimer = null;
+let toastUndo = null;
+
+function cloneDefault() { return JSON.parse(JSON.stringify(DEFAULT_STATE)); }
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return cloneDefault();
+    const data = JSON.parse(raw);
+    const next = { ...cloneDefault(), ...data };
+    next.role = ROLES[data.role] ? data.role : 'Соло';
+    next.stats = { ...DEFAULT_STATE.stats, ...(data.stats || {}) };
+    next.skills = { ...(data.skills || {}) };
+    next.gearMode = data.gearMode === 'custom' ? 'custom' : 'pack';
+    next.gearExtras = Array.isArray(data.gearExtras) ? data.gearExtras.filter(id => GEAR_EXTRAS.some(x => x.id === id)) : [];
+    next.customGear = Array.isArray(data.customGear) ? data.customGear.filter(id => GEAR_CATALOG.some(x => x.id === id)) : [];
+    next.step = Math.min(6, Math.max(1, Number(data.step) || 1));
+    next.avatar = Math.min(5, Math.max(0, Number(data.avatar) || 0));
+    next.roleRank = Math.min(10, Math.max(1, Number(data.roleRank) || 4));
+    return next;
+  } catch (err) {
+    return cloneDefault();
+  }
+}
+
+let state = loadState();
+
+function esc(value) {
+  return String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function fmt(n) { return Number(n).toLocaleString('ru-RU'); }
+function rnd(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+function pick(list) { return list[Math.floor(Math.random() * list.length)]; }
+
+function persist() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (err) { /* приватный режим */ }
+}
+function scheduleSave() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(persist, 350);
+}
+function markDirty() {
+  if (state.saved) {
+    state.saved = false;
+    state.savedAt = 0;
+    renderSaveState();
+  }
+  scheduleSave();
+}
+
+function statsSpent() { return STATS.reduce((sum, s) => sum + (Number(state.stats[s.key]) || 0), 0); }
+function statValue(key) { return Number(state.stats[key]) || 0; }
+function hpValue() { return 10 + 5 * Math.ceil((statValue('BODY') + statValue('WILL')) / 2); }
+
+function packHum(pack) {
+  return pack.items.reduce((sum, [name]) => sum + (GEAR_BY_NAME[name]?.hum || 0), 0);
+}
+
+function gearSelection() {
+  const pack = PACKS[state.role] || PACKS['Соло'];
+  const mode = state.gearMode === 'custom' ? 'custom' : 'pack';
+
+  if (mode === 'custom') {
+    const picked = GEAR_CATALOG.filter(item => state.customGear.includes(item.id));
+    const cost = picked.reduce((sum, item) => sum + item.cost, 0);
+    const armor = picked.reduce((best, item) => Math.max(best, item.armor || 0), 0);
+    const hum = picked.reduce((sum, item) => sum + (item.hum || 0), 0);
+    return {
+      mode, pack, extras: [],
+      items: picked.map(item => ({ ...item, source: 'custom' })),
+      title: 'Свой набор',
+      cost, armor, hum, remaining: BUDGET_GEAR - cost
+    };
+  }
+
+  const extras = GEAR_EXTRAS.filter(e => state.gearExtras.includes(e.id));
+  const items = pack.items.map(([name, cost]) => ({
+    name, cost,
+    hum: GEAR_BY_NAME[name]?.hum || 0,
+    armor: GEAR_BY_NAME[name]?.armor || 0,
+    source: 'pack'
+  })).concat(extras.map(e => ({ ...e, source: 'extra' })));
+  const cost = items.reduce((sum, item) => sum + item.cost, 0);
+  const armor = Math.max(pack.armor, ...extras.map(e => e.armor || 0));
+  const hum = items.reduce((sum, item) => sum + (item.hum || 0), 0);
+  return { mode, pack, extras, items, title: pack.title, cost, armor, hum, remaining: BUDGET_GEAR - cost };
+}
+function extraOptions() {
+  const pack = PACKS[state.role] || PACKS['Соло'];
+  const owned = new Set(pack.items.map(item => item[0]));
+  return GEAR_EXTRAS.filter(extra => !owned.has(extra.name));
+}
+function humanityValue() { return Math.max(0, statValue('EMP') * 10 - gearSelection().hum); }
+
+function skillLevel(skill) { return state.skills[skill.name] ?? (skill.base ? 2 : 0); }
+function skillCost(skill) { const level = skillLevel(skill); return (skill.base ? Math.max(0, level - 2) : level) * (skill.mult || 1); }
+function skillSpent() { return SKILLS.reduce((sum, s) => sum + skillCost(s), 0); }
+function skillRemaining() { return BUDGET_SKILLS - skillSpent(); }
+function skillTotal(skill) { return statValue(skill.stat) + skillLevel(skill); }
+
+function readiness() {
+  const gear = gearSelection();
+  const checks = [
+    state.name.trim().length > 0,
+    Boolean(ROLES[state.role]),
+    statsSpent() === BUDGET_STATS,
+    skillSpent() > 0,
+    gear.items.length > 0 && gear.cost <= BUDGET_GEAR,
+    Boolean(state.saved)
+  ];
+  return checks.filter(Boolean).length;
+}
+
+function initials() {
+  const parts = state.name.trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return '?';
+  return (parts[0][0] + (parts[1] ? parts[1][0] : '')).toUpperCase();
+}
+
+/* ---------- УВЕДОМЛЕНИЯ ---------- */
+function showToast(text, actionLabel, actionFn) {
+  const toast = $('#toast');
+  $('#toastText').textContent = text;
+  const action = $('#toastAction');
+  if (actionLabel && typeof actionFn === 'function') {
+    action.hidden = false;
+    action.textContent = actionLabel;
+    toastUndo = actionFn;
+  } else {
+    action.hidden = true;
+    toastUndo = null;
+  }
+  toast.classList.add('is-visible');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(hideToast, 6500);
+}
+function hideToast() {
+  $('#toast').classList.remove('is-visible');
+  clearTimeout(toastTimer);
+  toastUndo = null;
+}
+
+/* ---------- ШАГИ ---------- */
+function renderStepper() {
+  $('#stepCounter').textContent = `${state.step} / 6`;
+  const progress = $('#stepProgress');
+  progress.setAttribute('aria-valuenow', String(state.step));
+  $('#stepProgressBar').style.width = `${(state.step / 6) * 100}%`;
+
+  $('#stepList').innerHTML = STEPS.map(step => {
+    const current = step.n === state.step;
+    const done = step.n < state.step;
+    return `<li>
+      <button type="button" class="step-link${current ? ' is-current' : ''}${done ? ' is-done' : ''}" data-step="${step.n}"${current ? ' aria-current="step"' : ''}>
+        <span class="sr-only">Шаг ${step.n}: </span>
+        <span class="step-num" aria-hidden="true">${done ? '<svg class="icon" style="width:14px;height:14px"><use href="#i-check"/></svg>' : step.n}</span>
+        <span class="step-text"><span>${step.label}</span><small>${step.sub}</small></span>
+      </button>
+    </li>`;
+  }).join('');
+}
+
+function renderPanelHead() {
+  const step = STEPS[state.step - 1];
+  $('#stepKicker').textContent = `Шаг ${state.step} из 6`;
+  $('#stepTitle').textContent = step.label;
+  $('#stepHint').textContent = STEP_HINTS[state.step];
+  $('#footNote').textContent = state.step === 6 ? 'Проверьте итог перед сохранением' : `Шаг ${state.step} из 6 · ${step.label}`;
+  $('#backBtn').disabled = state.step === 1;
+
+  const next = $('#nextBtn');
+  if (state.step === 6) {
+    next.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#i-save"/></svg> Сохранить персонажа';
+  } else {
+    next.innerHTML = 'Далее <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg>';
+  }
+}
+
+function renderStepView() {
+  $$('.step-section').forEach(section => {
+    section.hidden = Number(section.dataset.step) !== state.step;
+  });
+  renderPanelHead();
+  renderStepper();
+  $('#tipText').textContent = TIPS[state.step];
+}
+
+function setStep(n, options = {}) {
+  const { scroll = true, focus = true } = options;
+  state.step = Math.min(6, Math.max(1, Number(n)));
+  scheduleSave();
+  renderStepView();
+  if (focus) {
+    const title = $('#stepTitle');
+    title.focus({ preventScroll: true });
+  }
+  if (scroll) {
+    const panel = $('.panel');
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const top = panel.getBoundingClientRect().top + window.scrollY - 84;
+    window.scrollTo({ top, behavior: reduce ? 'auto' : 'smooth' });
+  }
+}
+
+function validateStep(n) {
+  if (n === 5) {
+    const gear = gearSelection();
+    if (gear.cost > BUDGET_GEAR) {
+      showToast(`Бюджет превышен на ${fmt(gear.cost - BUDGET_GEAR)} eb. Уберите дополнение или замените набор.`);
+      return false;
+    }
+  }
+  return true;
+}
+
+/* ---------- ЛИЧНОСТЬ ---------- */
+function renderIdentity() {
+  if (document.activeElement !== $('#charName')) $('#charName').value = state.name;
+  if (document.activeElement !== $('#charAlias')) $('#charAlias').value = state.alias;
+  $('#charCulture').value = state.culture;
+
+  $('#avatarPicker').innerHTML = Array.from({ length: 6 }, (_, i) => `
+    <button type="button" class="avatar-choice av-${i}" data-avatar="${i}" aria-pressed="${state.avatar === i}" aria-label="Вариант аватара ${i + 1}">${esc(initials())}</button>
+  `).join('');
+}
+
+/* ---------- РОЛЬ ---------- */
+function renderRoles() {
+  const grid = $('#roleGrid');
+  grid.innerHTML = ROLE_ORDER.map(name => {
+    const role = ROLES[name];
+    const selected = name === state.role;
+    return `<button type="button" class="role-card${selected ? ' is-selected' : ''}" data-role="${name}" role="radio" aria-checked="${selected}" tabindex="${selected ? '0' : '-1'}">
+      <span class="role-check" aria-hidden="true"><svg class="icon"><use href="#i-check"/></svg></span>
+      <span class="role-icon" aria-hidden="true"><svg class="icon"><use href="#i-${role.icon}"/></svg></span>
+      <strong class="role-name">${name}</strong>
+      <span class="role-desc">${role.tagline}</span>
+    </button>`;
+  }).join('');
+  renderRoleDetail();
+}
+
+function renderRoleDetail() {
+  const role = ROLES[state.role];
+  const topStats = STATS
+    .filter(s => ['INT', 'REF', 'DEX', 'TECH', 'COOL', 'WILL', 'LUCK', 'MOVE', 'BODY', 'EMP'].includes(s.key))
+    .sort((a, b) => statValue(b.key) - statValue(a.key))
+    .slice(0, 3)
+    .map(s => s.short)
+    .join(' · ');
+  const customGear = state.gearMode === 'custom';
+  const hum = statValue('EMP') * 10 - (customGear ? gearSelection().hum : packHum(PACKS[state.role]));
+  const gearName = customGear ? 'свой комплект' : PACKS[state.role].title;
+
+  $('#roleDetail').innerHTML = `
+    <div class="role-detail-head">
+      <div>
+        <h3>${role.abilityName}</h3>
+        <p>${role.ability}</p>
+      </div>
+      <div class="rank-control" role="group" aria-label="Ранг роли ${state.role}">
+        <button type="button" data-rank="-1" aria-label="Понизить ранг" ${state.roleRank <= 1 ? 'disabled' : ''}>−</button>
+        <span class="rank-value">ранг ${state.roleRank}</span>
+        <button type="button" data-rank="1" aria-label="Повысить ранг" ${state.roleRank >= 10 ? 'disabled' : ''}>+</button>
+      </div>
+    </div>
+    <div class="role-perks">
+      <span class="perk">Ключевые ХАР: <strong>${topStats}</strong></span>
+      <span class="perk">Набор: <strong>${gearName}</strong></span>
+      <span class="perk">Человечность: <strong>${hum}</strong></span>
+    </div>`;
+}
+
+function chooseRole(name) {
+  if (!ROLES[name] || name === state.role) return;
+  const snapshot = JSON.stringify(state);
+  state.role = name;
+  state.stats = { ...ROLES[name].stats };
+  state.skills = { ...ROLES[name].skills };
+  state.gearExtras = [];
+  state.roleRank = 4;
+  markDirty();
+  renderAll();
+  renderPreview();
+  const gearNote = state.gearMode === 'custom' ? 'Свой комплект сохранён.' : 'Набор снаряжения обновлён.';
+  showToast(`Пресет «${name}» применён: ХАР и навыки обновлены. ${gearNote}`, 'Вернуть', () => {
+    state = JSON.parse(snapshot);
+    renderAll();
+    renderPreview();
+    scheduleSave();
+    hideToast();
+  });
+}
+
+/* ---------- ХАРАКТЕРИСТИКИ ---------- */
+function renderStats() {
+  const spent = statsSpent();
+  const remaining = BUDGET_STATS - spent;
+
+  $('#statBudget').innerHTML = `
+    <div class="budget-head">
+      <span class="budget-title"><svg class="icon" aria-hidden="true"><use href="#i-activity"/></svg> Осталось очков</span>
+      <span class="budget-value${remaining < 0 ? ' is-over' : ''}"><strong>${remaining}</strong> из ${BUDGET_STATS}</span>
+    </div>
+    <div class="budget-track" aria-hidden="true"><span style="width:${Math.min(100, Math.max(0, spent / BUDGET_STATS * 100))}%"></span></div>
+    <div class="budget-note">${remaining === 0 ? 'Бюджет распределён полностью — можно переходить дальше.' : remaining > 0 ? `Можно добавить ещё ${remaining} ${remaining === 1 ? 'очко' : 'очков'}.` : 'Перерасход: уберите лишние очки.'}</div>`;
+  $('#statBudget').classList.toggle('is-over', remaining < 0);
+
+  $('#statGrid').innerHTML = STATS.map(stat => {
+    const value = statValue(stat.key);
+    return `<div class="stat-row">
+      <span class="stat-abbr" aria-hidden="true">${stat.short}</span>
+      <span class="stat-meta"><strong>${stat.name}</strong><small>${stat.desc}</small></span>
+      <span class="stat-controls" role="group" aria-label="${stat.name}">
+        <button type="button" class="stat-btn" data-stat="${stat.key}" data-delta="-1" aria-label="Уменьшить: ${stat.name}" ${value <= 2 ? 'disabled' : ''}>−</button>
+        <output class="stat-val" aria-label="${stat.name}: ${value}">${value}</output>
+        <button type="button" class="stat-btn" data-stat="${stat.key}" data-delta="1" aria-label="Увеличить: ${stat.name}" ${value >= 8 || remaining <= 0 ? 'disabled' : ''}>+</button>
+      </span>
+    </div>`;
+  }).join('');
+
+  const hp = hpValue();
+  const hum = humanityValue();
+  const loss = gearSelection().hum;
+  $('#derivedGrid').innerHTML = `
+    <div class="derived-tile is-hp"><span>ПЗ</span><strong>${hp}</strong><small>10 + 5 × ср. ТЕЛО/ВОЛЯ</small></div>
+    <div class="derived-tile is-hum"><span>Человечность</span><strong>${hum}</strong><small>${loss ? `−${loss} от имплантов` : 'ЭМП × 10'}</small></div>
+    <div class="derived-tile is-move"><span>Скорость</span><strong>${statValue('MOVE')}</strong><small>движение за раунд</small></div>
+    <div class="derived-tile is-ref"><span>Инициатива</span><strong>1d10+${statValue('REF')}</strong><small>проверка РЕФ</small></div>`;
+}
+
+function changeStat(key, delta) {
+  const value = statValue(key);
+  if (delta > 0) {
+    if (value >= 8 || statsSpent() >= BUDGET_STATS) return;
+  } else if (value <= 2) {
+    return;
+  }
+  state.stats[key] = value + delta;
+  markDirty();
+  renderStats();
+  renderRoleDetail();
+  renderPreview();
+}
+
+function randomStats() {
+  const next = {};
+  STATS.forEach(s => { next[s.key] = 2; });
+  let pool = BUDGET_STATS - 20;
+  while (pool > 0) {
+    const stat = pick(STATS);
+    if (next[stat.key] < 8) { next[stat.key] += 1; pool -= 1; }
+  }
+  state.stats = next;
+  markDirty();
+  renderStats();
+  renderRoleDetail();
+  renderPreview();
+  showToast('Характеристики перераспределены случайно. Можно поправить вручную.');
+}
+
+/* ---------- ПРЕДПРОСМОТР ---------- */
+function renderPreview() {
+  const role = ROLES[state.role];
+  const gear = gearSelection();
+  const ready = readiness();
+  const remaining = BUDGET_GEAR - gear.cost;
+
+  const avatar = $('#pvAvatar');
+  avatar.className = `pv-avatar av-${state.avatar}`;
+  avatar.textContent = initials();
+  $('#pvName').textContent = state.name.trim() || 'Безымянный';
+  $('#pvRole').textContent = `${state.role} · ранг ${state.roleRank}`;
+  $('#pvAlias').textContent = state.alias.trim() ? `«${state.alias.trim()}»` : 'прозвище не задано';
+  $('#pvReady').textContent = `${ready} / 6`;
+  $('#pvMeter').style.width = `${(ready / 6) * 100}%`;
+
+  $('#pvHp').textContent = hpValue();
+  const hum = humanityValue();
+  const humEl = $('#pvHum');
+  humEl.textContent = hum;
+  humEl.style.color = hum < 20 ? 'var(--danger)' : '';
+  $('#pvHumNote').textContent = state.saved && hum < 20 ? 'риск киберпсихоза' : (gear.hum ? `−${gear.hum} импланты` : 'ЭМП × 10');
+  $('#pvArmor').textContent = gear.armor;
+  const money = $('#pvMoney');
+  money.textContent = fmt(remaining);
+  money.style.color = remaining < 0 ? 'var(--danger)' : '';
+
+  $('#pvStatSpent').textContent = `${statsSpent()} / ${BUDGET_STATS}`;
+  $('#pvAttrs').innerHTML = STATS.map(s => `<span class="pv-attr">${s.short} <b>${statValue(s.key)}</b></span>`).join('');
+
+  const topSkills = SKILLS
+    .filter(s => skillLevel(s) > 0)
+    .sort((a, b) => skillTotal(b) - skillTotal(a))
+    .slice(0, 4);
+  $('#pvSkills').innerHTML = topSkills.length
+    ? topSkills.map(s => `<div class="pv-skill"><span>${s.name}</span><b>+${skillTotal(s)}</b></div>`).join('')
+    : '<div class="pv-skill"><span>Пока не выбраны</span><b>—</b></div>';
+
+  $('#pvGearCost').textContent = `${fmt(gear.cost)} eb`;
+  $('#pvGear').innerHTML = `
+    <div class="pv-gear-line"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg> ${gear.title}</div>
+    <div class="pv-gear-line"><svg class="icon" aria-hidden="true"><use href="#i-bag"/></svg> ${gear.items.length} предметов · СП ${gear.armor}</div>`;
+
+  renderSaveState();
+}
+
+function renderSaveState() {
+  const tag = $('#draftTag');
+  if (!tag) return;
+  if (state.saved) {
+    tag.textContent = 'сохранён';
+    tag.className = 'tag is-ok';
+  } else {
+    tag.textContent = 'черновик';
+    tag.className = 'tag is-warn';
+  }
+}
+
+/* ---------- НАВЫКИ ---------- */
+function renderSkills() {
+  const remaining = skillRemaining();
+  const spent = BUDGET_SKILLS - remaining;
+  const recommended = ROLES[state.role].skills;
+  const filters = [
+    ['Все', 'Все'], ['Роль', `Роль · ${Object.keys(recommended).length}`],
+    ['Бой', 'Бой'], ['Влияние', 'Влияние'], ['Техника', 'Техника'],
+    ['Выживание', 'Выживание'], ['Социум', 'Социум'], ['Знания', 'Знания']
+  ];
+
+  $('#skillBudget').innerHTML = `
+    <div class="budget-head">
+      <span class="budget-title"><svg class="icon" aria-hidden="true"><use href="#i-target"/></svg> Осталось очков навыков</span>
+      <span class="budget-value${remaining < 0 ? ' is-over' : ''}"><strong>${remaining}</strong> из ${BUDGET_SKILLS}</span>
+    </div>
+    <div class="budget-track" aria-hidden="true"><span style="width:${Math.min(100, Math.max(0, spent / BUDGET_SKILLS * 100))}%"></span></div>
+    <div class="budget-note">${remaining < 0 ? 'Перерасход бюджета — понизьте уровни навыков.' : remaining === 0 ? 'Бюджет израсходован полностью.' : `Можно поднять ещё на ${remaining}. Базовые навыки уже оплачены.`}</div>`;
+  $('#skillBudget').classList.toggle('is-over', remaining < 0);
+
+  $('#skillFilters').innerHTML = filters.map(([value, label]) => `
+    <button type="button" class="chip${skillFilter === value ? ' is-active' : ''}" data-filter="${value}" aria-pressed="${skillFilter === value}">${label}</button>
+  `).join('');
+
+  const query = skillQuery.trim().toLowerCase();
+  let list = SKILLS.filter(skill => {
+    if (skillFilter === 'Роль' && !recommended[skill.name]) return false;
+    if (skillFilter !== 'Все' && skillFilter !== 'Роль' && skill.cat !== skillFilter) return false;
+    if (query && !skill.name.toLowerCase().includes(query)) return false;
+    return true;
+  });
+  if (skillFilter === 'Роль') {
+    list = list.slice().sort((a, b) => (recommended[b.name] || 0) - (recommended[a.name] || 0) || a.name.localeCompare(b.name, 'ru'));
+  }
+
+  $('#skillList').innerHTML = list.length ? list.map(skill => {
+    const level = skillLevel(skill);
+    const min = skill.base ? 2 : 0;
+    const unit = skill.mult || 1;
+    const stat = STATS.find(s => s.key === skill.stat);
+    const isRec = Boolean(recommended[skill.name]);
+    const canAdd = level < 8 && remaining >= unit;
+    return `<div class="skill-row${isRec ? ' is-rec' : ''}">
+      <span class="skill-cat" data-cat="${skill.cat}" aria-hidden="true"></span>
+      <span class="skill-name">
+        <strong>${skill.name}</strong>
+        <small>${skill.base ? 'базовый · ' : ''}${skill.cat}${isRec ? ' · <span class="rec-badge">рекомендован роли</span>' : ''}</small>
+      </span>
+      <span class="skill-tags">
+        <span class="skill-stat" title="${stat.name}">${stat.short}</span>
+        ${skill.mult ? '<span class="skill-cost" title="Стоит вдвое дороже">×2</span>' : ''}
+      </span>
+      <span class="skill-controls" role="group" aria-label="${skill.name}">
+        <button type="button" class="stat-btn" data-skill="${esc(skill.name)}" data-delta="-1" aria-label="Понизить: ${skill.name}" ${level <= min ? 'disabled' : ''}>−</button>
+        <span class="skill-level" aria-label="Уровень ${skill.name}: ${level}">${level}</span>
+        <button type="button" class="stat-btn" data-skill="${esc(skill.name)}" data-delta="1" aria-label="Повысить: ${skill.name}" ${canAdd ? '' : 'disabled'}>+</button>
+      </span>
+      <span class="skill-total" title="${stat.short} ${statValue(skill.stat)} + уровень ${level}">+${skillTotal(skill)}</span>
+    </div>`;
+  }).join('') : '<div class="skill-more">Ничего не найдено. Измените запрос или категорию.</div>';
+}
+
+function changeSkill(name, delta) {
+  const skill = SKILLS.find(s => s.name === name);
+  if (!skill) return;
+  const level = skillLevel(skill);
+  const min = skill.base ? 2 : 0;
+  const unit = skill.mult || 1;
+  if (delta > 0) {
+    if (level >= 8) return;
+    if (skillRemaining() < unit) {
+      showToast('Бюджет навыков закончился. Понизьте другой навык или оставьте как есть.');
+      return;
+    }
+    state.skills[name] = level + 1;
+  } else {
+    if (level <= min) return;
+    state.skills[name] = level - 1;
+  }
+  markDirty();
+  renderSkills();
+  renderPreview();
+  const again = $(`#skillList [data-skill="${CSS.escape(name)}"][data-delta="${delta}"]`);
+  const other = $(`#skillList [data-skill="${CSS.escape(name)}"][data-delta="${delta > 0 ? -1 : 1}"]`);
+  (again && !again.disabled ? again : other)?.focus();
+}
+
+/* ---------- СНАРЯЖЕНИЕ ---------- */
+function renderGear() {
+  const gear = gearSelection();
+  const remaining = gear.remaining;
+  const custom = gear.mode === 'custom';
+  const packCost = gear.pack.items.reduce((sum, item) => sum + item[1], 0);
+
+  $('#gearModes').innerHTML = [
+    { id: 'pack', title: 'Набор роли', note: 'Готовый комплект', icon: 'shield' },
+    { id: 'custom', title: 'Собрать по себя', note: 'Выбрать предметы', icon: 'wrench' }
+  ].map(mode => {
+    const active = gear.mode === mode.id;
+    return `<button type="button" class="gear-mode${active ? ' is-active' : ''}" data-gear-mode="${mode.id}" aria-pressed="${active}">
+      <span class="gm-icon" aria-hidden="true"><svg class="icon"><use href="#i-${mode.icon}"/></svg></span>
+      <span class="gm-text"><strong>${mode.title}</strong><small>${mode.note}</small></span>
+      <span class="gm-check" aria-hidden="true"><svg class="icon"><use href="#i-check"/></svg></span>
+    </button>`;
+  }).join('');
+
+  $('#gearBudget').innerHTML = `
+    <div class="budget-head">
+      <span class="budget-title"><svg class="icon" aria-hidden="true"><use href="#i-bag"/></svg> ${custom ? 'Бюджет своего набора' : 'Стартовый бюджет'}</span>
+      <span class="budget-value${remaining < 0 ? ' is-over' : ''}"><strong>${fmt(remaining)}</strong> eb из ${fmt(BUDGET_GEAR)}</span>
+    </div>
+    <div class="budget-track" aria-hidden="true"><span style="width:${Math.min(100, Math.max(0, gear.cost / BUDGET_GEAR * 100))}%"></span></div>
+    <div class="budget-note">${
+      remaining < 0
+        ? `Перерасход на ${fmt(-remaining)} eb — уберите лишнее, иначе не получится перейти к итогу.`
+        : custom
+          ? (gear.items.length
+              ? `Выбрано ${gear.items.length} предметов. Осталось ${fmt(remaining)} eb.`
+              : 'Пока ничего не выбрано. Возьмите набор роли как основу или отметьте предметы в каталоге.')
+          : remaining === 0
+            ? 'Бюджет израсходован ровно.'
+            : `Осталось ${fmt(remaining)} eb. Можно добавить дополнения ниже.`
+    }</div>`;
+  $('#gearBudget').classList.toggle('is-over', remaining < 0);
+
+  $('#gearPackPane').hidden = custom;
+  $('#gearCustom').hidden = !custom;
+
+  if (custom) {
+    const picked = new Set(state.customGear);
+    $('#gearCustomSummary').innerHTML = gear.items.length
+      ? `Выбрано <strong>${gear.items.length}</strong> · СП <strong>${gear.armor}</strong> · Человечность <strong>−${gear.hum}</strong>`
+      : 'Ничего не выбрано. Набор роли можно взять как основу и убрать лишнее.';
+
+    $('#gearCatalog').innerHTML = GEAR_CATS.map(cat => {
+      const items = GEAR_CATALOG.filter(item => item.cat === cat);
+      const count = items.filter(item => picked.has(item.id)).length;
+      return `<div class="gear-cat">
+        <div class="gear-cat-head"><h4>${cat}</h4><span>${count} / ${items.length}</span></div>
+        <div class="gear-grid">${items.map(item => {
+          const checked = picked.has(item.id);
+          const effects = [item.hum ? `Человечность −${item.hum}` : '', item.armor ? `СП ${item.armor}` : ''].filter(Boolean).join(' · ');
+          return `<label class="gear-option${checked ? ' is-checked' : ''}">
+            <input type="checkbox" data-custom="${item.id}" ${checked ? 'checked' : ''}>
+            <span class="go-text">
+              <strong>${item.name}</strong>
+              <small>${item.note}${effects ? ` · ${effects}` : ''}</small>
+            </span>
+            <span class="go-cost">${fmt(item.cost)} eb</span>
+          </label>`;
+        }).join('')}</div>
+      </div>`;
+    }).join('');
+    return;
+  }
+
+  $('#gearPack').innerHTML = `
+    <div class="gear-pack-head">
+      <h3><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg> ${gear.pack.title}</h3>
+      <span class="pack-cost">${fmt(packCost)} eb</span>
+    </div>
+    <p>${gear.pack.desc} Броня: СП ${gear.pack.armor}. Начальная потеря Человечности: ${packHum(gear.pack)}.</p>
+    <div class="pack-items">
+      ${gear.pack.items.map(([name]) => `<span class="item-pill"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg> ${name}</span>`).join('')}
+    </div>`;
+
+  $('#gearExtras').innerHTML = extraOptions().map(extra => {
+    const checked = state.gearExtras.includes(extra.id);
+    return `<label class="gear-option${checked ? ' is-checked' : ''}">
+      <input type="checkbox" data-extra="${extra.id}" ${checked ? 'checked' : ''}>
+      <span class="go-text">
+        <strong>${extra.name}</strong>
+        <small>${extra.note}${extra.hum ? ` · Человечность −${extra.hum}` : ''}${extra.armor ? ` · СП ${extra.armor}` : ''}</small>
+      </span>
+      <span class="go-cost">${fmt(extra.cost)} eb</span>
+    </label>`;
+  }).join('') || '<div class="skill-more">Всё основное уже в наборе роли. Смените роль, чтобы увидеть другие варианты.</div>';
+}
+
+function setGearMode(mode) {
+  if (!['pack', 'custom'].includes(mode) || state.gearMode === mode) return;
+  state.gearMode = mode;
+  markDirty();
+  renderGear();
+  renderPreview();
+  renderSummary();
+  $(`#gearModes [data-gear-mode="${mode}"]`)?.focus();
+  showToast(mode === 'custom'
+    ? 'Свой комплект: отметьте предметы в каталоге или возьмите набор роли как основу.'
+    : 'Вернулись к готовому набору роли. Свой комплект сохранён.');
+}
+
+function toggleCustomGear(id, checked) {
+  const item = GEAR_CATALOG.find(entry => entry.id === id);
+  if (!item) return;
+  if (checked) {
+    if (!state.customGear.includes(id)) state.customGear.push(id);
+  } else {
+    state.customGear = state.customGear.filter(entry => entry !== id);
+  }
+  markDirty();
+  renderGear();
+  renderPreview();
+  renderSummary();
+  $(`#gearCatalog [data-custom="${CSS.escape(id)}"]`)?.focus();
+  const gear = gearSelection();
+  if (gear.cost > BUDGET_GEAR) {
+    showToast(`Бюджет превышен на ${fmt(gear.cost - BUDGET_GEAR)} eb. Уберите лишнее, иначе не получится перейти к итогу.`);
+  }
+}
+
+function seedCustomGear() {
+  const pack = PACKS[state.role] || PACKS['Соло'];
+  state.customGear = [...new Set(pack.items.map(([name]) => GEAR_BY_NAME[name]?.id).filter(Boolean))];
+  markDirty();
+  renderGear();
+  renderPreview();
+  renderSummary();
+  showToast(`Набор «${pack.title}» перенесён в свой комплект — теперь можно менять.`);
+}
+
+function clearCustomGear() {
+  if (!state.customGear.length) return;
+  const snapshot = [...state.customGear];
+  state.customGear = [];
+  markDirty();
+  renderGear();
+  renderPreview();
+  renderSummary();
+  showToast('Свой комплект очищен.', 'Вернуть', () => {
+    state.customGear = snapshot;
+    renderGear();
+    renderPreview();
+    renderSummary();
+    scheduleSave();
+    hideToast();
+  });
+}
+
+function toggleExtra(id, checked) {
+  if (checked) {
+    if (!state.gearExtras.includes(id)) state.gearExtras.push(id);
+  } else {
+    state.gearExtras = state.gearExtras.filter(item => item !== id);
+  }
+  markDirty();
+  renderGear();
+  renderPreview();
+  renderSummary();
+  const gear = gearSelection();
+  const input = $(`#gearExtras [data-extra="${CSS.escape(id)}"]`);
+  input?.focus();
+  if (gear.cost > BUDGET_GEAR) {
+    showToast(`Бюджет превышен на ${fmt(gear.cost - BUDGET_GEAR)} eb. Уберите лишнее, иначе не получится перейти к итогу.`);
+  }
+}
+
+/* ---------- ИТОГ ---------- */
+function renderSummary() {
+  const role = ROLES[state.role];
+  const gear = gearSelection();
+  const ready = readiness();
+  const topSkills = SKILLS.filter(s => skillLevel(s) > 0).sort((a, b) => skillTotal(b) - skillTotal(a)).slice(0, 6);
+
+  $('#summaryHero').innerHTML = `
+    <div class="summary-hero">
+      <div class="summary-avatar av-${state.avatar}" aria-hidden="true">${esc(initials())}</div>
+      <div class="sh-main">
+        <h3>${esc(state.name.trim() || 'Безымянный')}</h3>
+        <div class="sh-role">${state.role} · ${role.abilityName} · ранг ${state.roleRank}${state.alias.trim() ? ` · «${esc(state.alias.trim())}»` : ''}</div>
+        <div class="sh-tags">
+          <span class="tag">${esc(state.culture)}</span>
+          <span class="tag">${gear.title}</span>
+          <span class="tag ${state.saved ? 'is-ok' : 'is-warn'}">${state.saved ? 'сохранён' : 'черновик'}</span>
+        </div>
+      </div>
+      <div class="sh-ready"><strong>${ready}/6</strong><small>готовность</small></div>
+    </div>`;
+
+  $('#summaryColumns').innerHTML = `
+    <div class="summary-block">
+      <h4>Характеристики</h4>
+      <div class="summary-list">${STATS.map(s => `<div class="kv"><span>${s.short} · ${s.name}</span><strong>${statValue(s.key)}</strong></div>`).join('')}</div>
+    </div>
+    <div class="summary-block">
+      <h4>Производные</h4>
+      <div class="summary-list">
+        <div class="kv"><span>Пункты здоровья</span><strong>${hpValue()}</strong></div>
+        <div class="kv"><span>Человечность</span><strong class="${humanityValue() < 20 ? 'is-danger' : 'is-accent'}">${humanityValue()}</strong></div>
+        <div class="kv"><span>Броня</span><strong>СП ${gear.armor}</strong></div>
+        <div class="kv"><span>Инициатива</span><strong>1d10+${statValue('REF')}</strong></div>
+        <div class="kv"><span>Снаряжение</span><strong>${fmt(gear.cost)} eb</strong></div>
+        <div class="kv"><span>Сборка</span><strong>${gear.mode === 'custom' ? 'свой набор' : 'набор роли'}</strong></div>
+        <div class="kv"><span>Остаток бюджета</span><strong class="${gear.remaining < 0 ? 'is-danger' : 'is-accent'}">${fmt(gear.remaining)} eb</strong></div>
+      </div>
+      <p class="mini-note">${humanityValue() < 20 ? 'Человечность ниже 20: риск киберпсихоза.' : 'Человечность в безопасной зоне.'}</p>
+    </div>
+    <div class="summary-block">
+      <h4>Ключевые навыки</h4>
+      <div class="summary-list">${topSkills.length ? topSkills.map(s => `<div class="kv"><span>${s.name}</span><strong class="is-accent">+${skillTotal(s)}</strong></div>`).join('') : '<div class="kv"><span>Пока не выбраны</span><strong>—</strong></div>'}</div>
+      <p class="mini-note">Показатель = ХАР + уровень навыка.</p>
+    </div>
+    <div class="summary-block">
+      <h4>Снаряжение</h4>
+      <div class="summary-list">
+        ${gear.items.length ? gear.items.map(item => `<div class="kv"><span>${item.name}${item.source === 'extra' ? ' · дополнение' : ''}</span><strong>${fmt(item.cost)} eb</strong></div>`).join('') : '<div class="kv"><span>Ничего не выбрано</span><strong>—</strong></div>'}
+      </div>
+      <p class="mini-note">${gear.items.length} предметов · итого ${fmt(gear.cost)} eb · осталось ${fmt(gear.remaining)} eb.</p>
+    </div>`;
+
+  const notes = $('#charNotes');
+  if (document.activeElement !== notes) notes.value = state.notes;
+}
+
+/* ---------- ДЕЙСТВИЯ ---------- */
+function applyStatsPreset() {
+  state.stats = { ...ROLES[state.role].stats };
+  markDirty();
+  renderStats();
+  renderRoleDetail();
+  renderPreview();
+  showToast(`ХАР сброшены к пресету «${state.role}».`);
+}
+
+function applySkillPreset() {
+  state.skills = { ...ROLES[state.role].skills };
+  markDirty();
+  renderSkills();
+  renderPreview();
+  showToast(`Навыки сброшены к пресету «${state.role}». Свободные очки можно распределить вручную.`);
+}
+
+function quickStart() {
+  const snapshot = JSON.stringify(state);
+  const culture = pick(CULTURES);
+  state.culture = culture;
+  state.name = pick(NAMES[culture]);
+  state.alias = pick(ALIASES);
+  state.avatar = rnd(0, 5);
+  state.roleRank = 4;
+  state.stats = { ...ROLES[state.role].stats };
+  state.skills = { ...ROLES[state.role].skills };
+  state.gearMode = 'pack';
+  state.gearExtras = [];
+  state.customGear = [];
+  state.saved = false;
+  state.step = 6;
+  markDirty();
+  renderAll();
+  setStep(6);
+  showToast(`Готово: ${state.name} «${state.alias}», ${state.role}. Проверьте итог и сохраните.`, 'Вернуть', () => {
+    state = JSON.parse(snapshot);
+    renderAll();
+    renderPreview();
+    scheduleSave();
+    hideToast();
+  });
+}
+
+function randomCharacter() {
+  const snapshot = JSON.stringify(state);
+  const role = pick(ROLE_ORDER);
+  const culture = pick(CULTURES);
+  state.role = role;
+  state.culture = culture;
+  state.name = pick(NAMES[culture]);
+  state.alias = pick(ALIASES);
+  state.avatar = rnd(0, 5);
+  state.roleRank = rnd(3, 6);
+  state.stats = { ...ROLES[role].stats };
+  state.skills = { ...ROLES[role].skills };
+  state.gearMode = 'pack';
+  state.gearExtras = [];
+  state.customGear = [];
+  state.saved = false;
+  state.step = 6;
+  markDirty();
+  renderAll();
+  setStep(6);
+  showToast(`Случайный персонаж: ${state.name} «${state.alias}», ${role}. Не понравилось? Отмените.`, 'Вернуть', () => {
+    state = JSON.parse(snapshot);
+    renderAll();
+    renderPreview();
+    scheduleSave();
+    hideToast();
+  });
+}
+
+function saveCharacter() {
+  const name = state.name.trim();
+  if (!name) {
+    setStep(1);
+    showToast('Добавьте имя персонажа — без него нельзя сохранить.');
+    setTimeout(() => $('#charName').focus(), 280);
+    return;
+  }
+  state.name = name;
+  state.saved = true;
+  state.savedAt = Date.now();
+  persist();
+  renderAll();
+  renderPreview();
+  showToast(`Персонаж «${name}» сохранён. Прототип хранит его в этом браузере.`);
+}
+
+/* ---------- СБОРКА ЭКРАНА ---------- */
+function renderAll() {
+  renderIdentity();
+  renderRoles();
+  renderStats();
+  renderSkills();
+  renderGear();
+  renderSummary();
+  renderPreview();
+  renderStepView();
+  renderSaveState();
+}
+
+/* ---------- СОБЫТИЯ ---------- */
+function bindEvents() {
+  $('#stepList').addEventListener('click', event => {
+    const button = event.target.closest('.step-link');
+    if (button) setStep(Number(button.dataset.step));
+  });
+
+  $('#nextBtn').addEventListener('click', () => {
+    if (state.step === 6) {
+      saveCharacter();
+    } else if (validateStep(state.step)) {
+      setStep(state.step + 1);
+    }
+  });
+  $('#backBtn').addEventListener('click', () => setStep(state.step - 1));
+
+  /* Личность */
+  $('#charName').addEventListener('input', event => {
+    state.name = event.target.value;
+    markDirty();
+    $$('.avatar-choice').forEach(button => { button.textContent = initials(); });
+    renderPreview();
+  });
+  $('#charName').addEventListener('blur', () => {
+    state.name = state.name.trim();
+    renderPreview();
+  });
+  $('#charAlias').addEventListener('input', event => {
+    state.alias = event.target.value;
+    markDirty();
+    renderPreview();
+  });
+  $('#charCulture').addEventListener('change', event => {
+    state.culture = event.target.value;
+    markDirty();
+    renderSummary();
+  });
+  $('#avatarPicker').addEventListener('click', event => {
+    const choice = event.target.closest('[data-avatar]');
+    if (!choice) return;
+    state.avatar = Number(choice.dataset.avatar);
+    markDirty();
+    $$('#avatarPicker [data-avatar]').forEach(button => {
+      button.setAttribute('aria-pressed', String(Number(button.dataset.avatar) === state.avatar));
+    });
+    renderPreview();
+  });
+
+  /* Роль */
+  $('#roleGrid').addEventListener('click', event => {
+    const card = event.target.closest('.role-card');
+    if (!card) return;
+    const role = card.dataset.role;
+    chooseRole(role);
+    const next = $(`#roleGrid [data-role="${CSS.escape(role)}"]`);
+    if (next) next.focus();
+  });
+  $('#roleGrid').addEventListener('keydown', event => {
+    const keys = ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp', 'Home', 'End'];
+    if (!keys.includes(event.key)) return;
+    const cards = $$('#roleGrid .role-card');
+    const current = cards.indexOf(document.activeElement);
+    if (current === -1) return;
+    event.preventDefault();
+    let next = current;
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') next = (current + 1) % cards.length;
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') next = (current - 1 + cards.length) % cards.length;
+    if (event.key === 'Home') next = 0;
+    if (event.key === 'End') next = cards.length - 1;
+    const role = cards[next].dataset.role;
+    cards[next].focus();
+    chooseRole(role);
+    $(`#roleGrid [data-role="${CSS.escape(role)}"]`)?.focus();
+  });
+  $('#roleDetail').addEventListener('click', event => {
+    const button = event.target.closest('[data-rank]');
+    if (!button) return;
+    const delta = Number(button.dataset.rank);
+    state.roleRank = Math.min(10, Math.max(1, state.roleRank + delta));
+    markDirty();
+    renderRoleDetail();
+    renderPreview();
+    $(`#roleDetail [data-rank="${delta}"]`)?.focus();
+  });
+
+  /* Характеристики */
+  $('#statGrid').addEventListener('click', event => {
+    const button = event.target.closest('[data-stat]');
+    if (!button) return;
+    const key = button.dataset.stat;
+    const delta = Number(button.dataset.delta);
+    changeStat(key, delta);
+    const again = $(`#statGrid [data-stat="${key}"][data-delta="${delta}"]`);
+    const other = $(`#statGrid [data-stat="${key}"][data-delta="${delta > 0 ? -1 : 1}"]`);
+    (again && !again.disabled ? again : other)?.focus();
+  });
+  $('#statPresetBtn').addEventListener('click', applyStatsPreset);
+  $('#statRandomBtn').addEventListener('click', randomStats);
+
+  /* Навыки */
+  $('#skillSearch').addEventListener('input', event => {
+    skillQuery = event.target.value;
+    renderSkills();
+  });
+  $('#skillFilters').addEventListener('click', event => {
+    const chip = event.target.closest('[data-filter]');
+    if (!chip) return;
+    skillFilter = chip.dataset.filter;
+    renderSkills();
+    requestAnimationFrame(() => {
+      $(`#skillFilters [data-filter="${CSS.escape(skillFilter)}"]`)?.focus();
+    });
+  });
+  $('#skillList').addEventListener('click', event => {
+    const button = event.target.closest('[data-skill]');
+    if (button) changeSkill(button.dataset.skill, Number(button.dataset.delta));
+  });
+  $('#skillPresetBtn').addEventListener('click', applySkillPreset);
+
+  /* Снаряжение */
+  $('#gearModes').addEventListener('click', event => {
+    const button = event.target.closest('[data-gear-mode]');
+    if (button) setGearMode(button.dataset.gearMode);
+  });
+  $('#gearExtras').addEventListener('change', event => {
+    const input = event.target.closest('[data-extra]');
+    if (input) toggleExtra(input.dataset.extra, input.checked);
+  });
+  $('#gearCatalog').addEventListener('change', event => {
+    const input = event.target.closest('[data-custom]');
+    if (input) toggleCustomGear(input.dataset.custom, input.checked);
+  });
+  $('#gearSeedBtn').addEventListener('click', seedCustomGear);
+  $('#gearClearBtn').addEventListener('click', clearCustomGear);
+  $('#gearResetBtn').addEventListener('click', () => {
+    state.gearExtras = [];
+    markDirty();
+    renderGear();
+    renderPreview();
+    renderSummary();
+    showToast('Дополнения сброшены. Остался только набор роли.');
+  });
+
+  /* Итог и заметки */
+  $('#charNotes').addEventListener('input', event => {
+    state.notes = event.target.value;
+    markDirty();
+  });
+  $('#saveInlineBtn').addEventListener('click', saveCharacter);
+  $('#pvReview').addEventListener('click', () => setStep(6));
+  $('#pvSave').addEventListener('click', saveCharacter);
+
+  /* Быстрый старт */
+  $('#quickStartBtn').addEventListener('click', quickStart);
+  $('#startBannerBtn').addEventListener('click', quickStart);
+  $('#randomBtn').addEventListener('click', randomCharacter);
+
+  /* Уведомление */
+  $('#toastAction').addEventListener('click', () => {
+    const action = toastUndo;
+    hideToast();
+    if (action) action();
+  });
+  $('#toastClose').addEventListener('click', hideToast);
+
+  /* Режим и размер текста */
+  $$('.mode-btn').forEach(button => {
+    button.addEventListener('click', () => {
+      $$('.mode-btn').forEach(other => {
+        const active = other === button;
+        other.classList.toggle('is-active', active);
+        other.setAttribute('aria-pressed', String(active));
+      });
+      document.body.dataset.mode = button.dataset.mode;
+      showToast(button.dataset.mode === 'gm'
+        ? 'Режим Мастера: сохраните персонажа, чтобы добавить его в кампанию.'
+        : 'Режим Игрока: создаём персонажа для себя.');
+    });
+  });
+
+  const textButton = $('#textSizeBtn');
+  function setLargeText(enabled) {
+    document.documentElement.classList.toggle('text-lg', enabled);
+    textButton.setAttribute('aria-pressed', String(enabled));
+    try { localStorage.setItem('cpred-text-lg', enabled ? '1' : '0'); } catch (err) { /* ignore */ }
+  }
+  textButton.addEventListener('click', () => {
+    setLargeText(!document.documentElement.classList.contains('text-lg'));
+  });
+  try { if (localStorage.getItem('cpred-text-lg') === '1') setLargeText(true); } catch (err) { /* ignore */ }
+
+  window.addEventListener('beforeunload', persist);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') persist();
+  });
+}
+
+/* ---------- СТАРТ ---------- */
+document.body.dataset.mode = 'player';
+bindEvents();
+renderAll();
+persist();
+</script>
+</body>
+</html>

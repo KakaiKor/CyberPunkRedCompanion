@@ -1,0 +1,1221 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Прототип нового визуального макета Cyberpunk RED Companion: каркас приложения и главный экран.">
+<title>Прототип · Cyberpunk RED Companion</title>
+<style>
+/* ============================================================
+   ПРОТОТИП ГЛАВНОГО ЭКРАНА
+   • Значения цветов синхронизированы с css/tokens.css.
+   • Контраст текста повышен до AA, интерактив — от 40px.
+   • Всё автономно: без CDN, шрифтов и сборщика.
+   ============================================================ */
+
+:root {
+  /* Surfaces */
+  --bg:            #0b0e14;
+  --surface:       #121826;
+  --surface-2:     #171f30;
+  --surface-3:     #0e131e;
+  --border:        #2a3550;
+  --border-soft:   #1f2a3d;
+
+  /* Text — dim/faint светлее токенов ради контраста AA */
+  --text:          #eef3fb;
+  --dim:           #aab8cf;
+  --faint:         #8695ad;
+
+  /* Accents */
+  --brand:         #ff3d6e;
+  --brand-strong:  #ff2e63;
+  --brand-soft:    rgba(255, 61, 110, .13);
+  --brand-text:    #ff93ac;
+  --cyan:          #38dcf2;
+  --cyan-soft:     rgba(56, 220, 242, .10);
+  --ok:            #3ddc97;
+  --ok-soft:       rgba(61, 220, 151, .12);
+  --warn:          #fbbf24;
+  --warn-soft:     rgba(251, 191, 36, .10);
+
+  /* Stat colors */
+  --hp:            #ff6b83;
+  --hum:           #38dcf2;
+  --money:         #fbbf24;
+  --rep:           #fb923c;
+  --ip:            #3ddc97;
+  --udch:          #c084fc;
+
+  /* Shape */
+  --radius:        16px;
+  --radius-sm:     10px;
+  --shadow:        0 18px 40px -14px rgba(0, 0, 0, .55);
+  --shadow-soft:   0 4px 16px rgba(0, 0, 0, .25);
+
+  /* Type */
+  --sans: 'Inter', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+  --mono: ui-monospace, 'Cascadia Mono', 'JetBrains Mono', Consolas, monospace;
+
+  /* Layout */
+  --header-h: 64px;
+  --maxw: 1400px;
+}
+
+html { font-size: 100%; color-scheme: dark; scroll-behavior: smooth; }
+html.text-lg { font-size: 112.5%; }
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--text);
+  background:
+    radial-gradient(1100px 520px at 12% -8%, rgba(56, 220, 242, .08), transparent 60%),
+    radial-gradient(900px 480px at 98% 0%, rgba(255, 61, 110, .08), transparent 58%),
+    var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, .022) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, .022) 1px, transparent 1px);
+  background-size: 48px 48px;
+  -webkit-mask-image: radial-gradient(circle at 50% 0%, #000, transparent 78%);
+          mask-image: radial-gradient(circle at 50% 0%, #000, transparent 78%);
+}
+
+h1, h2, h3, h4, p { margin: 0; }
+button, input, select { font: inherit; color: inherit; }
+button { -webkit-tap-highlight-color: transparent; }
+a { color: var(--cyan); }
+::selection { background: var(--brand); color: #fff; }
+
+* { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+*::-webkit-scrollbar { width: 10px; height: 10px; }
+*::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; border: 2px solid var(--bg); }
+
+:focus-visible {
+  outline: 3px solid rgba(56, 220, 242, .65);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+[hidden] { display: none !important; }
+
+.svg-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.icon { width: 18px; height: 18px; flex-shrink: 0; }
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px;
+  padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+.skip-link {
+  position: fixed; left: 16px; top: -80px; z-index: 100;
+  padding: 10px 18px; border-radius: 0 0 10px 10px;
+  background: var(--cyan); color: #04141a;
+  font-weight: 700; text-decoration: none;
+  transition: top .15s ease;
+}
+.skip-link:focus { top: 0; }
+
+/* ---------- HEADER ---------- */
+.app-header {
+  position: sticky; top: 0; z-index: 50;
+  background: rgba(11, 14, 20, .86);
+  -webkit-backdrop-filter: blur(14px);
+          backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.header-inner {
+  width: min(calc(100% - 48px), var(--maxw));
+  margin-inline: auto;
+  min-height: var(--header-h);
+  display: flex; align-items: center; gap: 18px;
+}
+
+.brand {
+  display: flex; align-items: center; gap: 10px;
+  flex-shrink: 0; color: inherit; text-decoration: none;
+}
+.logo-mark {
+  width: 38px; height: 38px; display: grid; place-items: center;
+  font-family: var(--mono); font-weight: 800; font-size: 18px;
+  color: #071018;
+  background: linear-gradient(135deg, var(--brand), var(--cyan));
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  box-shadow: 0 6px 20px -6px rgba(255, 46, 99, .6);
+}
+.brand-text { display: flex; flex-direction: column; line-height: 1.15; }
+.brand-text strong { font-size: 13.5px; letter-spacing: .07em; text-transform: uppercase; }
+.brand-text span { font-size: 11px; color: var(--faint); letter-spacing: .03em; }
+
+.mode-switch {
+  display: flex; gap: 2px; padding: 3px; flex-shrink: 0;
+  background: var(--surface-3);
+  border: 1px solid var(--border-soft);
+  border-radius: 999px;
+}
+.mode-btn {
+  display: inline-flex; align-items: center; gap: 7px;
+  height: 34px; padding: 0 14px;
+  border: 0; border-radius: 999px; background: transparent;
+  color: var(--dim); font-size: 13px; font-weight: 600;
+  cursor: pointer; transition: background .15s, color .15s;
+}
+.mode-btn:hover { color: var(--text); }
+.mode-btn.is-active { background: var(--surface-2); color: var(--text); box-shadow: var(--shadow-soft); }
+.mode-btn[data-mode="gm"].is-active { background: var(--brand-soft); color: var(--brand-text); }
+
+.global-search {
+  position: relative; flex: 1; max-width: 400px; margin-left: auto;
+  display: flex; align-items: center;
+}
+.global-search .icon { position: absolute; left: 12px; color: var(--faint); pointer-events: none; }
+.global-search input {
+  width: 100%; height: 40px;
+  padding: 0 70px 0 38px;
+  border: 1px solid var(--border-soft); border-radius: var(--radius-sm);
+  background: var(--surface); font-size: 14px;
+}
+.global-search input::placeholder { color: var(--faint); }
+.global-search input:focus { border-color: var(--border); }
+.global-search kbd {
+  position: absolute; right: 8px; pointer-events: none;
+  padding: 2px 6px; border-radius: 5px;
+  background: var(--surface-3); border: 1px solid var(--border-soft);
+  font-family: var(--mono); font-size: 10.5px; color: var(--faint);
+}
+
+.header-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.icon-btn {
+  width: 40px; height: 40px; display: inline-grid; place-items: center;
+  border: 1px solid transparent; border-radius: var(--radius-sm);
+  background: transparent; color: var(--dim);
+  cursor: pointer; transition: background .15s, color .15s;
+}
+.icon-btn:hover { background: var(--surface-2); color: var(--text); }
+.icon-btn[aria-pressed="true"] { background: var(--cyan-soft); color: var(--cyan); }
+.icon-btn .aa { font-family: var(--mono); font-size: 14px; font-weight: 700; letter-spacing: -.04em; }
+
+.avatar-btn {
+  width: 40px; height: 40px; display: grid; place-items: center;
+  border: 1px solid rgba(255, 255, 255, .16); border-radius: 50%;
+  background: linear-gradient(135deg, var(--brand), #ff9a6c);
+  color: #1b0410; font-family: var(--mono); font-weight: 800; font-size: 13px;
+  cursor: pointer; box-shadow: var(--shadow-soft);
+}
+
+/* ---------- MAIN NAV ---------- */
+.main-nav { position: relative; z-index: 1; border-bottom: 1px solid var(--border-soft); background: rgba(15, 19, 28, .55); }
+.nav-inner {
+  width: min(calc(100% - 48px), var(--maxw));
+  margin-inline: auto;
+  display: flex; gap: 4px;
+  padding: 8px 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.nav-inner::-webkit-scrollbar { display: none; }
+.main-tab {
+  display: inline-flex; align-items: center; gap: 8px;
+  height: 40px; padding: 0 14px;
+  border: 1px solid transparent; border-radius: var(--radius-sm);
+  background: transparent; color: var(--dim);
+  font-size: 14px; font-weight: 600; white-space: nowrap;
+  cursor: pointer; transition: background .15s, color .15s, border-color .15s;
+}
+.main-tab .icon { opacity: .8; }
+.main-tab:hover { background: var(--surface); color: var(--text); }
+.main-tab[aria-selected="true"] {
+  background: var(--brand-soft);
+  border-color: rgba(255, 61, 110, .28);
+  color: #ffd3dd;
+}
+.main-tab[aria-selected="true"] .icon { color: var(--brand-text); opacity: 1; }
+
+/* ---------- SHELL / PAGE HEAD ---------- */
+.shell {
+  position: relative; z-index: 1;
+  width: min(calc(100% - 48px), var(--maxw));
+  margin-inline: auto;
+  padding: 28px 0 64px;
+}
+
+.page-head {
+  display: flex; align-items: flex-end; justify-content: space-between;
+  gap: 24px; flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+.eyebrow {
+  display: flex; align-items: center; gap: 9px;
+  margin-bottom: 8px;
+  font-family: var(--mono); font-size: 11px; font-weight: 700;
+  letter-spacing: .16em; text-transform: uppercase; color: var(--cyan);
+}
+.eyebrow .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 0 4px var(--cyan-soft); }
+.page-head h1 { font-size: clamp(26px, 3vw, 34px); line-height: 1.1; letter-spacing: -.02em; }
+.page-sub { margin-top: 6px; font-size: 13.5px; color: var(--dim); }
+.page-sub .sep { margin: 0 6px; color: var(--faint); }
+.page-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* ---------- BUTTONS ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 40px; padding: 0 16px;
+  border: 1px solid transparent; border-radius: var(--radius-sm);
+  font-size: 14px; font-weight: 600; text-decoration: none;
+  cursor: pointer;
+  transition: background .15s, color .15s, border-color .15s, transform .15s, filter .15s;
+}
+.btn:active { transform: translateY(1px); }
+.btn-primary {
+  background: linear-gradient(180deg, #ff547f, var(--brand-strong));
+  border-color: rgba(255, 255, 255, .14);
+  color: #1b0410;
+  box-shadow: 0 8px 20px -8px rgba(255, 46, 99, .65);
+}
+.btn-primary:hover { filter: brightness(1.07); transform: translateY(-1px); }
+.btn-ghost { background: var(--surface); border-color: var(--border-soft); color: var(--dim); }
+.btn-ghost:hover { background: var(--surface-2); border-color: var(--border); color: var(--text); }
+.btn-block { width: 100%; }
+
+/* ---------- CHIPS ---------- */
+.chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px; border-radius: 999px;
+  background: var(--surface-2); border: 1px solid var(--border-soft);
+  font-size: 12px; font-weight: 600; color: var(--dim);
+}
+.chip .icon { width: 13px; height: 13px; }
+.chip--ok { background: var(--ok-soft); border-color: rgba(61, 220, 151, .25); color: #a9f0d0; }
+.chip--warn { background: var(--warn-soft); border-color: rgba(251, 191, 36, .25); color: #fde4a4; }
+.chip--brand { background: var(--brand-soft); border-color: rgba(255, 61, 110, .25); color: var(--brand-text); }
+
+/* ---------- CARDS ---------- */
+.card {
+  padding: 20px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .02), transparent 140px),
+    var(--surface);
+  box-shadow: var(--shadow-soft);
+}
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.card-title { display: flex; align-items: center; gap: 9px; font-size: 16px; font-weight: 700; }
+.card-title .icon { color: var(--cyan); }
+.card-sub { margin: -10px 0 16px; font-size: 13px; color: var(--dim); }
+.card-link { display: inline-flex; align-items: center; min-height: 24px; font-size: 12.5px; font-weight: 600; color: var(--cyan); text-decoration: none; }
+.card-link:hover { text-decoration: underline; }
+
+/* ---------- VITAL TILES ---------- */
+.vitals { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
+.vital {
+  --accent: var(--border);
+  position: relative; overflow: hidden;
+  display: flex; flex-direction: column; gap: 8px;
+  min-height: 100px; padding: 14px 16px;
+  border: 1px solid var(--border-soft); border-radius: 14px;
+  background: var(--surface); box-shadow: var(--shadow-soft);
+}
+.vital::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--accent); opacity: .85; }
+.vital--hp   { --accent: var(--hp); }
+.vital--hum  { --accent: var(--hum); }
+.vital--money{ --accent: var(--money); }
+.vital--rep  { --accent: var(--rep); }
+.vital--ip   { --accent: var(--ip); }
+.vital--udch { --accent: var(--udch); }
+.vital-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 600; color: var(--dim); }
+.vital-top .icon { width: 16px; height: 16px; color: var(--accent); }
+.vital-value { font-family: var(--mono); font-size: 24px; font-weight: 700; line-height: 1; letter-spacing: -.02em; }
+.vital-value small { font-size: 13px; font-weight: 600; color: var(--faint); }
+.vital-foot { margin-top: auto; font-size: 11.5px; color: var(--faint); }
+.bar { height: 5px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+.bar > i { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+
+/* ---------- DASHBOARD GRID ---------- */
+.dash-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(320px, .95fr);
+  gap: 20px;
+  align-items: start;
+}
+.col-main, .col-side { display: grid; gap: 20px; min-width: 0; }
+
+/* ---------- CHARACTER CARD ---------- */
+.char-top {
+  display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+  padding-bottom: 16px; margin-bottom: 16px;
+  border-bottom: 1px solid var(--border-soft);
+}
+.char-avatar {
+  width: 68px; height: 68px; flex-shrink: 0;
+  display: grid; place-items: center;
+  border-radius: 18px;
+  background: linear-gradient(135deg, var(--brand), #ffb199);
+  color: #08131a; font-family: var(--mono); font-size: 24px; font-weight: 800;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25), 0 12px 26px -14px rgba(255, 46, 99, .9);
+}
+.char-id { flex: 1; min-width: 180px; }
+.char-name { font-size: 19px; font-weight: 700; letter-spacing: -.01em; }
+.char-meta { margin-top: 2px; font-size: 13.5px; color: var(--dim); }
+.char-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 9px; }
+
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: 8px; }
+.stat {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 10px 6px; text-align: center;
+  border: 1px solid var(--border-soft); border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+.stat b { font-family: var(--mono); font-size: 18px; line-height: 1; }
+.stat span { font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); }
+.stat em { font-style: normal; font-family: var(--mono); font-size: 10.5px; color: var(--cyan); }
+
+.equip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border-soft); }
+
+/* ---------- SKILLS ---------- */
+.skill-row { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px dashed var(--border-soft); }
+.skill-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.skill-row:first-of-type { padding-top: 2px; }
+.skill-name { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; }
+.skill-stat { flex-shrink: 0; padding: 2px 6px; border-radius: 5px; background: var(--surface-3); font-family: var(--mono); font-size: 11px; color: var(--faint); }
+.skill-rank { display: flex; gap: 3px; flex-shrink: 0; }
+.skill-rank i { width: 4px; height: 12px; border-radius: 2px; background: var(--surface-3); }
+.skill-rank i.on { background: var(--brand); }
+.skill-val { min-width: 38px; text-align: right; font-family: var(--mono); font-size: 16px; font-weight: 700; color: var(--cyan); }
+
+/* ---------- SKILL CHECK ---------- */
+.field { display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 600; color: var(--dim); }
+.field select, .field input {
+  width: 100%; height: 42px; padding: 0 12px;
+  border: 1px solid var(--border-soft); border-radius: var(--radius-sm);
+  background: var(--surface-2); font-size: 14px;
+}
+.field select:hover, .field input:hover { border-color: var(--border); }
+.field-row { display: grid; grid-template-columns: minmax(0, 1fr) 96px; gap: 10px; margin-bottom: 12px; }
+.check-sum {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin-bottom: 12px; padding: 10px 12px;
+  border: 1px dashed var(--border); border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  font-size: 13px; color: var(--dim);
+}
+.check-sum strong { font-family: var(--mono); font-size: 16px; color: var(--cyan); }
+.roll-result {
+  display: grid; place-items: center;
+  min-height: 56px; margin-top: 12px; padding: 12px 14px;
+  border: 1px dashed var(--border); border-radius: var(--radius-sm);
+  background: var(--surface-3);
+  font-size: 13px; color: var(--dim); text-align: center;
+}
+.roll-result.is-success { border-color: rgba(61, 220, 151, .45); background: var(--ok-soft); color: #b7f5d8; }
+.roll-result.is-fail { border-color: rgba(255, 107, 131, .45); background: rgba(255, 107, 131, .1); color: #ffc2cd; }
+.roll-total { display: block; font-family: var(--mono); font-size: 28px; font-weight: 800; line-height: 1.1; color: var(--text); }
+.roll-note { display: block; margin-top: 2px; font-size: 12px; }
+
+/* ---------- YUKI ---------- */
+.yuki-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.yuki-avatar {
+  position: relative; width: 44px; height: 44px; flex-shrink: 0;
+  display: grid; place-items: center; border-radius: 50%;
+  background: linear-gradient(135deg, var(--cyan), #8b5cf6);
+  color: #06131a; font-family: var(--mono); font-weight: 800;
+}
+.yuki-avatar::after {
+  content: ""; position: absolute; right: -1px; bottom: -1px;
+  width: 11px; height: 11px; border-radius: 50%;
+  background: var(--ok); border: 2px solid var(--surface);
+}
+.yuki-id { flex: 1; line-height: 1.25; }
+.yuki-id strong { display: block; font-size: 14px; }
+.yuki-status { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--dim); }
+.status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px var(--ok-soft); }
+.bubble {
+  position: relative; margin-bottom: 14px; padding: 12px 14px;
+  border: 1px solid rgba(56, 220, 242, .22); border-radius: 12px;
+  background: var(--cyan-soft);
+  font-size: 13.5px; color: #d5f8fd;
+}
+.bubble::before {
+  content: ""; position: absolute; top: -6px; left: 20px;
+  width: 10px; height: 10px;
+  background: inherit;
+  border-left: 1px solid rgba(56, 220, 242, .22);
+  border-top: 1px solid rgba(56, 220, 242, .22);
+  transform: rotate(45deg);
+}
+.tip-list { display: grid; gap: 8px; margin: 0 0 14px; padding: 0; list-style: none; }
+.tip-list li { display: flex; gap: 8px; font-size: 12.5px; color: var(--dim); }
+.tip-list .icon { width: 15px; height: 15px; margin-top: 2px; color: var(--cyan); }
+.yuki-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+/* ---------- SESSION STRIP ---------- */
+.session-strip {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px;
+  margin-top: 20px; padding: 12px 16px;
+  border: 1px solid var(--border-soft); border-radius: 12px;
+  background: rgba(18, 24, 38, .6);
+  font-size: 12.5px; color: var(--faint);
+}
+.session-strip strong { font-weight: 600; color: var(--dim); }
+.session-strip .strip-link { display: inline-flex; align-items: center; min-height: 24px; margin-left: auto; font-size: 12.5px; color: var(--cyan); text-decoration: none; }
+.session-strip .strip-link:hover { text-decoration: underline; }
+
+/* ---------- MODE BANNER ---------- */
+.mode-banner {
+  display: none; align-items: center; gap: 14px; flex-wrap: wrap;
+  margin-bottom: 20px; padding: 14px 18px;
+  border: 1px dashed rgba(255, 61, 110, .4); border-radius: var(--radius);
+  background: var(--brand-soft);
+}
+body[data-mode="gm"] .mode-banner { display: flex; }
+.mode-banner > .icon { width: 22px; height: 22px; color: var(--brand-text); }
+.mode-banner div { flex: 1; min-width: 220px; line-height: 1.35; }
+.mode-banner strong { display: block; font-size: 14px; color: #ffd3dd; }
+.mode-banner span { font-size: 12.5px; color: var(--dim); }
+
+/* ---------- PLACEHOLDER PANES ---------- */
+.sub-tabs { display: flex; gap: 4px; flex-wrap: wrap; padding-bottom: 8px; margin-bottom: 20px; border-bottom: 1px solid var(--border-soft); }
+.sub-tab {
+  height: 34px; padding: 0 12px;
+  border: 1px solid transparent; border-radius: 8px;
+  background: transparent; color: var(--faint);
+  font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.sub-tab:hover { color: var(--text); background: var(--surface); }
+.sub-tab.is-active { color: var(--text); background: var(--surface-2); border-color: var(--border-soft); }
+
+.placeholder-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.placeholder-card {
+  display: flex; flex-direction: column; gap: 10px; min-height: 190px;
+  padding: 20px;
+  border: 1px solid var(--border-soft); border-radius: var(--radius);
+  background: var(--surface); box-shadow: var(--shadow-soft);
+}
+.ph-icon {
+  width: 40px; height: 40px; display: grid; place-items: center;
+  border-radius: var(--radius-sm);
+  background: var(--cyan-soft); color: var(--cyan);
+}
+.placeholder-card h3 { font-size: 15px; }
+.placeholder-card p { font-size: 13px; color: var(--dim); }
+.placeholder-card .btn { margin-top: auto; align-self: flex-start; }
+.empty-note {
+  display: flex; align-items: center; gap: 10px;
+  margin-top: 18px; padding: 12px 16px;
+  border: 1px dashed var(--border); border-radius: 12px;
+  font-size: 12.5px; color: var(--faint);
+}
+.empty-note .icon { color: var(--warn); }
+
+/* ---------- RESPONSIVE ---------- */
+@media (max-width: 1180px) {
+  .global-search { max-width: 280px; }
+  .vitals { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .dash-grid { grid-template-columns: minmax(0, 1fr); }
+  .col-side { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .placeholder-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 980px) {
+  .brand-text span { display: none; }
+  .global-search { display: none; }
+  .stats-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+
+@media (max-width: 720px) {
+  .header-inner, .nav-inner, .shell { width: calc(100% - 24px); }
+  .header-inner { gap: 10px; }
+  .mode-label { display: none; }
+  .mode-btn { padding: 0 10px; }
+  .shell { padding-top: 20px; }
+  .page-head { align-items: flex-start; }
+  .page-actions { width: 100%; }
+  .page-actions .btn { flex: 1; }
+  .vitals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .col-side { grid-template-columns: minmax(0, 1fr); }
+  .placeholder-grid { grid-template-columns: minmax(0, 1fr); }
+  .stats-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .session-strip .strip-link { margin-left: 0; }
+}
+
+@media (max-width: 430px) {
+  .brand-text { display: none; }
+  .vitals { grid-template-columns: minmax(0, 1fr); }
+  .skill-rank { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body data-mode="player">
+<svg class="svg-sprite" aria-hidden="true" focusable="false" width="0" height="0">
+  <defs>
+    <symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0M16 5.4a3.2 3.2 0 0 1 0 6.2M17.5 14.2A5.5 5.5 0 0 1 21 19"/></symbol>
+    <symbol id="i-briefcase" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8.5 7V5.5A1.5 1.5 0 0 1 10 4h4a1.5 1.5 0 0 1 1.5 1.5V7M3 12h18"/></symbol>
+    <symbol id="i-crosshair" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></symbol>
+    <symbol id="i-cpu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="10" y="10" width="4" height="4"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H20v15H5.5A1.5 1.5 0 0 0 4 19.5v-15Z"/><path d="M4 19.5A1.5 1.5 0 0 1 5.5 21H20v-3"/></symbol>
+    <symbol id="i-tag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0l-7.2-7.2A2 2 0 0 1 2.8 12V4.8A2 2 0 0 1 4.8 2.8H12a2 2 0 0 1 1.4.6l7.2 7.2a2 2 0 0 1 0 2.8Z"/><circle cx="8" cy="8" r="1.4"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4.2-4.2"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 1 0-12 0c0 5-2 6-2 6h16s-2-1-2-6"/><path d="M10.3 19a2 2 0 0 0 3.4 0"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8Z"/></symbol>
+    <symbol id="i-brain" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5a3 3 0 0 0-3 3v.4A2.6 2.6 0 0 0 7 11a2.6 2.6 0 0 0 1.4 2.3A2.8 2.8 0 0 0 12 18V5Z"/><path d="M12 5a3 3 0 0 1 3 3v.4a2.6 2.6 0 0 1 2 2.6 2.6 2.6 0 0 1-1.4 2.3A2.8 2.8 0 0 1 12 18"/></symbol>
+    <symbol id="i-coins" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="5.2"/><path d="M14.7 5.3a5.2 5.2 0 1 1 0 7.4M7.5 9h3M9 7.5v3"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3Z"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4.5 13.5H11l-1 8.5 8.5-11.5H12l1-8.5Z"/></symbol>
+    <symbol id="i-dice" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1.2" fill="currentColor" stroke="none"/><circle cx="16" cy="8" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="8" cy="16" r="1.2" fill="currentColor" stroke="none"/><circle cx="16" cy="16" r="1.2" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 19 6v5.2c0 4.5-2.9 7.7-7 9.8-4.1-2.1-7-5.3-7-9.8V6l7-3Z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4L16.5 3.5Z"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2.7 20h18.6L12 3Z"/><path d="M12 9v5M12 17h.01"/></symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/><path d="m18 15 .8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8L18 15Z"/></symbol>
+    <symbol id="i-terminal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h10M4 17h13"/><circle cx="9" cy="7" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+    <symbol id="i-message" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12Z"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 4-6 2.5v13L9 17l6 2.5 6-2.5v-13L15 6.5 9 4Z"/><path d="M9 4v13M15 6.5v13"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6V3Z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7"/></symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></symbol>
+  </defs>
+</svg>
+<a class="skip-link" href="#main">Перейти к содержимому</a>
+
+<header class="app-header">
+  <div class="header-inner">
+    <a class="brand" href="#">
+      <span class="logo-mark" aria-hidden="true">C</span>
+      <span class="brand-text">
+        <strong>Cyberpunk RED</strong>
+        <span>Companion · прототип</span>
+      </span>
+    </a>
+
+    <div class="mode-switch" role="group" aria-label="Режим приложения">
+      <button type="button" class="mode-btn is-active" data-mode="player" aria-pressed="true">
+        <svg class="icon" aria-hidden="true"><use href="#i-user"/></svg>
+        <span class="mode-label">Игрок</span>
+      </button>
+      <button type="button" class="mode-btn" data-mode="gm" aria-pressed="false">
+        <svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg>
+        <span class="mode-label">Мастер</span>
+      </button>
+    </div>
+
+    <form class="global-search" role="search" onsubmit="return false">
+      <label class="sr-only" for="globalSearch">Поиск по приложению</label>
+      <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+      <input id="globalSearch" type="search" placeholder="Поиск: оружие, навык, NPC…" autocomplete="off">
+      <kbd aria-hidden="true">Ctrl K</kbd>
+    </form>
+
+    <div class="header-actions">
+      <button type="button" class="icon-btn" id="textSizeBtn" aria-pressed="false" aria-label="Увеличить размер текста" title="Размер текста">
+        <span class="aa" aria-hidden="true">Aa</span>
+      </button>
+      <button type="button" class="icon-btn" aria-label="Уведомления" title="Уведомления">
+        <svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg>
+      </button>
+      <button type="button" class="avatar-btn" aria-label="Профиль: JS — Джонни Сильверхенд" title="Профиль">JS</button>
+    </div>
+  </div>
+</header>
+
+<nav class="main-nav" aria-label="Основная навигация">
+  <div class="nav-inner" role="tablist" aria-label="Разделы приложения">
+    <button type="button" class="main-tab" id="tab-character" role="tab" aria-selected="true" aria-controls="pane-character" data-tab="character" tabindex="0">
+      <svg class="icon" aria-hidden="true"><use href="#i-user"/></svg> Персонаж
+    </button>
+    <button type="button" class="main-tab" id="tab-gear" role="tab" aria-selected="false" aria-controls="pane-gear" data-tab="gear" tabindex="-1">
+      <svg class="icon" aria-hidden="true"><use href="#i-briefcase"/></svg> Снаряжение
+    </button>
+    <button type="button" class="main-tab" id="tab-combat" role="tab" aria-selected="false" aria-controls="pane-combat" data-tab="combat" tabindex="-1">
+      <svg class="icon" aria-hidden="true"><use href="#i-crosshair"/></svg> Бой
+    </button>
+    <button type="button" class="main-tab" id="tab-netrunner" role="tab" aria-selected="false" aria-controls="pane-netrunner" data-tab="netrunner" tabindex="-1">
+      <svg class="icon" aria-hidden="true"><use href="#i-cpu"/></svg> Нетраннинг
+    </button>
+    <button type="button" class="main-tab" id="tab-gm" role="tab" aria-selected="false" aria-controls="pane-gm" data-tab="gm" tabindex="-1">
+      <svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg> Мастер
+    </button>
+    <button type="button" class="main-tab" id="tab-story" role="tab" aria-selected="false" aria-controls="pane-story" data-tab="story" tabindex="-1">
+      <svg class="icon" aria-hidden="true"><use href="#i-book"/></svg> Сценарий
+    </button>
+    <button type="button" class="main-tab" id="tab-market" role="tab" aria-selected="false" aria-controls="pane-market" data-tab="market" tabindex="-1">
+      <svg class="icon" aria-hidden="true"><use href="#i-tag"/></svg> Рынок
+    </button>
+  </div>
+</nav>
+<main id="main" class="shell" tabindex="-1">
+
+  <div class="mode-banner" role="status">
+    <svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>
+    <div>
+      <strong>Включён режим Мастера</strong>
+      <span>Доступны NPC, контракты, случайные встречи и управление кампанией.</span>
+    </div>
+    <button type="button" class="btn btn-ghost">Открыть GM-панель</button>
+  </div>
+
+  <section id="pane-character" class="tab-pane" role="tabpanel" aria-labelledby="tab-character" tabindex="0">
+
+    <div class="page-head">
+      <div>
+        <p class="eyebrow"><span class="dot" aria-hidden="true"></span> <span id="modeLabel">Игрок</span> · Основное</p>
+        <h1>Джонни Сильверхенд</h1>
+        <p class="page-sub">
+          Соло · Ранг 4
+          <span class="sep" aria-hidden="true">•</span> Найт-Сити
+          <span class="sep" aria-hidden="true">•</span> Сохранено сегодня в 19:42
+        </p>
+      </div>
+      <div class="page-actions">
+        <button type="button" class="btn btn-ghost">
+          <svg class="icon" aria-hidden="true"><use href="#i-file"/></svg> Экспорт
+        </button>
+        <button type="button" class="btn btn-ghost">
+          <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg> Импорт
+        </button>
+        <button type="button" class="btn btn-primary">
+          <svg class="icon" aria-hidden="true"><use href="#i-edit"/></svg> Изменить
+        </button>
+      </div>
+    </div>
+
+    <section class="vitals" aria-label="Ключевые показатели персонажа">
+
+      <article class="vital vital--hp">
+        <div class="vital-top"><span>ПЗ</span><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg></div>
+        <div class="vital-value">32 <small>/ 40</small></div>
+        <div class="bar" role="progressbar" aria-label="Здоровье" aria-valuemin="0" aria-valuemax="40" aria-valuenow="32"><i style="width:80%"></i></div>
+        <div class="vital-foot">−8 от максимума</div>
+      </article>
+
+      <article class="vital vital--hum">
+        <div class="vital-top"><span>Человечность</span><svg class="icon" aria-hidden="true"><use href="#i-brain"/></svg></div>
+        <div class="vital-value">48 <small>/ 60</small></div>
+        <div class="bar" role="progressbar" aria-label="Человечность" aria-valuemin="0" aria-valuemax="60" aria-valuenow="48"><i style="width:80%"></i></div>
+        <div class="vital-foot">Порог психоза: 12</div>
+      </article>
+
+      <article class="vital vital--money">
+        <div class="vital-top"><span>Деньги</span><svg class="icon" aria-hidden="true"><use href="#i-coins"/></svg></div>
+        <div class="vital-value">2 450 <small>eb</small></div>
+        <div class="vital-foot">+500 eb за последний контракт</div>
+      </article>
+
+      <article class="vital vital--rep">
+        <div class="vital-top"><span>Репутация</span><svg class="icon" aria-hidden="true"><use href="#i-star"/></svg></div>
+        <div class="vital-value">5</div>
+        <div class="vital-foot">Улицы знают в лицо</div>
+      </article>
+
+      <article class="vital vital--ip">
+        <div class="vital-top"><span>IP</span><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg></div>
+        <div class="vital-value">12</div>
+        <div class="vital-foot">Не распределено</div>
+      </article>
+
+      <article class="vital vital--udch">
+        <div class="vital-top"><span>Удача</span><svg class="icon" aria-hidden="true"><use href="#i-dice"/></svg></div>
+        <div class="vital-value">4 <small>/ 5</small></div>
+        <div class="vital-foot">На текущую сессию</div>
+      </article>
+    </section>
+
+    <div class="dash-grid">
+      <div class="col-main">
+
+        <section class="card char-card" aria-labelledby="charCardTitle">
+          <div class="card-head">
+            <h2 class="card-title" id="charCardTitle">
+              <svg class="icon" aria-hidden="true"><use href="#i-user"/></svg> Карточка персонажа
+            </h2>
+            <a class="card-link" href="#">Открыть лист</a>
+          </div>
+
+          <div class="char-top">
+            <div class="char-avatar" aria-hidden="true">JS</div>
+            <div class="char-id">
+              <h3 class="char-name">Джонни Сильверхенд</h3>
+              <p class="char-meta">Соло · Ранг 4 · 12 ОП</p>
+              <div class="char-tags">
+                <span class="chip chip--brand">Соло</span>
+                <span class="chip">Человек</span>
+                <span class="chip chip--ok"><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg> ПЗ 32/40</span>
+              </div>
+            </div>
+            <button type="button" class="btn btn-ghost">
+              <svg class="icon" aria-hidden="true"><use href="#i-edit"/></svg> Редактировать
+            </button>
+          </div>
+
+          <div class="stats-grid" aria-label="Характеристики персонажа">
+            <div class="stat" title="Интеллект"><b>8</b><span>ИНТ</span></div>
+            <div class="stat" title="Реакция"><b>7</b><span>РЕА</span></div>
+            <div class="stat" title="Ловкость"><b>6</b><span>ЛОВ</span></div>
+            <div class="stat" title="Техника"><b>5</b><span>ТЕХ</span></div>
+            <div class="stat" title="Харизма"><b>8</b><span>КРУ</span></div>
+            <div class="stat" title="Воля"><b>7</b><span>ВОЛ</span></div>
+            <div class="stat" title="Удача"><b>5</b><span>УДА</span></div>
+            <div class="stat" title="Движение"><b>6</b><span>ДВИ</span></div>
+            <div class="stat" title="Телосложение"><b>7</b><span>ТЕЛ</span></div>
+            <div class="stat" title="Эмпатия"><b>6</b><span>ЭМП</span></div>
+          </div>
+
+          <div class="equip-row" aria-label="Снаряжение наготове">
+            <span class="chip"><svg class="icon" aria-hidden="true"><use href="#i-crosshair"/></svg> Малыш</span>
+            <span class="chip"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg> Броня 11 СП</span>
+            <span class="chip"><svg class="icon" aria-hidden="true"><use href="#i-cpu"/></svg> Кибердека: нет</span>
+            <span class="chip"><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg> Удача 5</span>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="skillsTitle">
+          <div class="card-head">
+            <h2 class="card-title" id="skillsTitle">
+              <svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg> Навыки
+            </h2>
+            <span class="chip">42 / 86 ОП</span>
+          </div>
+
+          <div role="list" aria-label="Основные навыки">
+            <div class="skill-row" role="listitem">
+              <span class="skill-name">Взлом замков</span>
+              <span class="skill-stat">ТЕХ</span>
+              <span class="skill-rank" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span>
+              <span class="skill-val">+7</span>
+            </div>
+            <div class="skill-row" role="listitem">
+              <span class="skill-name">Стрельба из пистолета</span>
+              <span class="skill-stat">РЕА</span>
+              <span class="skill-rank" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span>
+              <span class="skill-val">+9</span>
+            </div>
+            <div class="skill-row" role="listitem">
+              <span class="skill-name">Запугивание</span>
+              <span class="skill-stat">КРУ</span>
+              <span class="skill-rank" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span>
+              <span class="skill-val">+8</span>
+            </div>
+            <div class="skill-row" role="listitem">
+              <span class="skill-name">Внимательность</span>
+              <span class="skill-stat">ИНТ</span>
+              <span class="skill-rank" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span>
+              <span class="skill-val">+7</span>
+            </div>
+            <div class="skill-row" role="listitem">
+              <span class="skill-name">Атлетика</span>
+              <span class="skill-stat">ЛОВ</span>
+              <span class="skill-rank" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></span>
+              <span class="skill-val">+6</span>
+            </div>
+          </div>
+
+          <div class="equip-row" style="border-top:1px solid var(--border-soft); margin-top:16px;">
+            <a class="card-link" href="#">Все навыки и специализации →</a>
+          </div>
+        </section>
+
+      </div>
+
+      <aside class="col-side" aria-label="Быстрые действия и помощник">
+
+        <section class="card" aria-labelledby="checkTitle">
+          <div class="card-head">
+            <h2 class="card-title" id="checkTitle">
+              <svg class="icon" aria-hidden="true"><use href="#i-dice"/></svg> Проверка навыка
+            </h2>
+            <span class="chip">d10</span>
+          </div>
+          <p class="card-sub">1d10 + характеристика + уровень навыка против СЛ.</p>
+
+          <div class="field-row">
+            <label class="field" for="checkSkill">Навык
+              <select id="checkSkill">
+                <option value="hack">Взлом замков · ТЕХ</option>
+                <option value="pistol">Стрельба из пистолета · РЕА</option>
+                <option value="intimidate">Запугивание · КРУ</option>
+                <option value="perception">Внимательность · ИНТ</option>
+                <option value="athletics">Атлетика · ЛОВ</option>
+              </select>
+            </label>
+            <label class="field" for="checkDv">СЛ
+              <input id="checkDv" type="number" value="15" min="1" max="30" inputmode="numeric">
+            </label>
+          </div>
+
+          <div class="check-sum">
+            <span id="checkFormula">ТЕХ 5 + навык 7</span>
+            <strong id="checkBonus">+12</strong>
+          </div>
+
+          <button type="button" class="btn btn-primary btn-block" id="rollBtn">
+            <svg class="icon" aria-hidden="true"><use href="#i-dice"/></svg> Бросить d10
+          </button>
+          <div class="roll-result" id="rollResult" aria-live="polite">Результат появится здесь</div>
+        </section>
+
+        <section class="card" aria-labelledby="yukiTitle">
+          <div class="yuki-head">
+            <div class="yuki-avatar" aria-hidden="true">Ю</div>
+            <div class="yuki-id">
+              <strong id="yukiTitle">ЮКИ · компаньон</strong>
+              <span class="yuki-status"><span class="status-dot" aria-hidden="true"></span> На связи · спокойна</span>
+            </div>
+            <button type="button" class="icon-btn" aria-label="Настройки ЮКИ" title="Настройки ЮКИ">
+              <svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg>
+            </button>
+          </div>
+
+          <p class="bubble">«Джонни, у тебя 32 из 40 ПЗ. Перед вылазкой в Пасифику стоит подлататься — у меня есть контакт риппердока.»</p>
+
+          <ul class="tip-list">
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg> Удача 4/5 — хватит на важный бросок.</li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg> Человечность 48/60 — риск психоза низкий.</li>
+          </ul>
+
+          <div class="yuki-actions">
+            <button type="button" class="btn btn-ghost">
+              <svg class="icon" aria-hidden="true"><use href="#i-sparkles"/></svg> Совет
+            </button>
+            <button type="button" class="btn btn-ghost">
+              <svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg> Спасбросок
+            </button>
+          </div>
+        </section>
+
+      </aside>
+    </div>
+
+    <div class="session-strip" aria-label="Статистика сессии">
+      <span>Сессия: <strong>1 ч 12 мин</strong></span>
+      <span>Бросков: <strong>14</strong></span>
+      <span>Критических провалов: <strong>0</strong></span>
+      <a href="#" class="strip-link">Сбросить сессию</a>
+    </div>
+  </section>
+
+  <section id="pane-gear" class="tab-pane" role="tabpanel" aria-labelledby="tab-gear" data-pane="gear" hidden></section>
+  <section id="pane-combat" class="tab-pane" role="tabpanel" aria-labelledby="tab-combat" data-pane="combat" hidden></section>
+  <section id="pane-netrunner" class="tab-pane" role="tabpanel" aria-labelledby="tab-netrunner" data-pane="netrunner" hidden></section>
+  <section id="pane-gm" class="tab-pane" role="tabpanel" aria-labelledby="tab-gm" data-pane="gm" hidden></section>
+  <section id="pane-story" class="tab-pane" role="tabpanel" aria-labelledby="tab-story" data-pane="story" hidden></section>
+  <section id="pane-market" class="tab-pane" role="tabpanel" aria-labelledby="tab-market" data-pane="market" hidden></section>
+
+</main>
+<script>
+(() => {
+  'use strict';
+
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+
+  /* ============ MAIN TABS ============ */
+  const tabs = $$('.main-tab');
+  const navInner = $('.nav-inner');
+  const panes = new Map(
+    tabs.map(tab => [tab.dataset.tab, document.getElementById(tab.getAttribute('aria-controls'))])
+  );
+
+  const PANE_COPY = {
+    gear: {
+      title: 'Снаряжение',
+      icon: 'briefcase',
+      desc: 'Оружие, броня, киберимпланты, транспорт и расходники — с поиском, фильтрами и ценами.',
+      subs: ['Оружие', 'Броня', 'Киберимпланты', 'Транспорт', 'Расходники'],
+      cards: [
+        { icon: 'crosshair', title: 'Оружие', text: 'Дальнобойное и ближнее, автоогонь, патроны и обвесы в одной таблице.' },
+        { icon: 'shield', title: 'Броня', text: 'Бронежилеты, шлемы, СП и штрафы за тяжёлую защиту.' },
+        { icon: 'cpu', title: 'Киберимпланты', text: 'Импланты, стоимость в человечности и модификаторы характеристик.' }
+      ]
+    },
+    combat: {
+      title: 'Бой',
+      icon: 'crosshair',
+      desc: 'Быстрые проверки, автоогонь, инициатива и травмы — без перелистывания книги.',
+      subs: ['Быстрый бой', 'Автоогонь', 'Инициатива', 'Травмы', 'Справка'],
+      cards: [
+        { icon: 'crosshair', title: 'Атака и урон', text: 'СЛ, модификаторы, критические травмы и расчёт урона по частям тела.' },
+        { icon: 'users', title: 'Инициатива', text: 'Трекер порядка ходов и групповая инициатива для всей команды.' },
+        { icon: 'heart', title: 'Травмы', text: 'Критические ранения, состояния и штрафы с быстрым применением.' }
+      ]
+    },
+    netrunner: {
+      title: 'Нетраннинг',
+      icon: 'cpu',
+      desc: 'Кибердека, архитектура сети, программы и бой с чёрным льдом.',
+      subs: ['Кибердека', 'Архитектура', 'Сетевой бой', 'Справка'],
+      cards: [
+        { icon: 'cpu', title: 'Кибердека', text: 'Программы, слоты и установка с проверкой совместимости.' },
+        { icon: 'map', title: 'Архитектура', text: 'Генерация этажей, узлов и защиты с навигацией по сети.' },
+        { icon: 'shield', title: 'Чёрный лёд', text: 'Встречные программы, урон по мозгу и правила отключения.' }
+      ]
+    },
+    gm: {
+      title: 'Мастер',
+      icon: 'grid',
+      desc: 'NPC, контракты, встречи, слухи и управление группой.',
+      subs: ['NPC', 'Контракты', 'Встречи', 'Слухи', 'Группа'],
+      cards: [
+        { icon: 'users', title: 'NPC', text: 'Генератор персонажей, мook-листы и быстрые характеристики.' },
+        { icon: 'file', title: 'Контракты', text: 'Заказы, оплата, риск и готовые зацепки для сессии.' },
+        { icon: 'map', title: 'Встречи', text: 'Случайные события, локации и противники под состав группы.' }
+      ]
+    },
+    story: {
+      title: 'Сценарий',
+      icon: 'book',
+      desc: 'Кампании, арки, главы и сцены — от идеи до доски связей.',
+      subs: ['Кампании', 'Дерево', 'Доска', 'Таймлайн', 'Привязки'],
+      cards: [
+        { icon: 'book', title: 'Кампании', text: 'Структура кампании: арки, главы и сцены с заметками мастера.' },
+        { icon: 'grid', title: 'Доска сцен', text: 'Визуальная карта связей на vis-network с перетаскиванием узлов.' },
+        { icon: 'sparkles', title: 'Генератор', text: 'Случайный сценарий по типу, тону, сложности и зоне Найт-Сити.' }
+      ]
+    },
+    market: {
+      title: 'Рынок',
+      icon: 'tag',
+      desc: 'Магазин, ночной рынок, инвентарь и генератор трофеев.',
+      subs: ['Магазин', 'Инвентарь', 'Ночной рынок', 'Трофеи'],
+      cards: [
+        { icon: 'tag', title: 'Магазин', text: 'Категории, цены и редкость товаров с поиском по названию.' },
+        { icon: 'briefcase', title: 'Инвентарь', text: 'Купленное, экипированное и проданное с пересчётом баланса.' },
+        { icon: 'star', title: 'Трофеи', text: 'Добыча после контракта: деньги, снаряжение и сюжетные предметы.' }
+      ]
+    }
+  };
+
+  function renderPane(key) {
+    const pane = panes.get(key);
+    const cfg = PANE_COPY[key];
+    if (!pane || !cfg || pane.dataset.rendered) return;
+
+    const subButtons = cfg.subs.map((label, i) => (
+      '<button type="button" class="sub-tab' + (i === 0 ? ' is-active' : '') + '" aria-pressed="' + (i === 0) + '">' + label + '</button>'
+    )).join('');
+
+    const cards = cfg.cards.map(card => (
+      '<article class="placeholder-card">' +
+        '<span class="ph-icon"><svg class="icon" aria-hidden="true"><use href="#i-' + card.icon + '"/></svg></span>' +
+        '<h3>' + card.title + '</h3>' +
+        '<p>' + card.text + '</p>' +
+        '<button type="button" class="btn btn-ghost">Открыть <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></button>' +
+      '</article>'
+    )).join('');
+
+    pane.innerHTML =
+      '<div class="page-head">' +
+        '<div>' +
+          '<p class="eyebrow"><span class="dot" aria-hidden="true"></span> Раздел</p>' +
+          '<h1>' + cfg.title + '</h1>' +
+          '<p class="page-sub">' + cfg.desc + '</p>' +
+        '</div>' +
+      '</div>' +
+      '<div class="sub-tabs" role="group" aria-label="Подразделы: ' + cfg.title + '">' + subButtons + '</div>' +
+      '<div class="placeholder-grid">' + cards + '</div>' +
+      '<div class="empty-note"><svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg> Это прототип каркаса: логика раздела подключается на следующем шаге.</div>';
+
+    pane.dataset.rendered = 'true';
+
+    $$('.sub-tab', pane).forEach(btn => {
+      btn.addEventListener('click', () => {
+        $$('.sub-tab', pane).forEach(other => {
+          const on = other === btn;
+          other.classList.toggle('is-active', on);
+          other.setAttribute('aria-pressed', String(on));
+        });
+      });
+    });
+  }
+
+  function activateTab(key, options = {}) {
+    const { focus = false, updateHash = true } = options;
+    if (!panes.has(key)) return;
+
+    tabs.forEach(tab => {
+      const on = tab.dataset.tab === key;
+      tab.setAttribute('aria-selected', String(on));
+      tab.tabIndex = on ? 0 : -1;
+      if (on && focus) tab.focus();
+    });
+
+    panes.forEach((pane, paneKey) => {
+      if (pane) pane.hidden = paneKey !== key;
+    });
+
+    renderPane(key);
+
+    if (updateHash) {
+      history.replaceState(null, '', '#' + key);
+    }
+
+    const title = key === 'character' ? 'Персонаж' : (PANE_COPY[key] ? PANE_COPY[key].title : '');
+    document.title = title + ' · Прототип Cyberpunk RED';
+  }
+
+  tabs.forEach(tab => {
+    tab.addEventListener('click', () => activateTab(tab.dataset.tab));
+  });
+
+  navInner.addEventListener('keydown', event => {
+    const current = event.target.closest('.main-tab');
+    if (!current) return;
+
+    const handled = ['ArrowRight', 'ArrowLeft', 'Home', 'End'];
+    if (!handled.includes(event.key)) return;
+
+    event.preventDefault();
+    const index = tabs.indexOf(current);
+    let next = index;
+
+    if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = tabs.length - 1;
+    else if (event.key === 'ArrowRight') next = (index + 1) % tabs.length;
+    else if (event.key === 'ArrowLeft') next = (index - 1 + tabs.length) % tabs.length;
+
+    activateTab(tabs[next].dataset.tab, { focus: true });
+  });
+
+  /* ============ PLAYER / GM MODE ============ */
+  const modeButtons = $$('.mode-btn');
+  const modeLabel = $('#modeLabel');
+
+  function setMode(mode) {
+    document.body.dataset.mode = mode;
+    modeButtons.forEach(btn => {
+      const on = btn.dataset.mode === mode;
+      btn.classList.toggle('is-active', on);
+      btn.setAttribute('aria-pressed', String(on));
+    });
+    if (modeLabel) modeLabel.textContent = mode === 'gm' ? 'Мастер' : 'Игрок';
+  }
+
+  modeButtons.forEach(btn => {
+    btn.addEventListener('click', () => setMode(btn.dataset.mode));
+  });
+
+  /* ============ TEXT SIZE ============ */
+  const textSizeBtn = $('#textSizeBtn');
+  textSizeBtn.addEventListener('click', () => {
+    const on = document.documentElement.classList.toggle('text-lg');
+    textSizeBtn.setAttribute('aria-pressed', String(on));
+  });
+
+  /* ============ SEARCH SHORTCUT ============ */
+  const searchInput = $('#globalSearch');
+  document.addEventListener('keydown', event => {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+      event.preventDefault();
+      searchInput.focus();
+      searchInput.select();
+    }
+    if (event.key === 'Escape' && document.activeElement === searchInput) {
+      searchInput.blur();
+    }
+  });
+
+  /* ============ SKILL CHECK ============ */
+  const CHECKS = {
+    hack:       { stat: 'ТЕХ', statValue: 5, skill: 7 },
+    pistol:     { stat: 'РЕА', statValue: 7, skill: 9 },
+    intimidate: { stat: 'КРУ', statValue: 8, skill: 8 },
+    perception: { stat: 'ИНТ', statValue: 8, skill: 7 },
+    athletics:  { stat: 'ЛОВ', statValue: 6, skill: 6 }
+  };
+
+  const skillSelect = $('#checkSkill');
+  const dvInput = $('#checkDv');
+  const checkFormula = $('#checkFormula');
+  const checkBonus = $('#checkBonus');
+  const rollBtn = $('#rollBtn');
+  const rollResult = $('#rollResult');
+
+  function syncCheck() {
+    const check = CHECKS[skillSelect.value];
+    if (!check) return;
+    checkFormula.textContent = check.stat + ' ' + check.statValue + ' + навык ' + check.skill;
+    checkBonus.textContent = '+' + (check.statValue + check.skill);
+  }
+
+  function resetRoll() {
+    rollResult.className = 'roll-result';
+    rollResult.textContent = 'Результат появится здесь';
+  }
+
+  skillSelect.addEventListener('change', () => { syncCheck(); resetRoll(); });
+  dvInput.addEventListener('change', resetRoll);
+
+  rollBtn.addEventListener('click', () => {
+    const check = CHECKS[skillSelect.value];
+    if (!check) return;
+
+    const dv = Math.max(1, Math.min(30, Number(dvInput.value) || 15));
+    const d10 = Math.floor(Math.random() * 10) + 1;
+    const bonus = check.statValue + check.skill;
+    const total = d10 + bonus;
+    const success = d10 !== 1 && total >= dv;
+
+    let note = 'd10 ' + d10 + ' + ' + bonus + ' = ' + total + ' · ' + (success ? 'Успех' : 'Провал') + ' против СЛ ' + dv;
+    if (d10 === 10) note += ' · критический успех!';
+    if (d10 === 1) note += ' · критический провал!';
+
+    rollResult.className = 'roll-result ' + (success ? 'is-success' : 'is-fail');
+    rollResult.innerHTML = '<span class="roll-total">' + total + '</span><span class="roll-note">' + note + '</span>';
+  });
+
+  syncCheck();
+
+  /* ============ YUKI DEMO ============ */
+  const yukiTips = [
+    '«Джонни, у тебя 32 из 40 ПЗ. Перед вылазкой в Пасифику стоит подлататься — у меня есть контакт риппердока.»',
+    '«Напоминаю: у тебя осталось 12 IP. Вложи их в стрельбу или взлом — там ты чаще всего рискуешь.»',
+    '«Твоя человечность 48 из 60. Новый имплант ещё влезет, но не увлекайся, ладно?»'
+  ];
+  let yukiIndex = 0;
+  const yukiBubble = $('.bubble');
+  const yukiAdvice = $('.yuki-actions .btn');
+
+  if (yukiAdvice && yukiBubble) {
+    yukiAdvice.addEventListener('click', () => {
+      yukiIndex = (yukiIndex + 1) % yukiTips.length;
+      yukiBubble.textContent = yukiTips[yukiIndex];
+    });
+  }
+
+  /* ============ RESTORE TAB FROM HASH ============ */
+  const initial = location.hash.replace('#', '');
+  if (initial && panes.has(initial)) {
+    activateTab(initial, { updateHash: false });
+  }
+})();
+</script>
+</body>
+</html>
