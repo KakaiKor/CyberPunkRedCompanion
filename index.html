@@ -1120,35 +1120,8 @@
                     <button class="modal-close" id="closeWizardModalBtn">&times;</button>
                 </div>
                 <div class="modal-body" id="wizardModalBody">
-                    <!-- ПОЛНОЕ СОДЕРЖИМОЕ КОНСТРУКТОРА -->
-                    <div class="card" style="position: relative;">
-                        <div class="wip-overlay">
-                            <div class="wip-badge">⚠️ IN PROGRESS ⚠️</div>
-                            <div class="wip-message">Разработка еще ведется<br>Пока что всё находится в ознакомительных
-                                целях</div>
-                        </div>
-                        <div class="wizard-steps">
-                            <div class="step" data-step="0"><span data-icon="user" data-icon-size="18"></span><span>Имя</span></div>
-                            <div class="step" data-step="1"><span data-icon="mask" data-icon-size="18"></span><span>Роль</span></div>
-                            <div class="step" data-step="2"><span data-icon="activity" data-icon-size="18"></span><span>ХАР</span></div>
-                            <div class="step" data-step="3"><span data-icon="shield" data-icon-size="18"></span><span>Снаряжение</span></div>
-                            <div class="step" data-step="4"><span data-icon="brain" data-icon-size="18"></span><span>Навыки</span></div>
-                            <div class="step" data-step="5"><span data-icon="cpu" data-icon-size="18"></span><span>Импланты</span></div>
-                            <div class="step" data-step="6"><span data-icon="palette" data-icon-size="18"></span><span>Стиль</span></div>
-                            <div class="step" data-step="7"><span data-icon="heart" data-icon-size="18"></span><span>Человечность</span></div>
-                            <div class="step" data-step="8"><span data-icon="dollar" data-icon-size="18"></span><span>Расходы</span></div>
-                            <div class="step" data-step="9"><span data-icon="pencil" data-icon-size="18"></span><span>Заметки</span></div>
-                            <div class="step" data-step="10"><span data-icon="check" data-icon-size="18"></span><span>Итог</span></div>
-                        </div>
-                        <div class="wizard-content" id="wizardContent"></div>
-                        <div class="wizard-buttons">
-                            <button id="wizardPrevBtn" class="cyber-btn" disabled>◀ Назад</button>
-                            <button id="wizardNextBtn" class="cyber-btn">Далее ▶</button>
-                            <button id="wizardSaveBtn" class="cyber-btn" style="display:none">💾 Сохранить
-                                персонажа</button>
-                        </div>
-                        <div id="wizardStatus" class="info-block"></div>
-                    </div>
+                    <!-- Шестишаговый конструктор рендерится в #wizardContent -->
+                    <div id="wizardContent"></div>
                 </div>
                 <div class="modal-footer">
                     <button class="modal-close-btn" id="closeWizardModalFooterBtn">Закрыть</button>

@@ -18,6 +18,7 @@ export const icons = {
     shield: `<svg ${SVG_ATTRS}><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></svg>`,
     shieldOff: `<svg ${SVG_ATTRS}><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><line x1="4" y1="20" x2="20" y2="4"/></svg>`,
     target: `<svg ${SVG_ATTRS}><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>`,
+    wrench: `<svg ${SVG_ATTRS}><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-2.4z"/></svg>`,
     zap: `<svg ${SVG_ATTRS}><path d="M13 2 3 14h7l-1 8 10-12h-7z"/></svg>`,
 
     // ─── Здоровье / состояние ──────────────────────────────
