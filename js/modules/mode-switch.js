@@ -62,6 +62,10 @@ export class ModeSwitch {
         // data-атрибут на body — пригодится для CSS
         document.body.dataset.mode = mode;
 
+        // Подпись режима на странице «Персонаж → Основное»
+        const modeLabel = document.getElementById('modeLabel');
+        if (modeLabel) modeLabel.textContent = mode === 'gm' ? 'Мастер' : 'Игрок';
+
         // Прячем/показываем GM-вкладки
         document.querySelectorAll('[data-gm-only]').forEach(el => {
             el.style.display = (mode === 'gm') ? '' : 'none';

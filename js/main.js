@@ -531,16 +531,21 @@ if (gearSearch && gearContainer && renderGear && gearItems) {
     }
 }
     const toggleThemeBtn = document.getElementById('toggleThemeBtn');
+    const themeBtnLabel = document.getElementById('themeBtnLabel');
+    const setThemeLabel = (text) => {
+        if (themeBtnLabel) themeBtnLabel.textContent = text;
+        else if (toggleThemeBtn) toggleThemeBtn.textContent = text;
+    };
     if (toggleThemeBtn) {
         if (localStorage.getItem('cyberpunkTheme') === 'true') {
             document.body.classList.add('cyberpunk-theme');
-            toggleThemeBtn.textContent = '🎨 Обычная тема';
+            setThemeLabel('Обычная тема');
         }
         toggleThemeBtn.addEventListener('click', () => {
             document.body.classList.toggle('cyberpunk-theme');
             const isActive = document.body.classList.contains('cyberpunk-theme');
             localStorage.setItem('cyberpunkTheme', isActive);
-            toggleThemeBtn.textContent = isActive ? '🎨 Обычная тема' : '🎨 Cyberpunk Theme';
+            setThemeLabel(isActive ? 'Обычная тема' : 'Cyberpunk Theme');
         });
     }
     // Модальное окно конструктора

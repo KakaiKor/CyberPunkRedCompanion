@@ -636,6 +636,17 @@ ${penaltyDisplay}
         const displayRank = roleRank || 4;
         subEl.textContent = `${displayRole} · ранг ${displayRank} · Найт-Сити`;
 
+        // Синхронизируем поля карточки «Состояние» с сохранённым персонажем
+        const nameInput = document.getElementById('charName');
+        if (nameInput && document.activeElement !== nameInput) {
+            nameInput.value = displayName;
+        }
+        const roleSelect = document.getElementById('genRole');
+        if (roleSelect && document.activeElement !== roleSelect && role) {
+            const hasOption = [...roleSelect.options].some(option => option.value === role || option.textContent === role);
+            if (hasOption) roleSelect.value = role;
+        }
+
         // Аватар
         if (avatar && String(avatar).startsWith('data:image')) {
             avatarEl.innerHTML = `<img src="${avatar}" alt="avatar">`;

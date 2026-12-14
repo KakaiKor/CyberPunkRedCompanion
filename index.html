@@ -51,23 +51,30 @@
     </div>
 
     <div class="app-container">
-        <header>
-            <h1>⚡ CYBERPUNK RED Companion⚡</h1>
-            <div class="search-bar">
-                <input type="text" id="globalSearch" placeholder="Поиск по всем таблицам...">
-                <button id="clearSearch" class="reset-btn"><span data-icon="x" data-icon-size="14"></span></button>
+        <header class="app-header">
+            <a class="app-brand" href="#" aria-label="Cyberpunk RED Companion">
+                <span class="brand-mark" aria-hidden="true">C</span>
+                <span class="brand-text">
+                    <strong>Cyberpunk RED</strong>
+                    <span>Companion</span>
+                </span>
+            </a>
+            <div class="mode-switch" id="modeSwitch" role="group" aria-label="Режим приложения">
+                <button type="button" class="mode-btn is-active" data-mode="player" aria-pressed="true"><span data-icon="user" data-icon-size="15"></span><span class="mode-label">Игрок</span></button>
+                <button type="button" class="mode-btn" data-mode="gm" aria-pressed="false"><span data-icon="bot" data-icon-size="15"></span><span class="mode-label">Мастер</span></button>
             </div>
-                        <div class="toolbar">
-                <div class="mode-switch" id="modeSwitch" role="group" aria-label="Режим приложения">
-                    <button type="button" class="mode-btn" data-mode="player">Игрок</button>
-                    <button type="button" class="mode-btn" data-mode="gm">Мастер</button>
-                </div>
-                <button id="exportDataBtn" class="tool-btn"><span data-icon="upload" data-icon-size="16"></span> Экспорт</button>
-                <button id="importDataBtn" class="tool-btn"><span data-icon="download" data-icon-size="16"></span> Импорт</button>
+            <form class="search-bar" role="search" onsubmit="return false">
+                <span class="search-icon" data-icon="search" data-icon-size="16"></span>
+                <input type="text" id="globalSearch" placeholder="Поиск по приложению…" autocomplete="off">
+                <button type="button" id="clearSearch" class="reset-btn" aria-label="Очистить поиск"><span data-icon="x" data-icon-size="14"></span></button>
+            </form>
+            <div class="header-actions toolbar">
+                <button id="exportDataBtn" class="tool-btn" title="Экспорт данных"><span data-icon="upload" data-icon-size="16"></span><span class="tool-label">Экспорт</span></button>
+                <button id="importDataBtn" class="tool-btn" title="Импорт данных"><span data-icon="download" data-icon-size="16"></span><span class="tool-label">Импорт</span></button>
                 <input type="file" id="importFileInput" style="display:none" accept=".json">
-                <button id="resetAllDataBtn" class="tool-btn"><span data-icon="rotateCcw" data-icon-size="16"></span> Сброс</button>
-                <button id="toggleThemeBtn" class="tool-btn"><span data-icon="palette" data-icon-size="16"></span> Cyberpunk Theme</button>
-                <button id="changelogBtn" class="tool-btn"><span data-icon="scrollText" data-icon-size="16"></span> Что нового</button>
+                <button id="resetAllDataBtn" class="tool-btn" title="Сброс всех данных"><span data-icon="rotateCcw" data-icon-size="16"></span><span class="tool-label">Сброс</span></button>
+                <button id="toggleThemeBtn" class="tool-btn" title="Переключить тему"><span data-icon="palette" data-icon-size="16"></span><span class="tool-label" id="themeBtnLabel">Cyberpunk Theme</span></button>
+                <button id="changelogBtn" class="tool-btn" title="Что нового"><span data-icon="scrollText" data-icon-size="16"></span><span class="tool-label">Что нового</span></button>
             </div>
         </header>
 
@@ -75,9 +82,9 @@
         <div class="terminal-container">
             <div class="terminal-header" id="terminalHeader">
                 <span class="terminal-title">⚡ EDGERUNNER INTERFACE v.0.0.0.22_beta ⚡</span>
-                <button class="terminal-toggle" id="terminalToggle">−</button>
+                <button class="terminal-toggle" id="terminalToggle">+</button>
             </div>
-            <div class="terminal-body" id="terminalBody">
+            <div class="terminal-body collapsed" id="terminalBody">
                 <div class="terminal-output" id="terminalOutput"></div>
                 <div class="terminal-input-line">
                     <span class="terminal-prompt">></span>
@@ -86,14 +93,14 @@
             </div>
         </div>
 
-        <div class="main-tabs">
+        <div class="main-tabs" role="tablist" aria-label="Разделы приложения">
             <button class="tab-btn active" data-tab="tab-character"><span data-icon="user" data-icon-size="16"></span> Персонаж</button>
             <button class="tab-btn" data-tab="tab-gear"><span data-icon="briefcase" data-icon-size="16"></span> Снаряжение</button>
             <button class="tab-btn" data-tab="tab-combat"><span data-icon="sword" data-icon-size="16"></span> Бой</button>
             <button class="tab-btn" data-tab="tab-netrunner"><span data-icon="cpu" data-icon-size="16"></span> Нетраннинг</button>
-            <button class="tab-btn" data-tab="tab-gm" data-gm-only><span data-icon="bot" data-icon-size="16"></span> GM инструменты</button>
-            <button class="tab-btn" data-tab="tab-story" data-gm-only><span data-icon="bookOpen" data-icon-size="16"></span> GM Сценарий</button>
-            <button class="tab-btn" data-tab="tab-market"><span data-icon="mapPin" data-icon-size="16"></span> Рынок & Трофеи</button>
+            <button class="tab-btn" data-tab="tab-gm" data-gm-only><span data-icon="bot" data-icon-size="16"></span> Мастер</button>
+            <button class="tab-btn" data-tab="tab-story" data-gm-only><span data-icon="bookOpen" data-icon-size="16"></span> Сценарий</button>
+            <button class="tab-btn" data-tab="tab-market"><span data-icon="mapPin" data-icon-size="16"></span> Рынок</button>
         </div>
 
         <!-- ================= Панель ПЕРСОНАЖА ================= -->
@@ -107,10 +114,8 @@
                 <button class="sub-tab-btn" data-sub="char-help"><span data-icon="bookOpen" data-icon-size="16"></span> Помощь игроку</button>
             </div>
 
-            <!-- Кнопка открытия модального окна конструктора -->
-            <div style="margin-bottom: 15px;">
-                <button id="openWizardModalBtn" class="cyber-btn"><span data-icon="sparkles" data-icon-size="14"></span> Создать персонажа</button>
-            </div>
+            <!-- Кнопка открытия модального окна конструктора (скрыта: CTA живёт в hero) -->
+            <button id="openWizardModalBtn" class="cyber-btn" hidden><span data-icon="sparkles" data-icon-size="14"></span> Создать персонажа</button>
             <div id="char-development" class="sub-pane">
                 <div id="developmentContainer"></div>
             </div>
@@ -120,18 +125,52 @@
             <!-- Остальные под-панели (Основное, ХАР, Киберимпланты, Идеал-шоп, Идеал конструктор, Роли) -->
             <div id="char-main" class="sub-pane">
 
-                <!-- ===== HERO ===== -->
-                <div class="dash-hero" id="dashHero">
-                    <div class="hero-avatar" id="heroAvatar">?</div>
+                <!-- ===== HERO / PAGE HEAD ===== -->
+                <div class="dash-hero page-head" id="dashHero">
+                    <div class="hero-avatar" id="heroAvatar" aria-hidden="true">?</div>
                     <div class="hero-info">
+                        <p class="eyebrow"><span class="dot" aria-hidden="true"></span> <span id="modeLabel">Игрок</span> · Основное</p>
                         <h1 class="hero-name" id="heroName">Персонаж не создан</h1>
                         <div class="hero-sub" id="heroSub">Нажми «Создать персонажа», чтобы начать</div>
                     </div>
-                    <div class="hero-actions">
-                        <button type="button" class="cyber-btn" id="heroEditBtn">✏️ Редактировать</button>
-                        <button type="button" class="cyber-btn" id="heroNewBtn">✨ Создать персонажа</button>
+                    <div class="hero-actions page-actions">
+                        <button type="button" class="cyber-btn ghost" id="heroEditBtn"><span data-icon="pencil" data-icon-size="15"></span> Редактировать</button>
+                        <button type="button" class="cyber-btn primary" id="heroNewBtn"><span data-icon="sparkles" data-icon-size="15"></span> Создать персонажа</button>
                     </div>
                 </div>
+
+                <!-- ===== VITALS (6 ключевых показателей) ===== -->
+                <section class="vitals cp-vitals" aria-label="Ключевые показатели персонажа">
+                    <div class="char-quick-stats" id="charQuickStats">
+                        <span class="cqs-chip cqs-hp" data-stat="hp" title="Пункты здоровья">
+                            <span class="cqs-icon"><span data-icon="heart" data-icon-size="14"></span></span>
+                            <span class="cqs-value" id="cqsHp">—</span>
+                        </span>
+                        <span class="cqs-chip cqs-humanity" data-stat="humanity" title="Человечность">
+                            <span class="cqs-icon"><span data-icon="brain" data-icon-size="14"></span></span>
+                            <span class="cqs-value" id="cqsHumanity">—</span>
+                        </span>
+                        <span class="cqs-chip cqs-money" data-stat="money" title="Деньги">
+                            <span class="cqs-icon"><span data-icon="dollar" data-icon-size="14"></span></span>
+                            <span class="cqs-value" id="cqsMoney">—</span>
+                        </span>
+                        <span class="cqs-chip cqs-rep" data-stat="reputation" title="Репутация">
+                            <span class="cqs-icon"><span data-icon="megaphone" data-icon-size="14"></span></span>
+                            <span class="cqs-value" id="cqsReputation">—</span>
+                        </span>
+                        <span class="cqs-chip cqs-ip" data-stat="ip" title="Очки развития">
+                            <span class="cqs-icon"><span data-icon="sparkles" data-icon-size="14"></span></span>
+                            <span class="cqs-value" id="cqsIp">—</span>
+                        </span>
+                        <span class="cqs-chip cqs-luck" data-stat="luck" id="cqsLuckChip"
+                              title="УДЧ: клик — потратить 1 · ↺ — восстановить до максимума">
+                            <span class="cqs-icon"><span data-icon="dice" data-icon-size="14"></span></span>
+                            <span class="cqs-value" id="cqsLuck">—</span>
+                            <button type="button" class="cqs-luck-reset" id="cqsLuckResetBtn"
+                                    title="Восстановить УДЧ до максимума">↺</button>
+                        </span>
+                    </div>
+                </section>
 
                 <div class="card-grid">
                     <div class="dash-col-left">
@@ -150,36 +189,6 @@
                                 <option>Фиксер</option>
                                 <option>Кочевник</option>
                             </select></label>
-                                                                        <!-- ===== МИНИ-СТАТУС-БАР (6 чипсов, УДЧ — 6-й) ===== -->
-                        <div class="char-quick-stats" id="charQuickStats">
-                            <span class="cqs-chip cqs-hp" data-stat="hp" title="Пункты здоровья">
-                                <span class="cqs-icon"><span data-icon="heart" data-icon-size="14"></span></span>
-                                <span class="cqs-value" id="cqsHp">—</span>
-                            </span>
-                            <span class="cqs-chip cqs-humanity" data-stat="humanity" title="Человечность">
-                                <span class="cqs-icon"><span data-icon="brain" data-icon-size="14"></span></span>
-                                <span class="cqs-value" id="cqsHumanity">—</span>
-                            </span>
-                            <span class="cqs-chip cqs-money" data-stat="money" title="Деньги">
-                                <span class="cqs-icon"><span data-icon="dollar" data-icon-size="14"></span></span>
-                                <span class="cqs-value" id="cqsMoney">—</span>
-                            </span>
-                            <span class="cqs-chip cqs-rep" data-stat="reputation" title="Репутация">
-                                <span class="cqs-icon"><span data-icon="megaphone" data-icon-size="14"></span></span>
-                                <span class="cqs-value" id="cqsReputation">—</span>
-                            </span>
-                            <span class="cqs-chip cqs-ip" data-stat="ip" title="Очки развития">
-                                <span class="cqs-icon"><span data-icon="sparkles" data-icon-size="14"></span></span>
-                                <span class="cqs-value" id="cqsIp">—</span>
-                            </span>
-                            <span class="cqs-chip cqs-luck" data-stat="luck" id="cqsLuckChip"
-                                  title="УДЧ: клик — потратить 1 · ↺ — восстановить до максимума">
-                                <span class="cqs-icon"><span data-icon="dice" data-icon-size="14"></span></span>
-                                <span class="cqs-value" id="cqsLuck">—</span>
-                                <button type="button" class="cqs-luck-reset" id="cqsLuckResetBtn"
-                                        title="Восстановить УДЧ до максимума">↺</button>
-                            </span>
-                        </div>
 
                         <!-- ===== ПРОГРЕСС-БАРЫ ПЗ И ЧЕЛ ===== -->
                         <div class="char-status-bars" id="charStatusBars">
