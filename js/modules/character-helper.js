@@ -423,15 +423,25 @@ ${penaltyDisplay}
 
     const roleInfo = rolesData.find(r => r.name === role);
     const roleSkillHtml = `<div class="role-skill-badge"><span class="role-skill-name">${roleInfo ? roleInfo.skill : '—'}</span><span class="role-skill-rank">${roleRank ? ` (ранг ${roleRank})` : ''}</span></div>`;
-    const avatarHtml = avatar ? `<div class="avatar-container"><img src="${avatar}" class="character-avatar" alt="avatar"></div>` : '';
+    const avatarInitial = (name || '?').trim().charAt(0).toUpperCase() || '?';
+    const avatarHtml = avatar
+        ? `<div class="avatar-container"><img src="${avatar}" class="character-avatar" alt="avatar"></div>`
+        : `<div class="avatar-container avatar-fallback" aria-hidden="true">${this.escapeHtml(avatarInitial)}</div>`;
 
     return `
         <div class="character-card" data-name="${this.escapeHtml(name)}" data-role="${role}" data-base-stats='${baseStatsAttr}'>
             <div class="character-card-header">
-                ${avatarHtml}
-                <div class="character-name" data-field="name">${this.escapeHtml(name)}</div>
-                <div class="character-role" data-field="role">${role}</div>
-                ${roleSkillHtml}
+                <div class="cc-hero">
+                    ${avatarHtml}
+                    <div class="cc-hero-text">
+                        <div class="cc-hero-kicker">Персонаж · ранг ${roleRank || 4}</div>
+                        <div class="character-name" data-field="name">${this.escapeHtml(name)}</div>
+                        <div class="cc-hero-tags">
+                            <span class="character-role" data-field="role">${role}</span>
+                            ${roleSkillHtml}
+                        </div>
+                    </div>
+                </div>
                 <div class="card-actions">
                     <button class="edit-card-btn" title="Редактировать">✏️</button>
                     <button class="sync-card-btn" title="Синхронизировать с вкладками">🔄</button>
@@ -439,11 +449,11 @@ ${penaltyDisplay}
                 </div>
             </div>
             <div class="character-card-body">
-                <div class="char-section" data-section="stats">
+                <div class="char-section cc-stats-section" data-section="stats">
                     <h4>${icon('activity', { size: 16 })} Характеристики</h4>
                     <div class="stats-grid" data-stats-container>${statsHtml}</div>
                 </div>
-                                <div class="char-section" data-section="derived">
+                <div class="char-section cc-derived-section" data-section="derived">
                     <h4>${icon('heart', { size: 16 })} Состояние</h4>
                     <div class="derived-stats">${derivedStatsHtml}</div>
                     <div class="combat-buttons">
@@ -452,7 +462,7 @@ ${penaltyDisplay}
                     </div>
                     ${traumasHtml}
                 </div>
-                <div class="char-section" data-section="skills">
+                <div class="char-section cc-skills-section" data-section="skills">
                     <h4>${icon('target', { size: 16 })} Навыки</h4>
                     <div class="skills-grid" data-skills-container>${skillsHtml || '<p>— нет —</p>'}</div>
                 </div>

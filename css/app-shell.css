@@ -320,7 +320,9 @@ body::before,
 .app-container .sub-tab-btn {
     display: inline-flex;
     align-items: center;
+    justify-content: flex-start;
     gap: 7px;
+    width: auto;
     height: 34px;
     padding: 0 12px;
     border: 1px solid transparent;
@@ -955,4 +957,940 @@ label {
         animation-duration: .01ms !important;
         transition-duration: .01ms !important;
     }
+}
+
+/* ------------------------------------------------------------
+   15. ЗАГОЛОВКИ РАЗДЕЛОВ
+   ------------------------------------------------------------ */
+.pane-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin: 0 0 20px;
+}
+
+.pane-head-text { min-width: 0; }
+
+.pane-title {
+    margin: 0;
+    font-size: clamp(24px, 3vw, 32px);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -.02em;
+    color: var(--text);
+}
+
+.pane-sub {
+    margin: 7px 0 0;
+    max-width: 640px;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--dim);
+}
+
+.card-sub {
+    margin: -4px 0 14px;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--faint);
+}
+
+/* ------------------------------------------------------------
+   16. СНАРЯЖЕНИЕ
+   ------------------------------------------------------------ */
+#tab-gear .card {
+    padding: 18px;
+}
+
+#tab-gear .card h3 {
+    margin-bottom: 14px;
+    font-size: 15px;
+}
+#tab-gear .card h3::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--brand);
+    box-shadow: 0 0 0 4px var(--brand-soft);
+    flex-shrink: 0;
+}
+
+#tab-gear .card > button[id^="add"],
+#tab-gear .card > button#buyVehicleBtn {
+    width: 100%;
+    min-height: 42px;
+    margin-top: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 0 14px;
+    border: 1px dashed var(--border);
+    border-radius: 10px;
+    background: transparent;
+    color: var(--dim);
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: none;
+    transition: border-color .15s, color .15s, background .15s;
+}
+#tab-gear .card > button[id^="add"]:hover,
+#tab-gear .card > button#buyVehicleBtn:hover {
+    border-color: var(--brand);
+    background: var(--brand-soft);
+    color: #ffd3dd;
+}
+#tab-gear .card > button#buyVehicleBtn {
+    border-style: solid;
+    border-color: rgba(255, 255, 255, .14);
+    background: linear-gradient(180deg, #ff547f, var(--brand-strong));
+    color: #1b0410;
+}
+#tab-gear .card > button#buyVehicleBtn:hover {
+    filter: brightness(1.06);
+    color: #1b0410;
+}
+
+#tab-gear #buyVehicleSelect {
+    width: 100%;
+    margin-top: 10px;
+}
+
+#tab-gear #vehicleList:empty { display: none; }
+
+/* Две колонки для оружия */
+#gear-weapons.active {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    align-items: start;
+}
+
+/* Поиск по снаряжению */
+#tab-gear .gear-filter-bar {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-bottom: 14px;
+}
+#tab-gear .gear-filter-bar input {
+    flex: 1 1 220px;
+    min-width: 0;
+    height: 40px;
+    padding: 0 14px;
+    border-radius: 10px;
+}
+#tab-gear .gear-filter-bar .reset-btn {
+    width: auto;
+    height: 40px;
+    padding: 0 14px;
+    border: 1px solid var(--border-soft);
+    border-radius: 10px;
+    background: var(--surface-2);
+    color: var(--dim);
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+#tab-gear .gear-filter-bar .reset-btn:hover {
+    border-color: var(--border);
+    color: var(--text);
+}
+
+/* Таблицы */
+#tab-gear .table-wrapper {
+    margin: 0;
+    border: 1px solid var(--border-soft);
+    border-radius: 10px;
+    background: var(--surface-3);
+}
+#tab-gear .table-wrapper .cyber-table th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+}
+#tab-gear .cyber-table th,
+#tab-gear .cyber-table td {
+    text-align: left;
+}
+#tab-gear .cyber-table th:first-child,
+#tab-gear .cyber-table td:first-child {
+    text-align: left;
+}
+#tab-gear .card > p {
+    margin: 0;
+    padding: 18px;
+    text-align: center;
+    border: 1px dashed var(--border);
+    border-radius: 10px;
+    color: var(--faint);
+    font-size: 13px;
+    background: var(--surface-3);
+}
+
+/* ------------------------------------------------------------
+   17. БОЙ
+   ------------------------------------------------------------ */
+#tab-combat .card h3 {
+    margin-bottom: 14px;
+}
+
+#tab-combat .field-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+    margin-bottom: 14px;
+}
+#tab-combat .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--dim);
+}
+#tab-combat .field > span {
+    letter-spacing: .02em;
+}
+#tab-combat .field input,
+#tab-combat .field select {
+    width: 100%;
+}
+
+#tab-combat .btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 14px 0;
+}
+#tab-combat .btn-row .cyber-btn {
+    flex: 1 1 auto;
+    width: auto;
+}
+
+#tab-combat .card > label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 12px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--dim);
+}
+#tab-combat .card > label input,
+#tab-combat .card > label select {
+    width: 100%;
+}
+
+/* Инициатива */
+#combat-init .card-grid,
+.combat-init-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    align-items: start;
+}
+#combat-init .initiative-card {
+    display: flex;
+    flex-direction: column;
+}
+
+#initiativeList,
+#groupInitList {
+    margin-top: 6px;
+    overflow-x: auto;
+}
+#initiativeList table,
+#groupInitList table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 13px;
+}
+#initiativeList th,
+#groupInitList th {
+    padding: 9px 10px;
+    text-align: left;
+    background: var(--surface-3);
+    color: var(--faint);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+}
+#initiativeList td,
+#groupInitList td {
+    padding: 9px 10px;
+    color: var(--dim);
+    border-bottom: 1px solid var(--border-soft);
+}
+#initiativeList tr:last-child td,
+#groupInitList tr:last-child td {
+    border-bottom: 0;
+}
+#initiativeList td strong,
+#groupInitList td strong {
+    color: var(--text);
+    font-family: var(--mono);
+}
+#initiativeList td button,
+#groupInitList td button {
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 1px solid var(--border-soft);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--faint);
+    font-size: 12px;
+    line-height: 1;
+    cursor: pointer;
+}
+#initiativeList td button:hover,
+#groupInitList td button:hover {
+    border-color: rgba(255, 92, 119, .5);
+    color: #ff9db4;
+}
+#initiativeList p,
+#groupInitList p {
+    margin: 10px 0 0;
+    padding: 16px;
+    text-align: center;
+    color: var(--faint);
+    font-size: 12.5px;
+    background: var(--surface-3);
+    border-radius: 9px;
+}
+
+/* Калькуляторы: сетка карточек */
+#combat-formulas.active {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    align-items: start;
+}
+#combat-formulas.active > .card:first-child,
+#combat-formulas.active > .card:last-child {
+    grid-column: 1 / -1;
+}
+
+#combat-formulas .attack-weapon-row {
+    align-items: stretch;
+}
+#combat-formulas .attack-weapon-row .cyber-btn.small {
+    align-self: flex-end;
+    height: 40px;
+}
+#combat-formulas .attack-sl-row {
+    background: var(--surface-3);
+    border-left: 3px solid var(--brand);
+    border-radius: 9px;
+}
+#combat-formulas .sl-hint {
+    color: var(--faint);
+}
+#combat-formulas .distance-chart {
+    background: var(--surface-3);
+    border-radius: 999px;
+}
+#combat-formulas .golden-zone {
+    background: var(--ok);
+    opacity: .55;
+    border-radius: 999px;
+}
+#combat-formulas .roll-d10-btn,
+#combat-formulas .sl-distance-btn {
+    background: var(--surface-2);
+    border: 1px solid var(--border-soft);
+    color: var(--dim);
+    border-radius: 8px;
+}
+#combat-formulas .roll-d10-btn:hover,
+#combat-formulas .sl-distance-btn:hover {
+    border-color: var(--cyan);
+    color: var(--text);
+    background: var(--surface);
+}
+
+/* Травмы */
+#combat-crit.active {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    align-items: start;
+}
+#combat-crit .card h3 {
+    margin-bottom: 8px;
+}
+#combat-crit > .crit-tables-details {
+    grid-column: 1 / -1;
+    margin-top: 0;
+    background: var(--surface);
+    border-color: var(--border-soft);
+    border-radius: 14px;
+}
+#combat-crit .trauma-controls {
+    gap: 10px;
+}
+#combat-crit .trauma-controls select {
+    flex: 1 1 150px;
+    min-width: 0;
+    height: 40px;
+    background: var(--surface-2);
+    border: 1px solid var(--border-soft);
+    border-radius: 8px;
+    color: var(--text);
+}
+#combat-crit .crit-roll-buttons .cyber-btn {
+    flex: 1;
+}
+#combat-crit .trauma-empty {
+    color: var(--faint);
+    background: var(--surface-3);
+}
+#combat-crit #critResult:empty {
+    display: none;
+}
+#combat-crit .crit-tables-details summary {
+    background: var(--surface-2);
+    color: var(--text);
+}
+#combat-crit .crit-tables-details > div {
+    border-top-color: var(--border-soft);
+}
+
+/* Справка боя */
+#combat-help details {
+    background: var(--surface) !important;
+    border: 1px solid var(--border-soft) !important;
+    border-radius: 12px !important;
+}
+#combat-help summary {
+    background: var(--surface-2) !important;
+    color: var(--text) !important;
+}
+#combat-help summary::before {
+    color: var(--brand-text) !important;
+}
+#combat-help .help-section {
+    background: var(--surface-3) !important;
+    border-top-color: var(--border-soft) !important;
+}
+#combat-help .help-footer {
+    background: var(--surface-2) !important;
+    border-top-color: var(--border-soft) !important;
+}
+#combat-help .concept-card,
+#combat-help .combat-type-card {
+    background: var(--surface-3) !important;
+    border-left-color: var(--cyan) !important;
+}
+#combat-help .concept-title,
+#combat-help .combat-type-card strong {
+    color: var(--brand-text) !important;
+}
+#combat-help .formula-card {
+    background: var(--surface-3) !important;
+    border-left-color: var(--brand) !important;
+}
+#combat-help .tip-card,
+#combat-help .feature-item {
+    background: var(--surface-3) !important;
+}
+
+/* ------------------------------------------------------------
+   18. КАРТОЧКА ПЕРСОНАЖА
+   ------------------------------------------------------------ */
+#characterCardContainer {
+    margin-top: 24px !important;
+}
+
+#characterCardContainer .character-card {
+    position: relative;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    overflow: hidden;
+    background:
+        radial-gradient(900px 300px at 100% 0%, rgba(34, 211, 238, .06), transparent 60%),
+        var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    box-shadow: var(--shadow-soft);
+}
+#characterCardContainer .character-card::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--brand), var(--cyan) 60%, transparent);
+    opacity: .9;
+}
+#characterCardContainer .corner { display: none; }
+
+#characterCardContainer .character-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin: 0;
+    padding: 20px 22px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, .03), transparent);
+    border-bottom: 1px solid var(--border-soft);
+}
+#characterCardContainer .cc-hero {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-width: 0;
+}
+#characterCardContainer .avatar-container { flex-shrink: 0; }
+#characterCardContainer .character-avatar,
+#characterCardContainer .avatar-fallback {
+    width: 64px !important;
+    height: 64px !important;
+    margin: 0 !important;
+    border: 1px solid rgba(255, 255, 255, .18) !important;
+    border-radius: 16px !important;
+    background-color: var(--surface-2) !important;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06), 0 12px 26px -16px rgba(34, 211, 238, .55);
+}
+#characterCardContainer .character-avatar {
+    object-fit: cover;
+    background: var(--surface-2) !important;
+}
+#characterCardContainer .avatar-fallback {
+    display: grid;
+    place-items: center;
+    background: linear-gradient(135deg, var(--brand), #ffb199) !important;
+    color: #1b0410;
+    font-family: var(--mono);
+    font-size: 26px;
+    font-weight: 800;
+}
+#characterCardContainer .cc-hero-text { min-width: 0; }
+#characterCardContainer .cc-hero-kicker {
+    margin-bottom: 4px;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--cyan);
+}
+#characterCardContainer .character-name {
+    font-family: var(--sans);
+    font-size: clamp(22px, 2.4vw, 30px);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -.02em;
+    color: var(--text);
+    text-shadow: none;
+    overflow-wrap: anywhere;
+}
+#characterCardContainer .cc-hero-tags {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+}
+#characterCardContainer .character-role {
+    padding: 4px 11px;
+    border: 1px solid rgba(255, 61, 110, .34);
+    border-radius: 999px;
+    background: var(--brand-soft);
+    color: #ffd3dd;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+}
+#characterCardContainer .role-skill-badge {
+    padding: 4px 11px;
+    border: 1px solid var(--border-soft);
+    border-radius: 999px;
+    background: var(--surface-2);
+    font-size: 11.5px;
+}
+#characterCardContainer .role-skill-name { color: var(--text); }
+#characterCardContainer .role-skill-rank { color: var(--faint); }
+
+#characterCardContainer .card-actions {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+}
+#characterCardContainer .card-actions button {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 1px solid var(--border-soft);
+    border-radius: 8px;
+    background: var(--surface-2);
+    color: var(--dim);
+    font-size: 14px;
+    line-height: 1;
+    cursor: pointer;
+    transition: border-color .15s, color .15s, background .15s;
+}
+#characterCardContainer .card-actions button:hover {
+    border-color: var(--border);
+    background: var(--surface);
+    color: var(--text);
+}
+#characterCardContainer .card-actions .close-card-btn:hover {
+    border-color: rgba(255, 92, 119, .5);
+    color: #ff9db4;
+}
+
+#characterCardContainer .character-card-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+    gap: 16px;
+    align-items: start;
+    padding: 18px 22px 22px;
+}
+#characterCardContainer .char-section {
+    margin: 0;
+    padding: 16px;
+    background: var(--surface-2);
+    border: 1px solid var(--border-soft);
+    border-left: 1px solid var(--border-soft);
+    border-radius: 12px;
+}
+#characterCardContainer .cc-skills-section,
+#characterCardContainer .char-section[data-section="notes"],
+#characterCardContainer .equipment-grid {
+    grid-column: 1 / -1;
+}
+#characterCardContainer .char-section h4 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 12px;
+    padding: 0;
+    border-left: 0;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--faint);
+}
+
+/* Характеристики — плитки */
+#characterCardContainer .stats-grid {
+    display: grid !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+}
+#characterCardContainer .stat-item {
+    padding: 9px 6px !important;
+    border: 1px solid var(--border-soft);
+    border-radius: 9px;
+    background: var(--surface);
+}
+#characterCardContainer .stat-name {
+    font-size: 9.5px !important;
+    font-weight: 700;
+    letter-spacing: .07em;
+    color: var(--faint);
+}
+#characterCardContainer .stat-value {
+    margin-top: 3px;
+    font-family: var(--mono);
+    font-size: 19px !important;
+    font-weight: 700;
+    line-height: 1.1;
+    color: var(--text) !important;
+    text-shadow: none !important;
+}
+#characterCardContainer .stat-item[data-stat="BODY"] .stat-value {
+    font-size: 12px !important;
+    line-height: 1.3;
+}
+#characterCardContainer .stat-item[data-stat="LUCK"] .stat-value { color: var(--udch); }
+#characterCardContainer .armor-penalty-note {
+    display: block;
+    margin-top: 2px;
+    font-size: 8.5px !important;
+    line-height: 1.25;
+}
+
+/* Состояние — плитки */
+#characterCardContainer .derived-stats {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px !important;
+    margin: 0 0 12px !important;
+    font-size: 12px !important;
+}
+#characterCardContainer .derived-stats > div {
+    display: block !important;
+    padding: 9px 10px !important;
+    border: 1px solid var(--border-soft);
+    border-radius: 9px !important;
+    background: var(--surface);
+    font-size: 12px !important;
+    line-height: 1.35;
+    color: var(--dim);
+}
+#characterCardContainer .derived-label {
+    display: inline-flex !important;
+    align-items: center;
+    gap: 5px;
+    margin-right: 4px;
+    font-size: 9.5px !important;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--faint) !important;
+}
+#characterCardContainer .current-hp {
+    font-family: var(--mono);
+    font-size: 17px;
+    font-weight: 700;
+    color: #ff8fa3 !important;
+}
+#characterCardContainer .hp-threshold {
+    font-size: 9.5px;
+    color: var(--faint);
+}
+#characterCardContainer .hp-bar-container {
+    height: 5px;
+    margin-top: 7px;
+    border-radius: 999px;
+    background: var(--surface-3);
+}
+#characterCardContainer .hp-bar,
+#characterCardContainer .humanity-bar {
+    border-radius: 999px;
+}
+#characterCardContainer .hp-bar { background: var(--hp); }
+#characterCardContainer .humanity-bar { background: var(--hum); }
+#characterCardContainer .char-money {
+    font-family: var(--mono);
+    color: var(--money) !important;
+}
+#characterCardContainer .char-reputation {
+    font-family: var(--mono);
+    color: var(--rep) !important;
+}
+#characterCardContainer .implant-effects {
+    grid-column: 1 / -1;
+    font-size: 11px;
+    color: var(--cyan) !important;
+}
+#characterCardContainer .armor-penalty {
+    grid-column: 1 / -1;
+    margin-top: 0 !important;
+    border-radius: 6px;
+}
+
+#characterCardContainer .combat-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 4px;
+}
+#characterCardContainer .heal-btn,
+#characterCardContainer .damage-btn {
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 0 12px;
+    border: 1px solid var(--border-soft);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--dim);
+    font-family: var(--sans);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+}
+#characterCardContainer .heal-btn:hover {
+    border-color: var(--ok);
+    background: var(--ok-soft);
+    color: #8ff0c4;
+}
+#characterCardContainer .damage-btn:hover {
+    border-color: rgba(255, 92, 119, .5);
+    background: rgba(255, 46, 99, .1);
+    color: #ff9db4;
+}
+
+/* Навыки */
+#characterCardContainer .skills-grid {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)) !important;
+    gap: 7px !important;
+}
+#characterCardContainer .skill-item,
+#characterCardContainer .skill-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 7px 11px !important;
+    border: 1px solid var(--border-soft);
+    border-radius: 8px;
+    background: var(--surface);
+    font-size: 12px !important;
+    white-space: normal !important;
+    overflow: hidden !important;
+    text-overflow: clip !important;
+}
+#characterCardContainer .skill-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--dim);
+}
+#characterCardContainer .skill-level {
+    flex-shrink: 0;
+    min-width: 26px;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: var(--surface-3);
+    font-family: var(--mono);
+    font-weight: 700;
+    text-align: center;
+    color: var(--brand-text) !important;
+    text-shadow: none !important;
+}
+#characterCardContainer .weapon-name { color: var(--text) !important; }
+
+/* Заметки */
+#characterCardContainer .notes-preview {
+    padding: 12px 14px;
+    border: 1px solid var(--border-soft);
+    border-left: 3px solid var(--brand);
+    border-radius: 9px;
+    background: var(--surface);
+    color: var(--dim);
+    font-family: var(--sans);
+    font-size: 12.5px;
+    line-height: 1.55;
+}
+
+/* Снаряжение в карточке */
+#characterCardContainer .equipment-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+    margin: 0;
+}
+#characterCardContainer .equipment-card {
+    padding: 14px;
+    border: 1px solid var(--border-soft);
+    border-radius: 12px;
+    background: var(--surface-2);
+}
+#characterCardContainer .equipment-card h5 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 10px;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--faint);
+}
+#characterCardContainer .equipment-card ul.compact li {
+    padding: 7px 0;
+    border-bottom: 1px dashed var(--border);
+    font-size: 12.5px;
+    line-height: 1.4;
+    color: var(--dim);
+}
+#characterCardContainer .equipment-card ul.compact li:last-child { border-bottom: 0; }
+#characterCardContainer .weapon-name { color: var(--text) !important; }
+#characterCardContainer .weapon-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    margin-top: 3px;
+}
+#characterCardContainer .weapon-stat {
+    font-size: 10.5px;
+    color: var(--faint);
+}
+
+/* Травмы в карточке */
+#characterCardContainer .char-traumas {
+    margin-top: 12px;
+    border-radius: 8px;
+}
+
+/* ------------------------------------------------------------
+   19. АДАПТИВ РАЗДЕЛОВ
+   ------------------------------------------------------------ */
+@media (max-width: 1000px) {
+    #gear-weapons.active,
+    #combat-formulas.active,
+    #combat-crit.active,
+    #combat-init .card-grid,
+    .combat-init-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    #combat-formulas.active > .card:first-child,
+    #combat-formulas.active > .card:last-child,
+    #combat-crit > .crit-tables-details {
+        grid-column: auto;
+    }
+    #characterCardContainer .character-card-body {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 720px) {
+    .pane-title { font-size: 24px; }
+    .pane-head { margin-bottom: 16px; }
+    #characterCardContainer .character-card-header {
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 18px 16px;
+    }
+    #characterCardContainer .character-card-body {
+        padding: 14px 16px 18px;
+    }
+    #characterCardContainer .cc-hero {
+        width: 100%;
+    }
+    #characterCardContainer .card-actions {
+        align-self: flex-end;
+    }
+    #characterCardContainer .stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+    #characterCardContainer .derived-stats {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+}
+
+@media (max-width: 430px) {
+    #characterCardContainer .character-avatar,
+    #characterCardContainer .avatar-fallback {
+        width: 54px !important;
+        height: 54px !important;
+    }
+    #characterCardContainer .cc-hero { gap: 12px; }
 }

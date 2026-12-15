@@ -463,6 +463,13 @@
 
         <!-- Панель СНАРЯЖЕНИЕ (оставлена без изменений, но для краткости приведены основные блоки) -->
         <div id="tab-gear" class="main-pane">
+            <div class="pane-head">
+                <div class="pane-head-text">
+                    <div class="eyebrow"><span class="dot"></span>Инвентарь · Найт-Сити</div>
+                    <h2 class="pane-title">Снаряжение</h2>
+                    <p class="pane-sub">Оружие, броня, киберимпланты и расходники. Цены указаны в евробаксах.</p>
+                </div>
+            </div>
             <div class="sub-tabs">
                 <button class="sub-tab-btn active" data-sub="gear-weapons"><span data-icon="pistol" data-icon-size="16"></span> Оружие</button>
                 <button class="sub-tab-btn" data-sub="gear-armor"><span data-icon="shield" data-icon-size="16"></span> Броня</button>
@@ -624,6 +631,13 @@
         </div>
         <!-- Панель БОЙ (оставлена без изменений) -->
                 <div id="tab-combat" class="main-pane">
+            <div class="pane-head">
+                <div class="pane-head-text">
+                    <div class="eyebrow"><span class="dot"></span>Бой · Cyberpunk RED</div>
+                    <h2 class="pane-title">Бой</h2>
+                    <p class="pane-sub">Калькуляторы атаки и урона, трекер инициативы и критические травмы.</p>
+                </div>
+            </div>
             <div class="sub-tabs">
                 <button class="sub-tab-btn active" data-sub="combat-formulas"><span data-icon="sword" data-icon-size="16"></span> Быстрый бой</button>
                 <button class="sub-tab-btn" data-sub="combat-init"><span data-icon="zap" data-icon-size="16"></span> Инициатива</button>
@@ -633,20 +647,34 @@
             
             <div id="combat-help" class="sub-pane"></div>
             <div id="combat-init" class="sub-pane">
-                <div class="card-grid">
-                    <div class="card">
-                        <h3>Трекер инициативы</h3><label>Имя: <input id="initName"></label><label>Значение: <input
-                                id="initValue" type="number"></label><button id="rollInitiativeForTrackerBtn">🎲
-                            d10+РЕФ</button><button id="addInitiativeBtn">➕ Добавить</button><button
-                            id="clearInitiativeBtn">Очистить</button>
-                        <div id="initiativeList"></div>
+                <div class="card-grid combat-init-grid">
+                    <div class="card initiative-card">
+                        <h3><span data-icon="zap" data-icon-size="18"></span> Трекер инициативы</h3>
+                        <p class="card-sub">Порядок ходов для отдельных участников боя.</p>
+                        <div class="field-grid">
+                            <label class="field"><span>Имя</span><input id="initName" placeholder="Например, Соло"></label>
+                            <label class="field"><span>Значение</span><input id="initValue" type="number" placeholder="10"></label>
+                        </div>
+                        <div class="btn-row">
+                            <button id="rollInitiativeForTrackerBtn" class="cyber-btn"><span data-icon="dice" data-icon-size="14"></span> d10 + РЕФ</button>
+                            <button id="addInitiativeBtn" class="cyber-btn primary"><span data-icon="plus" data-icon-size="14"></span> Добавить</button>
+                            <button id="clearInitiativeBtn" class="cyber-btn ghost">Очистить</button>
+                        </div>
+                        <div id="initiativeList" class="initiative-list"></div>
                     </div>
-                    <div class="card">
-                        <h3>Групповая</h3><label>Имя: <input id="groupInitName"></label><label>РЕФ: <input
-                                id="groupInitRef" value="5"></label><button id="addToGroupInitBtn">➕
-                            Добавить</button><button id="rollGroupInitBtn">🎲 Всем</button><button
-                            id="clearGroupInitBtn">Очистить</button>
-                        <div id="groupInitList"></div>
+                    <div class="card initiative-card">
+                        <h3><span data-icon="users" data-icon-size="18"></span> Групповая инициатива</h3>
+                        <p class="card-sub">Один бросок за группу — удобно для статистов.</p>
+                        <div class="field-grid">
+                            <label class="field"><span>Имя</span><input id="groupInitName" placeholder="Например, банда"></label>
+                            <label class="field"><span>РЕФ</span><input id="groupInitRef" value="5"></label>
+                        </div>
+                        <div class="btn-row">
+                            <button id="addToGroupInitBtn" class="cyber-btn primary"><span data-icon="plus" data-icon-size="14"></span> Добавить</button>
+                            <button id="rollGroupInitBtn" class="cyber-btn"><span data-icon="dice" data-icon-size="14"></span> Всем</button>
+                            <button id="clearGroupInitBtn" class="cyber-btn ghost">Очистить</button>
+                        </div>
+                        <div id="groupInitList" class="initiative-list"></div>
                     </div>
                 </div>
             </div>
@@ -702,18 +730,18 @@
                         <button type="button" id="loadFromCharBtn" class="cyber-btn small" title="Подтянуть ХАР и навыки из карточки персонажа"><span data-icon="download" data-icon-size="14"></span> Из карточки</button>
                     </div>
 
-                    <label>Тип атаки: <select id="combatType">
+                    <label class="field"><span>Тип атаки</span><select id="combatType">
                             <option value="ranged">Дистанционная</option>
                             <option value="melee">Рукопашная</option>
                         </select></label>
 
-                    <div id="rangedFields">
-                        <label>РЕФ: <input id="refValue" type="number" value="6" min="2" max="10"></label>
-                        <label>Навык: <input id="rangedSkill" type="number" value="6" min="0" max="10" placeholder="напр. Короткоствольное"></label>
+                    <div id="rangedFields" class="field-grid">
+                        <label class="field"><span>РЕФ</span><input id="refValue" type="number" value="6" min="2" max="10"></label>
+                        <label class="field"><span>Навык</span><input id="rangedSkill" type="number" value="6" min="0" max="10" placeholder="напр. Короткоствольное"></label>
                     </div>
-                    <div id="meleeFields" style="display:none">
-                        <label>ЛВК: <input id="dexValue" type="number" value="6" min="2" max="10"></label>
-                        <label>Навык: <input id="meleeSkill" type="number" value="6" min="0" max="10" placeholder="напр. Драка"></label>
+                    <div id="meleeFields" class="field-grid" style="display:none">
+                        <label class="field"><span>ЛВК</span><input id="dexValue" type="number" value="6" min="2" max="10"></label>
+                        <label class="field"><span>Навык</span><input id="meleeSkill" type="number" value="6" min="0" max="10" placeholder="напр. Драка"></label>
                     </div>
 
                     <div class="attack-row">
