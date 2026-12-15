@@ -208,7 +208,7 @@ const rnd = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
 function defaultState() {
     return {
         step: 1,
-        name: '', alias: '', culture: 'Европа', avatar: 0,
+        name: '', alias: '', culture: 'Европа', avatar: 0, avatarMode: 'color', customAvatar: '',
         role: 'Соло', roleRank: 4,
         stats: { ...ROLE_STATS['Соло'] },
         skills: { ...roleTemplates['Соло'] },
@@ -226,6 +226,11 @@ function normalizeState(raw) {
     const next = { ...base, ...raw };
     next.step = Math.min(6, Math.max(1, Number(next.step) || 1));
     next.avatar = Math.min(5, Math.max(0, Number(next.avatar) || 0));
+    next.customAvatar = typeof next.customAvatar === 'string'
+        && /^data:image\//.test(next.customAvatar)
+        && next.customAvatar.length <= 1200000
+        ? next.customAvatar : '';
+    next.avatarMode = next.avatarMode === 'photo' && next.customAvatar ? 'photo' : 'color';
     next.roleRank = Math.min(10, Math.max(1, Number(next.roleRank) || 4));
     if (!ROLE_STATS[next.role]) next.role = 'Соло';
     if (!CULTURES.includes(next.culture)) next.culture = 'Европа';
@@ -293,6 +298,8 @@ export class CharacterBuilder {
                 skills: saved.skills || {},
                 notes: saved.notes || '',
                 avatar: Number(saved.avatarIndex) || 0,
+                customAvatar: typeof saved.avatar === 'string' && saved.avatar.startsWith('data:image') ? saved.avatar : '',
+                avatarMode: typeof saved.avatar === 'string' && saved.avatar.startsWith('data:image') ? 'photo' : 'color',
                 saved: true,
                 step: 1
             };
@@ -557,10 +564,15 @@ export class CharacterBuilder {
               </select>
               <span class="field-hint">Влияет на имя и родной язык.</span>
             </div>
-            <div class="field">
+            <div class="field span-2">
               <span class="field-label" id="avatarLabel">Аватар</span>
               <div class="avatar-picker" id="avatarPicker" role="group" aria-labelledby="avatarLabel"></div>
-              <span class="field-hint">Цвет карточки. Фото можно загрузить в профиле.</span>
+              <div class="avatar-upload">
+                <button type="button" class="avatar-upload-btn" data-action="avatar-pick">${icon('upload', { size: 14, className: 'icon' })} Загрузить фото</button>
+                <button type="button" class="avatar-remove-btn" data-avatar-clear hidden>Убрать фото</button>
+                <input type="file" id="cpAvatarInput" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+                <span class="field-hint">Выберите цвет или загрузите своё фото — оно попадёт в карточку персонажа.</span>
+              </div>
             </div>
           </div>
 
@@ -805,10 +817,17 @@ export class CharacterBuilder {
         if (culture) culture.value = this.state.culture;
 
         const picker = $('#avatarPicker', this.root);
-        if (!picker) return;
-        picker.innerHTML = Array.from({ length: 6 }, (_, i) => `
-      <button type="button" class="avatar-choice av-${i}" data-avatar="${i}" aria-pressed="${this.state.avatar === i}" aria-label="Вариант аватара ${i + 1}">${esc(this.initials())}</button>
+        if (picker) {
+            const photoActive = this.state.avatarMode === 'photo' && this.state.customAvatar;
+            const photoChoice = this.state.customAvatar
+                ? `<button type="button" class="avatar-choice avatar-choice-photo" data-avatar="photo" aria-pressed="${photoActive ? 'true' : 'false'}" aria-label="Загруженное фото" title="Загруженное фото"><img src="${this.state.customAvatar}" alt=""></button>`
+                : '';
+            picker.innerHTML = photoChoice + Array.from({ length: 6 }, (_, i) => `
+      <button type="button" class="avatar-choice av-${i}" data-avatar="${i}" aria-pressed="${!photoActive && this.state.avatar === i}" aria-label="Вариант аватара ${i + 1}">${esc(this.initials())}</button>
     `).join('');
+        }
+        const removeBtn = $('[data-avatar-clear]', this.root);
+        if (removeBtn) removeBtn.hidden = !this.state.customAvatar;
     }
 
     /* ---------- шаг 2: роль ---------- */
@@ -1234,7 +1253,9 @@ export class CharacterBuilder {
 
         hero.innerHTML = `
       <div class="summary-hero">
-        <div class="summary-avatar av-${this.state.avatar}" aria-hidden="true">${esc(this.initials())}</div>
+        ${this.state.avatarMode === 'photo' && this.state.customAvatar
+            ? `<div class="summary-avatar" aria-hidden="true"><img src="${this.state.customAvatar}" alt=""></div>`
+            : `<div class="summary-avatar av-${this.state.avatar}" aria-hidden="true">${esc(this.initials())}</div>`}
         <div class="sh-main">
           <h3>${esc(this.state.name.trim() || 'Безымянный')}</h3>
           <div class="sh-role">${esc(this.state.role)} · ${esc(role.skill || 'Роль')} · ранг ${this.state.roleRank}${this.state.alias.trim() ? ` · «${esc(this.state.alias.trim())}»` : ''}</div>
@@ -1294,8 +1315,13 @@ export class CharacterBuilder {
 
         const avatar = $('#pvAvatar', this.root);
         if (avatar) {
-            avatar.className = `pv-avatar av-${this.state.avatar}`;
-            avatar.textContent = this.initials();
+            if (this.state.avatarMode === 'photo' && this.state.customAvatar) {
+                avatar.className = 'pv-avatar';
+                avatar.innerHTML = `<img src="${this.state.customAvatar}" alt="">`;
+            } else {
+                avatar.className = `pv-avatar av-${this.state.avatar}`;
+                avatar.textContent = this.initials();
+            }
         }
         const name = $('#pvName', this.root);
         if (name) name.textContent = this.state.name.trim() || 'Безымянный';
@@ -1390,6 +1416,7 @@ export class CharacterBuilder {
         this.state.name = pick(NAMES[culture]);
         this.state.alias = pick(ALIASES);
         this.state.avatar = rnd(0, 5);
+        this.state.avatarMode = 'color';
         this.state.roleRank = 4;
         this.state.stats = { ...ROLE_STATS[this.state.role] };
         this.state.skills = { ...(roleTemplates[this.state.role] || {}) };
@@ -1418,6 +1445,7 @@ export class CharacterBuilder {
         this.state.name = pick(NAMES[culture]);
         this.state.alias = pick(ALIASES);
         this.state.avatar = rnd(0, 5);
+        this.state.avatarMode = 'color';
         this.state.roleRank = rnd(3, 6);
         this.state.stats = { ...ROLE_STATS[role] };
         this.state.skills = { ...(roleTemplates[role] || {}) };
@@ -1435,6 +1463,63 @@ export class CharacterBuilder {
             this._scheduleSave();
             this.hideToast();
         });
+    }
+
+    /* ---------- загрузка своего аватара ---------- */
+    _avatarFromFile(file) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => {
+                const img = new Image();
+                img.onload = () => {
+                    try {
+                        const size = 400;
+                        const canvas = document.createElement('canvas');
+                        canvas.width = size;
+                        canvas.height = size;
+                        const ctx = canvas.getContext('2d');
+                        ctx.fillStyle = '#121826';
+                        ctx.fillRect(0, 0, size, size);
+                        const scale = Math.max(size / img.width, size / img.height);
+                        const drawW = img.width * scale;
+                        const drawH = img.height * scale;
+                        ctx.drawImage(img, (size - drawW) / 2, (size - drawH) / 2, drawW, drawH);
+                        resolve(canvas.toDataURL('image/jpeg', 0.86));
+                    } catch (err) {
+                        reject(err);
+                    }
+                };
+                img.onerror = () => reject(new Error('image'));
+                img.src = reader.result;
+            };
+            reader.onerror = () => reject(new Error('read'));
+            reader.readAsDataURL(file);
+        });
+    }
+
+    async handleAvatarFile(file) {
+        if (!file) return;
+        if (!/^image\//.test(file.type)) {
+            this.showToast('Это не изображение. Выберите JPG, PNG или WebP.');
+            return;
+        }
+        if (file.size > 10 * 1024 * 1024) {
+            this.showToast('Файл больше 10 МБ — выберите картинку поменьше.');
+            return;
+        }
+        try {
+            const data = await this._avatarFromFile(file);
+            if (!data) return;
+            this.state.customAvatar = data;
+            this.state.avatarMode = 'photo';
+            this._markDirty();
+            this.renderIdentity();
+            this.renderSummary();
+            this.renderPreview();
+            this.showToast('Фото добавлено в карточку персонажа.');
+        } catch {
+            this.showToast('Не удалось прочитать изображение. Попробуйте другой файл.');
+        }
     }
 
     save() {
@@ -1483,7 +1568,7 @@ export class CharacterBuilder {
             lifestyle: '100',
             housing: '500',
             notes: this.state.notes,
-            avatar: '',
+            avatar: this.state.avatarMode === 'photo' && this.state.customAvatar ? this.state.customAvatar : '',
             avatarIndex: this.state.avatar,
             money: Math.max(0, gear.remaining),
             humanity,
@@ -1551,6 +1636,10 @@ export class CharacterBuilder {
                     this.renderGear();
                 } else if (action === 'gear-seed') this.seedCustomGear();
                 else if (action === 'gear-clear') this.clearCustomGear();
+                else if (action === 'avatar-pick') {
+                    const fileInput = $('#cpAvatarInput', this.root);
+                    if (fileInput) fileInput.click();
+                }
                 return;
             }
 
@@ -1590,11 +1679,28 @@ export class CharacterBuilder {
                 return;
             }
 
-            const avatarBtn = target.closest('[data-avatar]');
-            if (avatarBtn) {
-                this.state.avatar = Number(avatarBtn.dataset.avatar);
+            const avatarClear = target.closest('[data-avatar-clear]');
+            if (avatarClear) {
+                this.state.customAvatar = '';
+                this.state.avatarMode = 'color';
                 this._markDirty();
                 this.renderIdentity();
+                this.renderSummary();
+                this.renderPreview();
+                return;
+            }
+
+            const avatarBtn = target.closest('[data-avatar]');
+            if (avatarBtn) {
+                if (avatarBtn.dataset.avatar === 'photo') {
+                    this.state.avatarMode = 'photo';
+                } else {
+                    this.state.avatarMode = 'color';
+                    this.state.avatar = Number(avatarBtn.dataset.avatar) || 0;
+                }
+                this._markDirty();
+                this.renderIdentity();
+                this.renderSummary();
                 this.renderPreview();
                 return;
             }
@@ -1633,6 +1739,9 @@ export class CharacterBuilder {
                 this._markDirty();
                 this.renderIdentity();
                 this.renderPreview();
+            } else if (target.id === 'cpAvatarInput') {
+                this.handleAvatarFile(target.files && target.files[0]);
+                target.value = '';
             }
         });
 

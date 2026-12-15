@@ -1894,3 +1894,237 @@ label {
     }
     #characterCardContainer .cc-hero { gap: 12px; }
 }
+
+/* ============================================================
+ 20. МАСТЕР СОЗДАНИЯ ПЕРСОНАЖА — широкое модальное окно
+ ============================================================ */
+#wizardModal.modal-overlay {
+ padding: 22px;
+ background: rgba(4, 6, 12, .78);
+ -webkit-backdrop-filter: blur(12px) saturate(120%);
+ backdrop-filter: blur(12px) saturate(120%);
+}
+#wizardModal .wizard-modal {
+ display: flex;
+ flex-direction: column;
+ width: min(1720px, 96vw);
+ max-width: 1720px;
+ height: min(94vh, 1040px);
+ max-height: 94vh;
+ padding: 0;
+ overflow: hidden;
+ border: 1px solid var(--border);
+ border-radius: 20px;
+ background: var(--bg);
+ box-shadow: 0 40px 120px rgba(0, 0, 0, .72), 0 0 0 1px rgba(255, 255, 255, .03) inset;
+}
+
+#wizardModal .modal-header {
+ position: relative;
+ display: flex;
+ align-items: center;
+ justify-content: space-between;
+ gap: 16px;
+ margin: 0;
+ padding: 20px 26px;
+ border-bottom: 1px solid var(--border-soft);
+ background: linear-gradient(180deg, rgba(255, 255, 255, .025), transparent);
+}
+#wizardModal .modal-header::before {
+ content: "";
+ position: absolute;
+ inset: 0 0 auto;
+ height: 2px;
+ background: linear-gradient(90deg, var(--brand), var(--cyan) 62%, transparent);
+}
+#wizardModal .modal-title {
+ display: flex;
+ align-items: center;
+ gap: 10px;
+ font-size: 19px;
+ font-weight: 800;
+ letter-spacing: -.01em;
+ color: var(--text);
+}
+#wizardModal .modal-close {
+ display: grid;
+ place-items: center;
+ width: 36px;
+ height: 36px;
+ border: 1px solid var(--border-soft);
+ border-radius: 10px;
+ background: var(--surface-2);
+ color: var(--dim);
+ font-size: 20px;
+ line-height: 1;
+ cursor: pointer;
+ transition: background .15s, color .15s, border-color .15s;
+}
+#wizardModal .modal-close:hover {
+ border-color: var(--danger);
+ background: rgba(255, 107, 131, .12);
+ color: var(--danger);
+}
+#wizardModal .modal-body {
+ flex: 1 1 auto;
+ min-height: 0;
+ padding: 18px 24px 26px;
+ overflow-y: auto;
+ overscroll-behavior: contain;
+ scrollbar-width: thin;
+ scrollbar-color: var(--border) transparent;
+}
+#wizardModal .modal-footer { display: none; }
+
+/* Сетка конструктора шире, превью заметнее */
+#wizardModal .cp-builder .studio {
+ grid-template-columns: 224px minmax(0, 1fr) 340px;
+ gap: 20px;
+ align-items: start;
+}
+#wizardModal .cp-builder .panel {
+ border-color: var(--border);
+ border-radius: 16px;
+}
+#wizardModal .cp-builder .panel-head { padding: 26px 28px 0; }
+#wizardModal .cp-builder .panel-body { padding: 24px 28px 28px; }
+#wizardModal .cp-builder .panel-foot {
+ padding: 16px 28px;
+ border-radius: 0 0 16px 16px;
+}
+#wizardModal .cp-builder .preview-card { border-color: var(--border); border-radius: 16px; }
+#wizardModal .cp-builder .tip-card { border-radius: 14px; }
+#wizardModal .cp-builder .page-head .page-actions .btn { min-height: 40px; }
+
+/* Загрузка собственного аватара */
+#wizardModal .cp-builder .avatar-picker {
+ display: flex;
+ flex-wrap: wrap;
+ align-items: center;
+ gap: 9px;
+}
+#wizardModal .cp-builder .avatar-choice {
+ position: relative;
+ width: clamp(32px, 11%, 48px);
+ height: auto;
+ aspect-ratio: 1;
+ overflow: hidden;
+ border: 2px solid transparent;
+ border-radius: 50%;
+}
+#wizardModal .cp-builder .avatar-choice img {
+ display: block;
+ width: 100%;
+ height: 100%;
+ object-fit: cover;
+}
+#wizardModal .cp-builder .avatar-choice-photo {
+ background: var(--surface-3);
+ border-color: rgba(56, 220, 242, .3);
+}
+#wizardModal .cp-builder .avatar-choice-photo[aria-pressed=true] {
+ border-color: var(--cyan);
+ box-shadow: 0 0 0 3px rgba(56, 220, 242, .18);
+}
+#wizardModal .cp-builder .avatar-upload {
+ display: flex;
+ flex-wrap: wrap;
+ align-items: center;
+ gap: 8px;
+ margin-top: 11px;
+}
+#wizardModal .cp-builder .avatar-upload-btn,
+#wizardModal .cp-builder .avatar-remove-btn {
+ display: inline-flex;
+ align-items: center;
+ gap: 7px;
+ min-height: 34px;
+ padding: 0 12px;
+ border: 1px dashed rgba(56, 220, 242, .42);
+ border-radius: 9px;
+ background: var(--cyan-soft);
+ color: var(--cyan);
+ font-size: 12px;
+ font-weight: 600;
+ cursor: pointer;
+ transition: background .15s, border-color .15s, color .15s;
+}
+#wizardModal .cp-builder .avatar-upload-btn:hover {
+ border-color: var(--cyan);
+ background: rgba(56, 220, 242, .16);
+}
+#wizardModal .cp-builder .avatar-remove-btn {
+ border-style: solid;
+ border-color: var(--border-soft);
+ background: var(--surface-2);
+ color: var(--faint);
+}
+#wizardModal .cp-builder .avatar-remove-btn:hover {
+ border-color: var(--danger);
+ background: rgba(255, 107, 131, .1);
+ color: var(--danger);
+}
+#wizardModal .cp-builder .avatar-upload .field-hint { flex-basis: 100%; }
+
+/* Фото в превью и итоговой карточке */
+#wizardModal .cp-builder .pv-avatar img,
+#wizardModal .cp-builder .summary-avatar img {
+ display: block;
+ width: 100%;
+ height: 100%;
+ border-radius: inherit;
+ object-fit: cover;
+}
+
+@media (max-width: 1180px) {
+ #wizardModal .wizard-modal { width: 97vw; }
+ #wizardModal .cp-builder .studio {
+ grid-template-columns: 196px minmax(0, 1fr) 300px;
+ gap: 16px;
+ }
+ #wizardModal .cp-builder .panel-head { padding: 22px 22px 0; }
+ #wizardModal .cp-builder .panel-body { padding: 20px 22px 24px; }
+ #wizardModal .cp-builder .panel-foot { padding: 14px 22px; }
+ #wizardModal .cp-builder .preview {
+ grid-column: auto;
+ display: flex;
+ flex-direction: column;
+ gap: 12px;
+ max-height: none;
+ overflow: visible;
+ }
+ #wizardModal .cp-builder .preview-card { display: block; }
+}
+@media (max-width: 980px) {
+ #wizardModal .cp-builder .studio {
+ grid-template-columns: 190px minmax(0, 1fr);
+ }
+ #wizardModal .cp-builder .preview {
+ grid-column: 1 / -1;
+ display: grid;
+ grid-template-columns: minmax(0, 1fr) 300px;
+ gap: 16px;
+ align-items: start;
+ }
+ #wizardModal .cp-builder .preview-card { max-width: none; }
+}
+@media (max-width: 900px) {
+ #wizardModal .cp-builder .preview { grid-column: auto; display: block; }
+}
+@media (max-width: 760px) {
+ #wizardModal.modal-overlay { padding: 10px; }
+ #wizardModal .wizard-modal {
+ width: 100%;
+ height: 96vh;
+ max-height: 96vh;
+ border-radius: 16px;
+ }
+ #wizardModal .modal-header { padding: 16px 18px; }
+ #wizardModal .modal-title { font-size: 16px; }
+ #wizardModal .modal-body { padding: 14px; }
+ #wizardModal .cp-builder .studio { grid-template-columns: minmax(0, 1fr); }
+ #wizardModal .cp-builder .preview { grid-column: auto; grid-template-columns: minmax(0, 1fr); }
+ #wizardModal .cp-builder .panel-head,
+ #wizardModal .cp-builder .panel-body,
+ #wizardModal .cp-builder .panel-foot { padding-left: 16px; padding-right: 16px; }
+}
