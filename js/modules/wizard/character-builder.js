@@ -35,8 +35,8 @@ const STEPS = [
 
 const STEP_HINTS = {
     1: 'Имя и пара деталей — этого достаточно, чтобы персонаж перестал быть «безымянным». Остальное подставится из роли.',
-    2: 'Роль — это архетип, а не жёсткий класс. Она задаёт стартовые ХАР, навыки и набор снаряжения; всё можно поправить дальше.',
-    3: 'Распределите 62 очка между десятью характеристиками. Пресет роли уже сходится в бюджет — меняйте только то, что важно для задумки.',
+    2: 'Роль — это архетип, а не жёсткий класс. Она задаёт стартовые навыки и набор снаряжения; характеристики вы распределите сами на следующем шаге.',
+    3: 'Поднимите характеристики с базовых 2 до 8 так, чтобы их сумма составила 62. Кнопка «Пресет роли» заполнит их автоматически, если не хотите считать вручную.',
     4: 'Отметьте навыки, которыми персонаж будет пользоваться в игре. Базовые уже на 2, бюджет — 86 очков, дорогие навыки помечены ×2.',
     5: 'Соберите стартовый комплект в рамках 2550 eb: возьмите готовый набор роли или выберите предметы вручную в режиме «Собрать по себя».',
     6: 'Проверьте итог, добавьте зацепки для Мастера и сохраните. Черновик останется в браузере, даже если закрыть вкладку.'
@@ -80,6 +80,9 @@ const ROLE_STATS = {
     'Фиксер': { INT: 7, REF: 7, DEX: 6, TECH: 5, COOL: 8, WILL: 6, LUCK: 6, MOVE: 6, BODY: 4, EMP: 7 },
     'Кочевник': { INT: 5, REF: 8, DEX: 6, TECH: 7, COOL: 6, WILL: 6, LUCK: 5, MOVE: 8, BODY: 7, EMP: 4 }
 };
+
+// Базовое значение ХАР для «чистого» листа: пользователь поднимает их сам.
+const BASE_STATS = Object.fromEntries(STATS.map(s => [s.key, 2]));
 
 const ROLE_TAGLINES = {
     'Соло': 'Бой, тактика, выживание',
@@ -202,6 +205,14 @@ const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 }[ch]));
 const fmt = n => Number(n).toLocaleString('ru-RU');
+const plural = (n, one, few, many) => {
+    const abs = Math.abs(n) % 100;
+    const last = abs % 10;
+    if (abs > 10 && abs < 20) return many;
+    if (last === 1) return one;
+    if (last >= 2 && last <= 4) return few;
+    return many;
+};
 const pick = list => list[Math.floor(Math.random() * list.length)];
 const rnd = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
 
@@ -210,7 +221,8 @@ function defaultState() {
         step: 1,
         name: '', alias: '', culture: 'Европа', avatar: 0, avatarMode: 'color', customAvatar: '',
         role: 'Соло', roleRank: 4,
-        stats: { ...ROLE_STATS['Соло'] },
+        stats: { ...BASE_STATS },
+        statsManual: true,
         skills: { ...roleTemplates['Соло'] },
         gearMode: 'pack',
         gearExtras: [],
@@ -235,12 +247,18 @@ function normalizeState(raw) {
     if (!ROLE_STATS[next.role]) next.role = 'Соло';
     if (!CULTURES.includes(next.culture)) next.culture = 'Европа';
 
+    // Старые черновики (без флага statsManual) получили ХАР из пресета роли —
+    // сбрасываем их к базовым 2, чтобы игрок распределил очки сам.
     const stats = {};
+    const legacyPreset = raw.statsManual !== true;
     for (const s of STATS) {
         const value = Number(next.stats?.[s.key]);
-        stats[s.key] = Number.isFinite(value) ? Math.min(8, Math.max(2, Math.round(value))) : base.stats[s.key];
+        stats[s.key] = !legacyPreset && Number.isFinite(value)
+            ? Math.min(8, Math.max(2, Math.round(value)))
+            : BASE_STATS[s.key];
     }
     next.stats = stats;
+    next.statsManual = true;
 
     const skills = {};
     for (const [name, level] of Object.entries(next.skills || {})) {
@@ -295,6 +313,7 @@ export class CharacterBuilder {
                 role: saved.role,
                 roleRank: saved.roleRank,
                 stats: saved.baseStats || undefined,
+                statsManual: true,
                 skills: saved.skills || {},
                 notes: saved.notes || '',
                 avatar: Number(saved.avatarIndex) || 0,
@@ -589,7 +608,7 @@ export class CharacterBuilder {
         <section class="step-section" id="step-2" data-step="2" hidden aria-labelledby="stepTitle">
           <div class="subhead">
             <h3>${icon('users', { size: 16, className: 'icon' })} Выберите роль</h3>
-            <span class="field-hint">Пресет задаст ХАР, навыки и снаряжение</span>
+            <span class="field-hint">Роль подскажет навыки и снаряжение; ХАР распределите вручную</span>
           </div>
           <div class="role-grid" id="roleGrid" role="radiogroup" aria-label="Роль персонажа"></div>
           <div class="role-detail" id="roleDetail"></div>
@@ -850,9 +869,10 @@ export class CharacterBuilder {
         const detail = $('#roleDetail', this.root);
         if (!detail) return;
         const info = this.roleInfo();
+        const recommended = ROLE_STATS[this.state.role] || BASE_STATS;
         const topStats = STATS
             .slice()
-            .sort((a, b) => this.statValue(b.key) - this.statValue(a.key))
+            .sort((a, b) => (recommended[b.key] || 0) - (recommended[a.key] || 0))
             .slice(0, 3)
             .map(s => s.short)
             .join(' · ');
@@ -880,13 +900,12 @@ export class CharacterBuilder {
         if (!ROLE_STATS[name] || name === this.state.role) return;
         const snapshot = JSON.stringify(this.state);
         this.state.role = name;
-        this.state.stats = { ...ROLE_STATS[name] };
         this.state.skills = { ...(roleTemplates[name] || {}) };
         this.state.gearExtras = [];
         this.state.roleRank = 4;
         this._markDirty();
         this.renderAll();
-        this.showToast(`Пресет «${name}» применён: ХАР и навыки обновлены.`, 'Вернуть', () => {
+        this.showToast(`Роль «${name}» выбрана: навыки обновлены. Характеристики распределите вручную на шаге 3.`, 'Вернуть', () => {
             this.state = normalizeState(JSON.parse(snapshot));
             this.renderAll();
             this._scheduleSave();
@@ -906,7 +925,7 @@ export class CharacterBuilder {
         <span class="budget-value${remaining < 0 ? ' is-over' : ''}"><strong>${remaining}</strong> из ${BUDGET_STATS}</span>
       </div>
       <div class="budget-track" aria-hidden="true"><span style="width:${Math.min(100, Math.max(0, spent / BUDGET_STATS * 100))}%"></span></div>
-      <div class="budget-note">${remaining === 0 ? 'Бюджет распределён полностью — можно переходить дальше.' : remaining > 0 ? `Можно добавить ещё ${remaining} ${remaining === 1 ? 'очко' : 'очков'}.` : 'Перерасход: уберите лишние очки.'}</div>`;
+      <div class="budget-note">${remaining === 0 ? 'Бюджет распределён полностью — можно переходить дальше.' : remaining > 0 ? `Можно добавить ещё ${remaining} ${plural(remaining, 'очко', 'очка', 'очков')}.` : 'Перерасход: уберите лишние очки.'}</div>`;
         budget.classList.toggle('is-over', remaining < 0);
 
         const grid = $('#statGrid', this.root);
