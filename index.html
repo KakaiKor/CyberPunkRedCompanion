@@ -5,6 +5,45 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
     <title>Cyberpunk RED Companion</title>
+    <script>
+        /* Таро-темы: применяем сохранённую палитру до первой отрисовки */
+        (function () {
+            var themes = ['v', 'johnny', 'jane'];
+            var labels = { v: "V's Theme", johnny: "Johnny's Theme", jane: "Jane's Theme" };
+            function read() {
+                try {
+                    var saved = localStorage.getItem('cr-theme');
+                    if (themes.indexOf(saved) !== -1) return saved;
+                    if (localStorage.getItem('cyberpunkTheme') === 'true') return 'johnny';
+                } catch (e) {}
+                return 'v';
+            }
+            function apply(theme) {
+                if (themes.indexOf(theme) === -1) theme = 'v';
+                document.documentElement.dataset.theme = theme;
+                try { localStorage.setItem('cr-theme', theme); } catch (e) {}
+                var label = document.getElementById('themeBtnLabel');
+                if (label) label.textContent = labels[theme];
+                var btn = document.getElementById('toggleThemeBtn');
+                if (btn) btn.title = 'Тема: ' + labels[theme] + ' (нажмите, чтобы сменить)';
+                return theme;
+            }
+            var current = apply(read());
+            document.documentElement.classList.remove('cyberpunk-theme');
+            window.crTheme = {
+                themes: themes,
+                labels: labels,
+                get: function () { return current; },
+                apply: function (theme) { current = apply(theme); return current; },
+                cycle: function () {
+                    var i = themes.indexOf(current);
+                    current = apply(themes[(i + 1) % themes.length]);
+                    return current;
+                }
+            };
+        })();
+    </script>
+    <link rel="stylesheet" href="css/vendor/augmented-ui.min.css">
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="css/components/icons.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
@@ -1317,6 +1356,7 @@
             </div>
         </div>
 
+        <script src="js/tarot-skin.js"></script>
         <script type="module" src="js/main.js"></script>
         <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
         <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>

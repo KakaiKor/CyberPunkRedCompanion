@@ -532,20 +532,13 @@ if (gearSearch && gearContainer && renderGear && gearItems) {
 }
     const toggleThemeBtn = document.getElementById('toggleThemeBtn');
     const themeBtnLabel = document.getElementById('themeBtnLabel');
-    const setThemeLabel = (text) => {
-        if (themeBtnLabel) themeBtnLabel.textContent = text;
-        else if (toggleThemeBtn) toggleThemeBtn.textContent = text;
-    };
-    if (toggleThemeBtn) {
-        if (localStorage.getItem('cyberpunkTheme') === 'true') {
-            document.body.classList.add('cyberpunk-theme');
-            setThemeLabel('Обычная тема');
-        }
-        toggleThemeBtn.addEventListener('click', () => {
-            document.body.classList.toggle('cyberpunk-theme');
-            const isActive = document.body.classList.contains('cyberpunk-theme');
-            localStorage.setItem('cyberpunkTheme', isActive);
-            setThemeLabel(isActive ? 'Обычная тема' : 'Cyberpunk Theme');
+    if (toggleThemeBtn && window.crTheme) {
+        document.body.classList.remove('cyberpunk-theme');
+        window.crTheme.apply(window.crTheme.get());
+        toggleThemeBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            window.crTheme.cycle();
+            document.body.classList.remove('cyberpunk-theme');
         });
     }
     // Модальное окно конструктора
@@ -1012,16 +1005,26 @@ if (openModalBtn && wizardModal) {
                         }
                         break;
                     case 'theme':
-                        if (args[1] === 'cyber') {
-                            document.body.classList.add('cyberpunk-theme');
-                            localStorage.setItem('cyberpunkTheme', 'true');
-                            addTerminalLine('Тема изменена на Cyberpunk');
-                        } else if (args[1] === 'dark') {
+                        if (window.crTheme) {
+                            const arg = (args[1] || '').toLowerCase();
+                            if (arg === 'v' || arg === 'yellow' || arg === 'dark') {
+                                window.crTheme.apply('v');
+                                addTerminalLine("Тема изменена на V's Theme");
+                            } else if (arg === 'johnny' || arg === 'cyber' || arg === 'red') {
+                                window.crTheme.apply('johnny');
+                                addTerminalLine("Тема изменена на Johnny's Theme");
+                            } else if (arg === 'jane' || arg === 'cyan') {
+                                window.crTheme.apply('jane');
+                                addTerminalLine("Тема изменена на Jane's Theme");
+                            } else if (arg === 'next') {
+                                window.crTheme.cycle();
+                                addTerminalLine('Тема изменена на ' + window.crTheme.labels[window.crTheme.get()]);
+                            } else {
+                                addTerminalLine('Используйте: theme v | johnny | jane | next', true);
+                            }
                             document.body.classList.remove('cyberpunk-theme');
-                            localStorage.setItem('cyberpunkTheme', 'false');
-                            addTerminalLine('Тема изменена на Dark');
                         } else {
-                            addTerminalLine('Используйте: theme dark или theme cyber', true);
+                            addTerminalLine('Переключатель тем недоступен', true);
                         }
                         break;
                     case 'stats':

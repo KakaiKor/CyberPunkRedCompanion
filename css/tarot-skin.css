@@ -1,0 +1,985 @@
+/* ============================================================
+   TAROT SKIN — стилистика карт таро Cyberpunk 2077
+   Финальный слой: подключается после app-shell.css.
+   Палитра и атмосфера взяты из prototype/tarot.html:
+   тёмный фон со сканлайнами, верхнее свечение, срезанные
+   углы augmented-ui, неоновый акцент, три темы.
+   Функциональность и ID не затрагиваются.
+   ============================================================ */
+
+/* ------------------------------------------------------------
+   1. ТОКЕНЫ И ТЕМЫ
+   ------------------------------------------------------------ */
+:root,
+:root[data-theme="v"] {
+    --accent: #fcee0a;
+    --accent-2: #fff9a3;
+    --accent-ink: #0a0b06;
+    --accent-rgb: 252, 238, 10;
+    --glow: rgba(252, 238, 10, .2);
+    --glow-2: rgba(252, 238, 10, .07);
+
+    --bg: #05060a;
+    --bg-2: #080a10;
+    --panel: #0a0c12;
+    --surface: #0a0c12;
+    --surface-2: #11141d;
+    --surface-3: #06070c;
+    --line: rgba(255, 255, 255, .12);
+    --line-strong: rgba(255, 255, 255, .26);
+    --border: rgba(255, 255, 255, .14);
+    --border-soft: rgba(255, 255, 255, .09);
+
+    --text: #f3f1e8;
+    --dim: #a3a3ad;
+    --faint: #6d6f7c;
+    --muted: #8b8d98;
+    --muted-2: #5e606c;
+
+    --brand: var(--accent);
+    --brand-strong: var(--accent);
+    --brand-text: var(--accent-2);
+    --brand-soft: rgba(var(--accent-rgb), .12);
+    --cyan: var(--accent-2);
+    --cyan-soft: rgba(var(--accent-rgb), .10);
+
+    --ok: #3ddc97;
+    --ok-soft: rgba(61, 220, 151, .12);
+    --warn: #fbbf24;
+    --warn-soft: rgba(251, 191, 36, .10);
+    --amber: #fb923c;
+    --hp: #ff5c77;
+    --hum: #25f0ff;
+    --money: #fbbf24;
+    --rep: #fb923c;
+    --ip: #3ddc97;
+    --udch: #c084fc;
+
+    --radius: 0px;
+    --radius-sm: 0px;
+    --shadow: 0 24px 70px rgba(0, 0, 0, .55);
+    --shadow-soft: 0 18px 50px rgba(0, 0, 0, .42);
+
+    --display: "Arial Narrow", "Segoe UI", system-ui, sans-serif;
+    --sans: "Segoe UI", system-ui, -apple-system, sans-serif;
+    --mono: "Cascadia Mono", "Consolas", "Courier New", monospace;
+    --ease: cubic-bezier(.2, .7, .2, 1);
+    --header-h: 64px;
+}
+
+:root[data-theme="johnny"] {
+    --accent: #ff2b52;
+    --accent-2: #ffb3c0;
+    --accent-ink: #14060a;
+    --accent-rgb: 255, 43, 82;
+    --glow: rgba(255, 43, 82, .22);
+    --glow-2: rgba(255, 43, 82, .08);
+}
+
+:root[data-theme="jane"] {
+    --accent: #25f0ff;
+    --accent-2: #b4fbff;
+    --accent-ink: #030f11;
+    --accent-rgb: 37, 240, 255;
+    --glow: rgba(37, 240, 255, .2);
+    --glow-2: rgba(37, 240, 255, .07);
+}
+
+/* Конструктор персонажа объявляет собственные токены — перенастраиваем их */
+.cp-builder,
+#wizardModal .cp-builder {
+    --bg: var(--bg);
+    --surface: var(--panel);
+    --surface-2: #11141d;
+    --surface-3: #06070c;
+    --border: var(--line);
+    --border-soft: var(--line);
+    --border-strong: var(--line-strong);
+    --text: var(--text);
+    --dim: var(--dim);
+    --faint: var(--faint);
+    --brand: var(--accent);
+    --brand-strong: var(--accent);
+    --brand-soft: rgba(var(--accent-rgb), .12);
+    --brand-text: var(--accent-2);
+    --cyan: var(--accent-2);
+    --cyan-soft: rgba(var(--accent-rgb), .10);
+    --ok: #3ddc97;
+    --ok-soft: rgba(61, 220, 151, .12);
+    --warn: #fbbf24;
+    --warn-soft: rgba(251, 191, 36, .10);
+    --danger: #ff6b83;
+    --danger-soft: rgba(255, 107, 131, .12);
+    --violet: #c084fc;
+    --radius: 0px;
+    --radius-sm: 0px;
+    --shadow: 0 24px 70px rgba(0, 0, 0, .55);
+    --shadow-soft: 0 18px 50px rgba(0, 0, 0, .42);
+    color: var(--text);
+}
+
+/* ------------------------------------------------------------
+   2. АТМОСФЕРА: ФОН, СВЕЧЕНИЕ, СКАНЛАЙНЫ, ЗЕРНО
+   ------------------------------------------------------------ */
+html {
+    color-scheme: dark;
+    background: var(--bg);
+}
+
+body {
+    padding: 0;
+    background-color: var(--bg) !important;
+    background-image:
+        radial-gradient(900px 560px at 50% -12%, var(--glow), transparent 68%),
+        radial-gradient(900px 520px at 8% 108%, var(--glow-2), transparent 70%),
+        radial-gradient(700px 460px at 96% 84%, var(--glow-2), transparent 72%),
+        linear-gradient(rgba(255, 255, 255, .028) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, .028) 1px, transparent 1px),
+        linear-gradient(180deg, #06070c 0%, #04050a 55%, #05060a 100%) !important;
+    background-size: auto, auto, auto, 84px 84px, 84px 84px, auto !important;
+    background-attachment: fixed !important;
+    color: var(--text);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+}
+
+/* Сканлайны + виньетка поверх всего интерфейса */
+.scanline {
+    display: block !important;
+    position: fixed;
+    inset: 0;
+    z-index: 9000;
+    pointer-events: none;
+    opacity: .34;
+    mix-blend-mode: multiply;
+    background:
+        repeating-linear-gradient(180deg, rgba(0, 0, 0, .34) 0 1px, transparent 1px 3px);
+}
+
+body::before {
+    content: "";
+    display: block !important;
+    position: fixed;
+    inset: 0;
+    z-index: 8999;
+    pointer-events: none;
+    background: radial-gradient(120% 95% at 50% 42%, transparent 46%, rgba(2, 3, 6, .62) 100%);
+}
+
+/* Зерно */
+body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 9001;
+    pointer-events: none;
+    opacity: .05;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+::selection {
+    background: var(--accent);
+    color: var(--accent-ink);
+}
+
+:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+}
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: var(--surface-3); }
+::-webkit-scrollbar-thumb { background: rgba(var(--accent-rgb), .35); border-radius: 0; }
+::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+/* ------------------------------------------------------------
+   3. ШАПКА
+   ------------------------------------------------------------ */
+.app-container > .app-header {
+    background: rgba(5, 6, 10, .84);
+    border-bottom: 1px solid var(--line);
+    box-shadow: 0 1px 0 rgba(var(--accent-rgb), .18), 0 18px 50px rgba(0, 0, 0, .35);
+}
+
+.brand-mark {
+    border-radius: 0;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%);
+    background: var(--accent);
+    color: var(--accent-ink);
+    box-shadow: 0 0 26px rgba(var(--accent-rgb), .35);
+}
+
+.brand-text strong {
+    font-family: var(--display);
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+}
+
+.brand-text span {
+    color: var(--accent);
+    font-size: 9.5px;
+    letter-spacing: .22em;
+}
+
+#modeSwitch {
+    border-radius: 0;
+    background: rgba(255, 255, 255, .025);
+    border-color: var(--line);
+}
+
+#modeSwitch .mode-btn {
+    border-radius: 0;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+}
+
+#modeSwitch .mode-btn:hover {
+    background: rgba(255, 255, 255, .04);
+    color: var(--text);
+}
+
+#modeSwitch .mode-btn.is-active {
+    background: rgba(var(--accent-rgb), .12);
+    color: var(--accent-2);
+    box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), .42), 0 0 18px rgba(var(--accent-rgb), .08);
+}
+
+.app-header .search-bar {
+    border-radius: 0;
+    background: rgba(255, 255, 255, .025);
+    border-color: var(--line);
+    transition: border-color .2s, box-shadow .2s;
+}
+
+.app-header .search-bar:focus-within {
+    border-color: rgba(var(--accent-rgb), .65);
+    box-shadow: 0 0 0 1px rgba(var(--accent-rgb), .22), 0 0 26px rgba(var(--accent-rgb), .08);
+}
+
+.app-header .search-bar .reset-btn {
+    border-radius: 0;
+}
+
+.app-header .search-bar .reset-btn:hover {
+    background: rgba(var(--accent-rgb), .14);
+    color: var(--accent-2);
+}
+
+.header-actions .tool-btn {
+    border-radius: 0;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+.header-actions .tool-btn:hover {
+    background: rgba(var(--accent-rgb), .08);
+    border-color: rgba(var(--accent-rgb), .35);
+    color: var(--accent-2);
+}
+
+/* ------------------------------------------------------------
+   4. НАВИГАЦИЯ
+   ------------------------------------------------------------ */
+.app-container .main-tabs {
+    gap: 2px;
+    background: rgba(5, 6, 10, .55);
+    border-bottom: 1px solid var(--line);
+}
+
+.app-container .main-tabs .tab-btn {
+    border-radius: 0;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: var(--muted);
+    transition: background .2s, color .2s, border-color .2s, box-shadow .2s;
+}
+
+.app-container .main-tabs .tab-btn:hover {
+    background: rgba(255, 255, 255, .035);
+    color: var(--text);
+}
+
+.app-container .main-tabs .tab-btn.active {
+    background: rgba(var(--accent-rgb), .10);
+    border-color: rgba(var(--accent-rgb), .38);
+    color: var(--accent-2);
+    box-shadow: inset 0 -2px 0 var(--accent), 0 0 24px rgba(var(--accent-rgb), .08);
+}
+
+.app-container .main-tabs .tab-btn.active .cpr-icon,
+.app-container .main-tabs .tab-btn.active svg {
+    color: var(--accent);
+}
+
+.app-container .sub-tabs {
+    border-bottom: 1px solid var(--line);
+    gap: 2px;
+}
+
+.app-container .sub-tab-btn {
+    border-radius: 0;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--muted-2);
+}
+
+.app-container .sub-tab-btn:hover {
+    background: rgba(255, 255, 255, .035);
+    color: var(--text);
+}
+
+.app-container .sub-tab-btn.active {
+    background: rgba(var(--accent-rgb), .08);
+    border-color: rgba(var(--accent-rgb), .35);
+    color: var(--accent-2);
+    box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+/* ------------------------------------------------------------
+   5. HERO / ЗАГОЛОВКИ
+   ------------------------------------------------------------ */
+.hero-avatar {
+    border-radius: 0;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 13px), calc(100% - 13px) 100%, 0 100%);
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-family: var(--mono);
+    box-shadow: 0 0 30px rgba(var(--accent-rgb), .3);
+}
+
+.eyebrow {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: .24em;
+    color: var(--accent);
+}
+
+.eyebrow .dot {
+    background: var(--accent);
+    box-shadow: 0 0 0 4px rgba(var(--accent-rgb), .15), 0 0 12px var(--accent);
+}
+
+.hero-name {
+    font-family: var(--display);
+    font-weight: 700;
+    letter-spacing: .01em;
+    text-transform: uppercase;
+    font-size: clamp(30px, 3.4vw, 40px);
+    line-height: .95;
+    text-shadow: 0 12px 48px rgba(0, 0, 0, .6);
+}
+
+.hero-sub {
+    color: var(--muted);
+}
+
+/* ------------------------------------------------------------
+   6. КНОПКИ
+   ------------------------------------------------------------ */
+.cyber-btn {
+    border-radius: 0;
+    border-color: var(--line);
+    background: rgba(255, 255, 255, .025);
+    color: var(--dim);
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%);
+}
+
+.cyber-btn:hover {
+    background: rgba(var(--accent-rgb), .08);
+    border-color: rgba(var(--accent-rgb), .55);
+    color: var(--accent-2);
+}
+
+.cyber-btn.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-ink) !important;
+    font-weight: 700;
+    box-shadow: 0 12px 30px -12px rgba(var(--accent-rgb), .7);
+}
+
+.cyber-btn.primary:hover {
+    background: var(--accent-2);
+    filter: none;
+    color: var(--accent-ink) !important;
+}
+
+.cyber-btn.ghost {
+    background: rgba(255, 255, 255, .025);
+    border-color: var(--line);
+    color: var(--dim);
+}
+
+.cyber-btn.ghost:hover {
+    background: rgba(var(--accent-rgb), .08);
+    border-color: rgba(var(--accent-rgb), .55);
+    color: var(--accent-2);
+}
+
+/* ------------------------------------------------------------
+   7. VITALS (6 плиток)
+   ------------------------------------------------------------ */
+.cp-vitals .cqs-chip {
+    border-radius: 0;
+    border-color: var(--line);
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, .04), transparent 70%),
+        var(--panel);
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%);
+    box-shadow: none;
+    transition: border-color .2s, background .2s, transform .2s;
+}
+
+.cp-vitals .cqs-chip:hover {
+    transform: translateY(-2px);
+    border-color: rgba(var(--accent-rgb), .55);
+    background:
+        linear-gradient(180deg, rgba(var(--accent-rgb), .09), transparent 70%),
+        var(--panel);
+}
+
+.cp-vitals .cqs-chip::after {
+    right: 12px;
+    height: 2px;
+    box-shadow: 0 0 12px currentColor;
+}
+
+.cp-vitals .cqs-value {
+    letter-spacing: 0;
+}
+
+.cp-vitals .cqs-chip.cqs-critical {
+    border-color: rgba(255, 92, 119, .65);
+    background: rgba(255, 46, 99, .10);
+}
+
+/* ------------------------------------------------------------
+   8. КАРТОЧКИ (augmented-ui: срезанные углы + рамка)
+   ------------------------------------------------------------ */
+.app-container .card {
+    position: relative;
+    padding: 22px;
+    border: 0;
+    border-radius: 0;
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, .035), transparent 140px),
+        linear-gradient(200deg, #10131b 0%, #090b11 58%, #06070c 100%);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, .35);
+    color: var(--text);
+    --aug-border-all: 1px;
+    --aug-border-bg: rgba(var(--accent-rgb), .32);
+    --aug-inlay-bg: transparent;
+    --aug-tl1: 18px;
+    --aug-tl2: 18px;
+    --aug-br1: 18px;
+    --aug-br2: 18px;
+    transition: background .3s, box-shadow .3s, transform .25s var(--ease);
+}
+
+.app-container .card:hover {
+    --aug-border-bg: rgba(var(--accent-rgb), .62);
+    box-shadow: 0 24px 64px rgba(0, 0, 0, .5), 0 0 38px rgba(var(--accent-rgb), .07);
+}
+
+.app-container .card h3 {
+    margin-bottom: 16px;
+    font-family: var(--display);
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: var(--text);
+}
+
+.app-container .card h3::after {
+    content: "";
+    flex: 1 1 auto;
+    height: 1px;
+    margin-left: 4px;
+    background: linear-gradient(90deg, rgba(var(--accent-rgb), .45), transparent);
+}
+
+/* Сводка персонажа */
+.app-container .cc-avatar {
+    border-radius: 0;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 13px), calc(100% - 13px) 100%, 0 100%);
+    background: var(--accent) !important;
+    color: var(--accent-ink) !important;
+    box-shadow: 0 0 26px rgba(var(--accent-rgb), .28);
+}
+
+.cc-name {
+    font-family: var(--display);
+    font-size: 22px;
+    letter-spacing: .03em;
+    text-transform: uppercase;
+}
+
+.app-container .cc-stat-row {
+    border-radius: 0;
+    border-color: var(--line);
+    background: rgba(255, 255, 255, .025);
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%);
+}
+
+.app-container .cc-stat-key {
+    font-family: var(--mono);
+    font-weight: 500;
+    letter-spacing: .12em;
+    color: var(--accent);
+    opacity: .8;
+}
+
+.app-container .cc-stat-val {
+    font-family: var(--mono);
+}
+
+.csb-bar {
+    border-radius: 0;
+    background: rgba(255, 255, 255, .07);
+}
+
+/* Быстрые действия */
+.qa-btn {
+    border-radius: 0;
+    border-color: var(--line);
+    background: rgba(255, 255, 255, .025);
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+}
+
+.qa-btn:hover {
+    background: rgba(var(--accent-rgb), .08);
+    border-color: rgba(var(--accent-rgb), .5);
+    color: var(--accent-2);
+}
+
+/* ------------------------------------------------------------
+   9. ФОРМЫ
+   ------------------------------------------------------------ */
+.app-container input,
+.app-container select,
+.app-container textarea,
+.modal-content input,
+.modal-content select,
+.modal-content textarea {
+    border-radius: 0 !important;
+    border-color: var(--line) !important;
+    background-color: rgba(255, 255, 255, .03) !important;
+    color: var(--text) !important;
+}
+
+.app-container input:focus,
+.app-container select:focus,
+.app-container textarea:focus,
+.modal-content input:focus,
+.modal-content select:focus,
+.modal-content textarea:focus {
+    outline: none !important;
+    border-color: var(--accent) !important;
+    box-shadow: 0 0 0 1px rgba(var(--accent-rgb), .28) !important;
+}
+
+.app-header #globalSearch {
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+.app-container label,
+.modal-content label {
+    color: var(--dim);
+}
+
+/* ------------------------------------------------------------
+   10. ТАБЛИЦЫ
+   ------------------------------------------------------------ */
+.app-container .table-wrapper,
+#tab-gear .table-wrapper {
+    border-radius: 0;
+    border-color: var(--line);
+    background: var(--surface-3);
+}
+
+.app-container .cyber-table th {
+    background: rgba(var(--accent-rgb), .06);
+    color: var(--accent-2);
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    border-color: var(--line);
+}
+
+.app-container .cyber-table td {
+    border-color: rgba(255, 255, 255, .07);
+}
+
+.app-container .cyber-table tr:hover {
+    background: rgba(var(--accent-rgb), .05);
+}
+
+/* ------------------------------------------------------------
+   11. ТЕРМИНАЛ, ПРОВЕРКА НАВЫКА, ПРОЧИЕ БЛОКИ
+   ------------------------------------------------------------ */
+.app-container .terminal,
+.app-container .terminal-output,
+.app-container .skill-check-card .skill-check-result {
+    border-radius: 0;
+}
+
+.app-container .terminal {
+    border: 1px solid rgba(var(--accent-rgb), .25);
+    background: #04050a;
+}
+
+/* Поиск по снаряжению */
+#tab-gear .gear-filter-bar .reset-btn,
+.app-container .reset-btn {
+    border-radius: 0;
+}
+
+/* ------------------------------------------------------------
+   12. КАРТОЧКА ПЕРСОНАЖА
+   ------------------------------------------------------------ */
+#characterCardContainer .character-card {
+    position: relative;
+    overflow: hidden;
+    border: 0;
+    border-radius: 0;
+    background:
+        radial-gradient(900px 300px at 100% 0%, rgba(var(--accent-rgb), .07), transparent 60%),
+        linear-gradient(200deg, #10131b 0%, #090b11 58%, #06070c 100%);
+    box-shadow: 0 26px 70px rgba(0, 0, 0, .5);
+    --aug-border-all: 1px;
+    --aug-border-bg: rgba(var(--accent-rgb), .42);
+    --aug-inlay-bg: transparent;
+    --aug-tl1: 26px;
+    --aug-tl2: 26px;
+    --aug-br1: 26px;
+    --aug-br2: 26px;
+}
+
+#characterCardContainer .character-card::before {
+    /* Перекрываем декоративную линию app-shell: псевдоэлемент занят augmented-ui */
+    content: none;
+}
+
+#characterCardContainer .character-card-header {
+    background: linear-gradient(180deg, rgba(var(--accent-rgb), .06), transparent);
+    border-bottom: 1px solid var(--line);
+}
+
+#characterCardContainer .character-name,
+#characterCardContainer .cc-hero-name {
+    font-family: var(--display);
+    letter-spacing: .03em;
+    text-transform: uppercase;
+}
+
+#characterCardContainer .character-avatar,
+#characterCardContainer .avatar-fallback {
+    border-radius: 0;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
+    box-shadow: 0 0 28px rgba(var(--accent-rgb), .22);
+    border-color: rgba(var(--accent-rgb), .5) !important;
+    background-color: var(--surface-2) !important;
+}
+
+#characterCardContainer .stat-box,
+#characterCardContainer .derived-stat,
+#characterCardContainer .derived-stats > div,
+#characterCardContainer .derived-row {
+    border-radius: 0 !important;
+    border-color: var(--line) !important;
+    background: rgba(255, 255, 255, .025);
+}
+
+#characterCardContainer .stat-label,
+#characterCardContainer .derived-label {
+    font-family: var(--mono);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--accent) !important;
+    opacity: .85;
+}
+
+#characterCardContainer .stat-value,
+#characterCardContainer .derived-value {
+    font-family: var(--mono);
+}
+
+/* ------------------------------------------------------------
+   13. МОДАЛЬНЫЕ ОКНА
+   ------------------------------------------------------------ */
+.modal-overlay {
+    background: rgba(3, 4, 9, .78) !important;
+    -webkit-backdrop-filter: blur(7px) saturate(.8);
+    backdrop-filter: blur(7px) saturate(.8);
+}
+
+.modal-content {
+    position: relative;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, .035), transparent 200px),
+        linear-gradient(200deg, #10131b 0%, #090b11 58%, #06070c 100%) !important;
+    box-shadow: 0 40px 120px rgba(0, 0, 0, .7) !important;
+    color: var(--text);
+    --aug-border-all: 1px;
+    --aug-border-bg: rgba(var(--accent-rgb), .5);
+    --aug-inlay-bg: transparent;
+    --aug-tl1: 24px;
+    --aug-tl2: 24px;
+    --aug-br1: 24px;
+    --aug-br2: 24px;
+}
+
+.modal-header {
+    background: rgba(255, 255, 255, .02) !important;
+    border-bottom: 1px solid var(--line) !important;
+}
+
+.modal-title {
+    font-family: var(--display);
+    font-size: 22px;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: var(--accent-2) !important;
+}
+
+.modal-close {
+    border-radius: 0 !important;
+    border: 1px solid var(--line-strong) !important;
+    background: rgba(6, 8, 13, .72) !important;
+    color: var(--text) !important;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
+}
+
+.modal-close:hover,
+.modal-close:focus-visible {
+    background: var(--accent) !important;
+    border-color: var(--accent) !important;
+    color: var(--accent-ink) !important;
+}
+
+.modal-close-btn {
+    border-radius: 0 !important;
+    border: 1px solid rgba(var(--accent-rgb), .5) !important;
+    background: rgba(var(--accent-rgb), .1) !important;
+    color: var(--accent-2) !important;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%);
+}
+
+.modal-close-btn:hover {
+    background: var(--accent) !important;
+    color: var(--accent-ink) !important;
+}
+
+/* Конструктор персонажа внутри модалки */
+#wizardModal .wizard-modal {
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, .03), transparent 220px),
+        linear-gradient(200deg, #10131b 0%, #090b11 58%, #06070c 100%) !important;
+}
+
+#wizardModal .cp-builder .panel,
+#wizardModal .cp-builder .preview-card,
+#wizardModal .cp-builder .tip-card {
+    border-radius: 0 !important;
+    border-color: var(--line) !important;
+    background: rgba(255, 255, 255, .025);
+}
+
+#wizardModal .cp-builder .preview-card {
+    background:
+        radial-gradient(120% 85% at 50% 0%, rgba(var(--accent-rgb), .10), transparent 62%),
+        linear-gradient(180deg, rgba(255, 255, 255, .04), transparent 40%),
+        var(--panel);
+}
+
+#wizardModal .cp-builder .panel-head,
+#wizardModal .cp-builder .panel-foot {
+    border-color: var(--line);
+}
+
+#wizardModal .cp-builder .btn {
+    border-radius: 0;
+}
+
+#wizardModal .cp-builder .btn-primary {
+    background: var(--accent) !important;
+    border-color: var(--accent) !important;
+    color: var(--accent-ink) !important;
+    box-shadow: 0 12px 30px -12px rgba(var(--accent-rgb), .7);
+}
+
+#wizardModal .cp-builder .btn-primary:hover {
+    background: var(--accent-2) !important;
+}
+
+#wizardModal .cp-builder .avatar-choice {
+    border-radius: 0;
+}
+
+#wizardModal .cp-builder .pv-avatar,
+#wizardModal .cp-builder .summary-avatar {
+    border-radius: 0;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%);
+    background: var(--accent) !important;
+    color: var(--accent-ink) !important;
+    box-shadow: 0 0 24px rgba(var(--accent-rgb), .3);
+}
+
+/* ------------------------------------------------------------
+   14. ONBOARDING
+   ------------------------------------------------------------ */
+.onboarding-overlay {
+    background:
+        radial-gradient(900px 560px at 50% -12%, var(--glow), transparent 68%),
+        radial-gradient(900px 520px at 8% 108%, var(--glow-2), transparent 70%),
+        rgba(5, 6, 10, .96);
+}
+
+.onboarding-card {
+    padding: 34px 30px;
+    border: 1px solid rgba(var(--accent-rgb), .4);
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, .035), transparent 180px),
+        linear-gradient(200deg, #10131b 0%, #090b11 58%, #06070c 100%);
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 28px), calc(100% - 28px) 100%, 0 100%);
+}
+
+.onboarding-logo {
+    font-family: var(--mono);
+    letter-spacing: .2em;
+    color: var(--accent) !important;
+}
+
+.onboarding-title em {
+    color: var(--accent);
+    font-style: normal;
+    text-shadow: 0 0 28px rgba(var(--accent-rgb), .42);
+}
+
+.onboarding-choice,
+.onboarding-choices button {
+    border-radius: 0 !important;
+}
+
+.onboarding-actions .btn {
+    border-radius: 0 !important;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+
+.onboarding-actions .btn-primary {
+    background: var(--accent) !important;
+    border-color: var(--accent) !important;
+    color: var(--accent-ink) !important;
+    box-shadow: 0 12px 30px -12px rgba(var(--accent-rgb), .7) !important;
+}
+
+.onboarding-actions .btn-primary:hover {
+    background: var(--accent-2) !important;
+}
+
+/* ------------------------------------------------------------
+   15. ФУТЕР
+   ------------------------------------------------------------ */
+.cyber-footer {
+    position: relative;
+    z-index: 2;
+    margin-top: 0;
+    background: rgba(5, 6, 10, .72) !important;
+    border-top: 1px solid var(--line) !important;
+    color: var(--muted);
+    box-shadow: inset 0 1px 0 rgba(var(--accent-rgb), .14);
+}
+
+.cyber-footer h4 {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--accent) !important;
+}
+
+.cyber-footer p,
+.cyber-footer li {
+    color: var(--muted);
+}
+
+.cyber-footer a {
+    color: var(--accent) !important;
+}
+
+.footer-bottom {
+    border-top: 1px solid var(--line);
+    color: var(--muted-2);
+}
+
+/* ------------------------------------------------------------
+   16. АДАПТИВ
+   ------------------------------------------------------------ */
+@media (max-width: 768px) {
+    .app-container .card {
+        padding: 18px;
+        --aug-tl1: 14px;
+        --aug-tl2: 14px;
+        --aug-br1: 14px;
+        --aug-br2: 14px;
+    }
+    .modal-content {
+        --aug-tl1: 16px;
+        --aug-tl2: 16px;
+        --aug-br1: 16px;
+        --aug-br2: 16px;
+    }
+    #characterCardContainer .character-card {
+        --aug-tl1: 18px;
+        --aug-tl2: 18px;
+        --aug-br1: 18px;
+        --aug-br2: 18px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .app-container .card,
+    .cp-vitals .cqs-chip {
+        transition: none;
+    }
+}
