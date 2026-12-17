@@ -16,6 +16,7 @@ import { rangedWeapons, meleeWeapons, armors, detailedCyberware, gearItems } fro
 import { getHP } from '../../utils.js';
 import { saveCharacter as persistCharacter, loadCharacter as loadSavedCharacter } from '../../storage.js';
 import { icon } from '../ui/icons.js';
+import { getRequirements, areRequirementsMet } from '../../data/cyberware-requirements.js';
 
 /* ---------- КОНСТАНТЫ ---------- */
 const BUDGET_STATS = 62;
@@ -173,6 +174,16 @@ const PACKS = {
 // Дополнения к набору роли.
 const EXTRA_NAMES = ['Агент', 'Кибердека', 'Медсканер', 'Сумка медтеха', 'Мультитул', 'Набор отмычек', 'Рация', 'Фонарь'];
 const GEAR_FILTERS = ['Все', 'Оружие', 'Броня', 'Импланты', 'Снаряжение'];
+const IMPLANT_GROUPS = [
+    { key: 'нейро', label: 'Нейроимпланты', icon: 'brain' },
+    { key: 'оптика', label: 'Оптика', icon: 'eye' },
+    { key: 'аудио', label: 'Аудио', icon: 'activity' },
+    { key: 'внутренние', label: 'Внутренние', icon: 'heart' },
+    { key: 'внешние', label: 'Внешние', icon: 'shield' },
+    { key: 'конечности', label: 'Конечности', icon: 'cpu' },
+    { key: 'боргирование', label: 'Боргирование', icon: 'bot' },
+    { key: 'стилевые', label: 'Стилевые', icon: 'sparkles' }
+];
 
 /* ---------- КАТАЛОГ ПРЕДМЕТОВ ---------- */
 function humanityOf(value) {
@@ -192,12 +203,35 @@ for (const a of armors) {
 }
 for (const c of detailedCyberware) {
     if (!c.humanity || !Number.isFinite(c.cost)) continue;
-    CATALOG.push({ name: c.name, cat: 'Импланты', cost: c.cost, hum: humanityOf(c.humanity), armor: 0, note: c.effect || c.type || '' });
+    CATALOG.push({ name: c.name, cat: 'Импланты', sub: c.type, install: c.install || '', cost: c.cost, hum: humanityOf(c.humanity), armor: 0, note: c.effect || c.type || '' });
 }
 for (const g of gearItems) {
     CATALOG.push({ name: g.name, cat: 'Снаряжение', cost: g.cost, hum: 0, armor: 0, note: g.category || '' });
 }
 const ITEM_BY_NAME = new Map(CATALOG.map(item => [item.name, item]));
+
+/** Убирает импланты, чьи базовые импланты больше не выбраны (каскадно). */
+function pruneImplantDependents(list) {
+    let result = [...new Set(list)];
+    const removed = [];
+    let changed = true;
+    while (changed) {
+        changed = false;
+        const next = [];
+        for (const name of result) {
+            const item = ITEM_BY_NAME.get(name);
+            const needsBase = item && item.cat === 'Импланты' && getRequirements(name).length > 0;
+            if (needsBase && !areRequirementsMet(name, result)) {
+                if (!removed.includes(name)) removed.push(name);
+                changed = true;
+            } else {
+                next.push(name);
+            }
+        }
+        result = next;
+    }
+    return { list: result, removed };
+}
 
 /* ---------- УТИЛИТЫ ---------- */
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -271,6 +305,7 @@ function normalizeState(raw) {
     next.gearMode = next.gearMode === 'custom' ? 'custom' : 'pack';
     next.gearExtras = Array.isArray(next.gearExtras) ? next.gearExtras.filter(n => ITEM_BY_NAME.has(n)) : [];
     next.customGear = Array.isArray(next.customGear) ? [...new Set(next.customGear.filter(n => ITEM_BY_NAME.has(n)))] : [];
+    next.customGear = pruneImplantDependents(next.customGear).list;
     next.notes = typeof next.notes === 'string' ? next.notes.slice(0, 600) : '';
     next.saved = Boolean(next.saved);
     next.name = typeof next.name === 'string' ? next.name.slice(0, 40) : '';
@@ -683,7 +718,7 @@ export class CharacterBuilder {
             <div id="gearCatalog"></div>
           </div>
 
-          <p class="field-hint" style="margin-top: 10px">Импланты уменьшают Человечность. Если она опустится ниже 20, интерфейс предупредит о риске киберпсихоза. В своём наборе броня берётся по лучшему предмету.</p>
+          <p class="field-hint" style="margin-top: 10px">Импланты уменьшают Человечность и сгруппированы по категориям: опции вроде Киберглаза или Нейролинка доступны только после установки базового импланта. Если она опустится ниже 20, интерфейс предупредит о риске киберпсихоза. В своём наборе броня берётся по лучшему предмету.</p>
         </section>
 
         <section class="step-section" id="step-6" data-step="6" hidden aria-labelledby="stepTitle">
@@ -1165,28 +1200,60 @@ export class CharacterBuilder {
     renderCustomList() {
         const catalog = $('#gearCatalog', this.root);
         if (!catalog) return;
-        const picked = new Set(this.state.customGear);
+        const pickedArr = this.state.customGear;
+        const picked = new Set(pickedArr);
         const query = this.gearQuery.trim().toLowerCase();
         const cats = this.gearFilter === 'Все' ? GEAR_FILTERS.slice(1) : [this.gearFilter];
+
+        const renderItem = (item) => {
+            const checked = picked.has(item.name);
+            const reqs = item.cat === 'Импланты' ? getRequirements(item.name) : [];
+            const locked = !checked && reqs.length > 0 && !areRequirementsMet(item.name, pickedArr);
+            const effects = [item.hum ? `Человечность −${item.hum}` : '', item.armor ? `СП ${item.armor}` : ''].filter(Boolean).join(' · ');
+            const reqText = reqs.length
+                ? `<span class="go-req${locked ? ' is-missing' : ''}">${locked ? 'Сначала установите: ' : 'Требует: '}${esc(reqs.join(', '))}</span>`
+                : '';
+            return `<label class="gear-option${checked ? ' is-checked' : ''}${locked ? ' is-locked' : ''}"${locked ? ` title="Сначала установите: ${esc(reqs.join(', '))}"` : ''}>
+            <input type="checkbox" data-custom="${esc(item.name)}" ${checked ? 'checked' : ''}${locked ? ' disabled' : ''}>
+            <span class="go-text">
+              <strong>${esc(item.name)}</strong>
+              <small>${esc(item.note || '')}${effects ? ` · ${effects}` : ''}</small>
+              ${reqText}
+            </span>
+            <span class="go-cost">${fmt(item.cost)} eb</span>
+          </label>`;
+        };
+        const renderGrid = (items) => `<div class="gear-grid">${items.map(renderItem).join('')}</div>`;
+        const renderCatHead = (label, items) => {
+            const count = items.filter(item => picked.has(item.name)).length;
+            return `<div class="gear-cat-head"><h4>${label}</h4><span>${count} / ${items.length}</span></div>`;
+        };
 
         catalog.innerHTML = cats.map(cat => {
             const items = CATALOG.filter(item => item.cat === cat && (!query || item.name.toLowerCase().includes(query)));
             if (!items.length) return '';
-            const count = items.filter(item => picked.has(item.name)).length;
+
+            if (cat === 'Импланты') {
+                const known = new Set(IMPLANT_GROUPS.map(g => g.key));
+                const blocks = IMPLANT_GROUPS.map(group => {
+                    const groupItems = items.filter(item => item.sub === group.key);
+                    if (!groupItems.length) return '';
+                    const head = renderCatHead(`${icon(group.icon, { size: 14, className: 'icon' })} ${esc(group.label)}`, groupItems);
+                    return `<div class="gear-cat is-sub">${head}${renderGrid(groupItems)}</div>`;
+                }).join('');
+                const rest = items.filter(item => !known.has(item.sub));
+                const restBlock = rest.length
+                    ? `<div class="gear-cat is-sub">${renderCatHead('Прочие', rest)}${renderGrid(rest)}</div>`
+                    : '';
+                return `<div class="gear-cat gear-cat-implants">
+          ${renderCatHead(esc(cat), items)}
+          ${blocks}${restBlock}
+        </div>`;
+            }
+
             return `<div class="gear-cat">
-        <div class="gear-cat-head"><h4>${esc(cat)}</h4><span>${count} / ${items.length}</span></div>
-        <div class="gear-grid">${items.map(item => {
-                const checked = picked.has(item.name);
-                const effects = [item.hum ? `Человечность −${item.hum}` : '', item.armor ? `СП ${item.armor}` : ''].filter(Boolean).join(' · ');
-                return `<label class="gear-option${checked ? ' is-checked' : ''}">
-            <input type="checkbox" data-custom="${esc(item.name)}" ${checked ? 'checked' : ''}>
-            <span class="go-text">
-              <strong>${esc(item.name)}</strong>
-              <small>${esc(item.note || '')}${effects ? ` · ${effects}` : ''}</small>
-            </span>
-            <span class="go-cost">${fmt(item.cost)} eb</span>
-          </label>`;
-            }).join('')}</div>
+        ${renderCatHead(esc(cat), items)}
+        ${renderGrid(items)}
       </div>`;
         }).join('') || '<div class="skill-more">Ничего не найдено. Измените запрос или категорию.</div>';
     }
@@ -1205,18 +1272,35 @@ export class CharacterBuilder {
 
     toggleCustomGear(name, checked) {
         if (!ITEM_BY_NAME.has(name)) return;
+        const item = ITEM_BY_NAME.get(name);
+        let removed = [];
         if (checked) {
+            const reqs = item.cat === 'Импланты' ? getRequirements(name) : [];
+            if (reqs.length && !areRequirementsMet(name, this.state.customGear)) {
+                this.showToast(`Сначала установите: ${reqs.join(', ')}.`);
+                this.renderGear();
+                return;
+            }
             if (!this.state.customGear.includes(name)) this.state.customGear.push(name);
         } else {
-            this.state.customGear = this.state.customGear.filter(n => n !== name);
+            const next = this.state.customGear.filter(n => n !== name);
+            if (item.cat === 'Импланты') {
+                const pruned = pruneImplantDependents(next);
+                this.state.customGear = pruned.list;
+                removed = pruned.removed;
+            } else {
+                this.state.customGear = next;
+            }
         }
         this._markDirty();
         this.renderGear();
         const input = this.root.querySelector(`#gearCatalog [data-custom="${CSS.escape(name)}"]`);
-        if (input) input.focus();
+        if (input && !input.disabled) input.focus();
         const gear = this.gearSelection();
         if (gear.cost > BUDGET_GEAR) {
             this.showToast(`Бюджет превышен на ${fmt(gear.cost - BUDGET_GEAR)} eb. Уберите лишнее.`);
+        } else if (removed.length) {
+            this.showToast(`Убраны зависимые импланты: ${removed.join(', ')}.`);
         }
     }
 
@@ -1238,10 +1322,13 @@ export class CharacterBuilder {
     }
 
     seedCustomGear() {
-        this.state.customGear = [...new Set(this.packItems())];
+        const pruned = pruneImplantDependents(this.packItems());
+        this.state.customGear = pruned.list;
         this._markDirty();
         this.renderGear();
-        this.showToast(`Набор «${this.pack().title}» перенесён в свой комплект — теперь можно менять.`);
+        this.showToast(pruned.removed.length
+            ? `Набор «${this.pack().title}» перенесён; без базовых имплантов не добавлены: ${pruned.removed.join(', ')}.`
+            : `Набор «${this.pack().title}» перенесён в свой комплект — теперь можно менять.`);
     }
 
     clearCustomGear() {
