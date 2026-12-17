@@ -1563,6 +1563,14 @@ label {
     align-items: start;
     padding: 18px 22px 22px;
 }
+/* Две независимые колонки: слева ХАР + навыки, справа состояние.
+   Секции внутри колонок не выравниваются по соседней колонке, поэтому пустых дыр нет. */
+#characterCardContainer .cc-col {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+}
 #characterCardContainer .char-section {
     margin: 0;
     padding: 16px;
@@ -1681,6 +1689,9 @@ label {
 }
 #characterCardContainer .hp-bar { background: var(--hp); }
 #characterCardContainer .humanity-bar { background: var(--hum); }
+#characterCardContainer .derived-stats > div[data-derived="reputation"] {
+    grid-column: 1 / -1;
+}
 #characterCardContainer .char-money {
     font-family: var(--mono);
     color: var(--money) !important;
@@ -1859,6 +1870,14 @@ label {
     #characterCardContainer .character-card-body {
         grid-template-columns: minmax(0, 1fr);
     }
+    /* На узких экранах колонки «растворяются», чтобы сохранить порядок:
+       ХАР → Состояние → Навыки → Заметки → Снаряжение */
+    #characterCardContainer .cc-col { display: contents; }
+    #characterCardContainer .cc-stats-section { order: 1; }
+    #characterCardContainer .cc-derived-section { order: 2; }
+    #characterCardContainer .cc-skills-section { order: 3; }
+    #characterCardContainer .char-section[data-section="notes"] { order: 4; }
+    #characterCardContainer .equipment-grid { order: 5; }
 }
 
 @media (max-width: 720px) {

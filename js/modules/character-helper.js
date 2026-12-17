@@ -449,22 +449,26 @@ ${penaltyDisplay}
                 </div>
             </div>
             <div class="character-card-body">
-                <div class="char-section cc-stats-section" data-section="stats">
-                    <h4>${icon('activity', { size: 16 })} Характеристики</h4>
-                    <div class="stats-grid" data-stats-container>${statsHtml}</div>
-                </div>
-                <div class="char-section cc-derived-section" data-section="derived">
-                    <h4>${icon('heart', { size: 16 })} Состояние</h4>
-                    <div class="derived-stats">${derivedStatsHtml}</div>
-                    <div class="combat-buttons">
-                        <button class="heal-btn">${icon('pill', { size: 14 })} Лечение (+${stats.BODY || 6} ПЗ)</button>
-                        <button class="damage-btn">${icon('explosion', { size: 14 })} Урон</button>
+                <div class="cc-col cc-col-main">
+                    <div class="char-section cc-stats-section" data-section="stats">
+                        <h4>${icon('activity', { size: 16 })} Характеристики</h4>
+                        <div class="stats-grid" data-stats-container>${statsHtml}</div>
                     </div>
-                    ${traumasHtml}
+                    <div class="char-section cc-skills-section" data-section="skills">
+                        <h4>${icon('target', { size: 16 })} Навыки</h4>
+                        <div class="skills-grid" data-skills-container>${skillsHtml || '<p>— нет —</p>'}</div>
+                    </div>
                 </div>
-                <div class="char-section cc-skills-section" data-section="skills">
-                    <h4>${icon('target', { size: 16 })} Навыки</h4>
-                    <div class="skills-grid" data-skills-container>${skillsHtml || '<p>— нет —</p>'}</div>
+                <div class="cc-col cc-col-side">
+                    <div class="char-section cc-derived-section" data-section="derived">
+                        <h4>${icon('heart', { size: 16 })} Состояние</h4>
+                        <div class="derived-stats">${derivedStatsHtml}</div>
+                        <div class="combat-buttons">
+                            <button class="heal-btn">${icon('pill', { size: 14 })} Лечение (+${stats.BODY || 6} ПЗ)</button>
+                            <button class="damage-btn">${icon('explosion', { size: 14 })} Урон</button>
+                        </div>
+                        ${traumasHtml}
+                    </div>
                 </div>
                 ${notesHtml}
                 <div class="equipment-grid" data-equipment>
