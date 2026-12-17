@@ -1144,7 +1144,7 @@ label {
 
 #tab-combat .field-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
     margin-bottom: 14px;
 }
@@ -1271,18 +1271,28 @@ label {
     border-radius: 9px;
 }
 
-/* Калькуляторы: сетка карточек */
+/* Калькуляторы: две независимые колонки + широкие таблицы под ними.
+   Слева — калькулятор атаки, справа — урон/броня и калькулятор дистанции. */
 #combat-formulas.active {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
     gap: 20px;
     align-items: start;
 }
-#combat-formulas.active > .card:first-child,
-#combat-formulas.active > .card:last-child {
+#combat-formulas .combat-col {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-width: 0;
+}
+#combat-formulas.active .combat-range-card,
+#combat-formulas.active > #autoFireCard {
     grid-column: 1 / -1;
 }
 
+#combat-formulas .info-block:empty {
+    display: none;
+}
 #combat-formulas .attack-weapon-row {
     align-items: stretch;
 }
@@ -1862,8 +1872,11 @@ label {
     .combat-init-grid {
         grid-template-columns: minmax(0, 1fr);
     }
-    #combat-formulas.active > .card:first-child,
-    #combat-formulas.active > .card:last-child,
+    #combat-formulas .combat-col {
+        display: contents;
+    }
+    #combat-formulas.active .combat-range-card,
+    #combat-formulas.active > #autoFireCard,
     #combat-crit > .crit-tables-details {
         grid-column: auto;
     }

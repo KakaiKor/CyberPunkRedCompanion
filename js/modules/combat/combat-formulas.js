@@ -62,7 +62,7 @@ export class CombatFormulas {
         const distWidget = document.getElementById('distanceWidget');
 
         if (type === 'ranged') {
-            if (rangedDiv) rangedDiv.style.display = 'block';
+            if (rangedDiv) rangedDiv.style.display = 'grid';
             if (meleeDiv) meleeDiv.style.display = 'none';
             if (slLabel) slLabel.textContent = 'СЛ дистанции:';
             if (slHint) slHint.textContent = 'СЛ берётся из таблицы дистанций для выбранного оружия. Если цель уклоняется (РЕФ ≥ 8) — введи её результат: ЛВК + Уклонение + 1d10.';
@@ -71,7 +71,7 @@ export class CombatFormulas {
             if (slInput && !slInput.dataset.userEdited) slInput.value = 15;
         } else {
             if (rangedDiv) rangedDiv.style.display = 'none';
-            if (meleeDiv) meleeDiv.style.display = 'block';
+            if (meleeDiv) meleeDiv.style.display = 'grid';
             if (slLabel) slLabel.textContent = 'Результат уклонения цели:';
             if (slHint) slHint.textContent = 'Для рукопашной СЛ = ЛВК + Уклонение + 1d10 цели. Если цель не уклоняется — СЛ 13 (обычная сложность).';
             if (distBtn) distBtn.style.display = 'none';
