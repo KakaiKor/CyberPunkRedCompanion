@@ -18,6 +18,7 @@
     --accent-rgb: 252, 238, 10;
     --glow: rgba(252, 238, 10, .2);
     --glow-2: rgba(252, 238, 10, .07);
+    --fx-grad: linear-gradient(315deg, #fcee0a 0%, #ff7a1a 34%, #ff2bd6 100%);
 
     --bg: #05060a;
     --bg-2: #080a10;
@@ -93,6 +94,7 @@
     --accent-rgb: 255, 43, 82;
     --glow: rgba(255, 43, 82, .22);
     --glow-2: rgba(255, 43, 82, .08);
+    --fx-grad: linear-gradient(315deg, #ff2b52 0%, #ff2bd6 55%, #7a5cff 100%);
 }
 
 :root[data-theme="jane"] {
@@ -102,6 +104,7 @@
     --accent-rgb: 37, 240, 255;
     --glow: rgba(37, 240, 255, .2);
     --glow-2: rgba(37, 240, 255, .07);
+    --fx-grad: linear-gradient(315deg, #25f0ff 0%, #6c63ff 55%, #ff2bd6 100%);
 }
 
 /* Конструктор персонажа объявляет собственные токены — перенастраиваем их */
@@ -1167,6 +1170,7 @@ body::after {
     align-items: center !important;
     justify-content: center !important;
     gap: 3px !important;
+    margin: 0 !important;
     padding: 9px 6px !important;
     border: 1px solid var(--tile-border) !important;
     border-radius: var(--tile-radius) !important;
@@ -1189,25 +1193,42 @@ body::after {
 
 #char-stats #statsGridEditor input {
     width: 100% !important;
-    max-width: 68px !important;
+    max-width: 86px !important;
+    height: 30px !important;
     margin: 0 !important;
     padding: 2px 0 !important;
     border: 1px solid var(--hairline) !important;
-    border-radius: 5px !important;
-    background: rgba(0, 0, 0, .28) !important;
+    border-radius: 6px !important;
+    background: rgba(0, 0, 0, .24) !important;
     color: var(--text) !important;
     font-family: var(--mono) !important;
-    font-size: 18px !important;
+    font-size: 19px !important;
     font-weight: 700 !important;
-    line-height: 1.15 !important;
+    line-height: 1.1 !important;
     text-align: center !important;
     font-variant-numeric: tabular-nums;
+    appearance: textfield;
+    -moz-appearance: textfield;
+    transition: border-color .2s, background .2s, box-shadow .2s;
+}
+
+#char-stats #statsGridEditor input::-webkit-inner-spin-button,
+#char-stats #statsGridEditor input::-webkit-outer-spin-button,
+#char-stats .skill-editor-level::-webkit-inner-spin-button,
+#char-stats .skill-editor-level::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+#char-stats #statsGridEditor input:hover {
+    border-color: rgba(var(--accent-rgb), .4) !important;
 }
 
 #char-stats #statsGridEditor input:focus {
     border-color: rgba(var(--accent-rgb), .7) !important;
+    background: rgba(var(--accent-rgb), .06) !important;
     outline: none !important;
-    box-shadow: 0 0 0 2px rgba(var(--accent-rgb), .18) !important;
+    box-shadow: 0 0 0 2px rgba(var(--accent-rgb), .16) !important;
 }
 
 #char-stats .skills-controls {
@@ -1324,20 +1345,34 @@ body::after {
     flex: 0 0 auto;
     width: auto !important;
     min-width: 0 !important;
-    padding: 2px 5px !important;
-    border-radius: 4px !important;
-    background: rgba(255, 255, 255, .045) !important;
+    padding: 3px 6px !important;
+    border: 1px solid var(--hairline) !important;
+    border-radius: 5px !important;
+    background: rgba(255, 255, 255, .03) !important;
     color: var(--faint) !important;
     font-family: var(--mono) !important;
-    font-size: 9.5px !important;
+    font-size: 9px !important;
     font-weight: 500 !important;
-    line-height: 1.3 !important;
-    letter-spacing: .04em;
+    line-height: 1.25 !important;
+    letter-spacing: .06em !important;
+    text-transform: uppercase;
     text-align: center !important;
+}
+
+#char-stats .skill-editor-item .skill-editor-stat {
+    min-width: 34px !important;
+    padding: 3px 5px !important;
 }
 
 #char-stats .skill-editor-item .skill-editor-cost:empty {
     display: none;
+}
+
+#char-stats .skill-editor-item .skill-editor-cost:not(:empty) {
+    border-color: rgba(var(--accent-rgb), .3) !important;
+    background: rgba(var(--accent-rgb), .09) !important;
+    color: var(--accent-2) !important;
+    font-weight: 700 !important;
 }
 
 #char-stats .skill-editor-item .skill-editor-level {
@@ -1537,7 +1572,11 @@ body::after {
 }
 
 #char-roles .role-details-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     align-self: center;
+    gap: 7px;
     min-height: 34px;
     margin-top: 4px;
     padding: 6px 14px;
@@ -1918,5 +1957,444 @@ body::after {
     }
     #char-roles .roles-grid {
         grid-template-columns: 1fr;
+    }
+}
+
+/* ------------------------------------------------------------
+   22. НАВЫКИ В КАРТОЧКЕ ПЕРСОНАЖА + ИНФО-ИКОНКИ И ТУЛТИПЫ
+   ------------------------------------------------------------ */
+#characterCardContainer .skills-grid {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fill, minmax(min(165px, 100%), 1fr)) !important;
+    gap: var(--tile-gap) !important;
+}
+
+#characterCardContainer .skill-item,
+#characterCardContainer .skill-row {
+    align-items: center;
+    gap: 8px;
+    padding: 7px 8px 7px 10px !important;
+    border: 1px solid var(--tile-border) !important;
+    border-radius: var(--tile-radius) !important;
+    background: var(--tile-bg) !important;
+    box-shadow: var(--tile-shadow);
+    font-size: 12px !important;
+    white-space: normal !important;
+    overflow: hidden !important;
+    text-overflow: clip !important;
+    transition: border-color .2s, background .2s;
+}
+
+#characterCardContainer .skill-item:hover,
+#characterCardContainer .skill-row:hover {
+    border-color: rgba(var(--accent-rgb), .35) !important;
+    background: rgba(var(--accent-rgb), .05) !important;
+}
+
+#characterCardContainer .skill-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+    font-family: var(--sans);
+    font-size: 11.5px;
+    font-weight: 500;
+    line-height: 1.3;
+    color: var(--text);
+}
+
+#characterCardContainer .skill-level {
+    flex-shrink: 0;
+    min-width: 26px;
+    padding: 2px 6px;
+    border: 1px solid var(--hairline);
+    border-radius: 5px;
+    background: rgba(0, 0, 0, .28);
+    color: var(--accent-2) !important;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    font-weight: 700;
+    line-height: 1.3;
+    text-align: center;
+}
+
+#characterCardContainer .skill-info-icon,
+.skill-info-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 15px;
+    height: 15px;
+    margin-left: 5px;
+    border: 1px solid rgba(var(--accent-rgb), .45);
+    border-radius: 50%;
+    background: rgba(var(--accent-rgb), .12);
+    color: var(--accent-2);
+    font-family: var(--mono);
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 1;
+    vertical-align: middle;
+}
+
+#characterCardContainer .skill-info-icon:hover,
+.skill-info-icon:hover {
+    background: rgba(var(--accent-rgb), .28);
+}
+
+.skill-tooltip-floating {
+    background: rgba(10, 12, 18, .92);
+    border: 1px solid rgba(var(--accent-rgb), .5);
+    border-radius: var(--tile-radius);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, .7), 0 0 24px rgba(var(--accent-rgb), .12);
+    color: var(--text);
+    -webkit-backdrop-filter: blur(14px) saturate(1.2);
+    backdrop-filter: blur(14px) saturate(1.2);
+}
+
+.skill-tooltip-floating::after {
+    border-top-color: rgba(var(--accent-rgb), .5);
+}
+
+.skill-tooltip-floating--below::after {
+    border-top-color: transparent;
+    border-bottom-color: rgba(var(--accent-rgb), .5);
+}
+
+.skill-tooltip-floating .tip-label {
+    color: var(--accent-2);
+}
+
+.skill-tooltip-floating .tip-text {
+    color: var(--dim);
+}
+
+/* ------------------------------------------------------------
+   23. МОДАЛКИ РОЛИ (Подробнее / конструктор)
+   ------------------------------------------------------------ */
+.role-modal-content {
+    max-width: 680px;
+}
+
+#roleModal .modal-body,
+.role-detail-modal .modal-body {
+    padding: 18px 22px;
+    overflow-y: auto;
+}
+
+.role-modal-detail {
+    display: flex;
+    flex-direction: column;
+}
+
+.role-detail-skill-badge {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    margin-bottom: 14px;
+    padding: 12px 16px;
+    border: 1px solid rgba(var(--accent-rgb), .28);
+    border-left: 3px solid var(--accent);
+    border-radius: var(--tile-radius);
+    background: rgba(var(--accent-rgb), .07);
+}
+
+.role-detail-skill-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--faint);
+}
+
+.role-detail-skill-name {
+    font-family: var(--display);
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--accent-2);
+}
+
+.role-detail-section {
+    margin-bottom: 14px;
+}
+
+.role-detail-section:last-child {
+    margin-bottom: 0;
+}
+
+.role-detail-section h4 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 8px;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--faint);
+}
+
+.role-detail-section h4 svg {
+    color: var(--accent);
+}
+
+.role-detail-section p {
+    margin: 0;
+    color: var(--dim);
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.role-detail-ranks {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.role-rank-row {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 12px;
+    align-items: baseline;
+    padding: 8px 12px;
+    border: 1px solid var(--tile-border);
+    border-radius: var(--tile-radius);
+    background: var(--tile-bg);
+    font-size: 12.5px;
+}
+
+.role-rank-range {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    color: var(--accent-2);
+    white-space: nowrap;
+}
+
+.role-rank-desc {
+    color: var(--dim);
+    line-height: 1.5;
+}
+
+.role-detail-example {
+    padding: 12px 14px;
+    border: 1px solid rgba(var(--accent-rgb), .22);
+    border-left: 3px solid var(--accent);
+    border-radius: var(--tile-radius);
+    background: rgba(var(--accent-rgb), .055);
+}
+
+.role-detail-example h4 {
+    color: var(--accent-2);
+}
+
+.role-detail-example p {
+    color: var(--text);
+}
+
+.role-detail-abilities {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.role-detail-abilities li {
+    padding: 8px 12px;
+    border: 1px solid var(--tile-border);
+    border-left: 3px solid rgba(var(--accent-rgb), .45);
+    border-radius: var(--tile-radius);
+    background: var(--tile-bg);
+    color: var(--dim);
+    font-size: 12.5px;
+    line-height: 1.5;
+}
+
+.role-detail-abilities li strong {
+    color: var(--text);
+}
+
+.role-ability-cost {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 6px;
+    border: 1px solid rgba(var(--accent-rgb), .3);
+    border-radius: 4px;
+    background: rgba(var(--accent-rgb), .1);
+    color: var(--accent-2);
+    font-family: var(--mono);
+    font-size: 10px;
+}
+
+/* ------------------------------------------------------------
+   24. NEON GLASS FX — неоновая градиентная подложка + «парящие»
+       стеклянные квадраты на hover (по мотивам референса)
+   ------------------------------------------------------------ */
+:is(.character-card, .character-summary, .role-card, .modal-content) {
+    isolation: isolate;
+}
+
+/* Подложка живёт НАД фоном карточки, но ПОД её контентом (z-index: -1
+   внутри изолированного stacking context) — контент не трогаем. */
+:is(.character-card, .character-summary, .role-card, .modal-content) > .tarot-fx {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    display: block;
+    overflow: hidden;
+    pointer-events: none;
+    border-radius: inherit;
+    clip-path: polygon(var(--fx-cut, 18px) 0, 100% 0, 100% calc(100% - var(--fx-cut, 18px)), calc(100% - var(--fx-cut, 18px)) 100%, 0 100%, 0 var(--fx-cut, 18px));
+}
+
+/* Мягкий наклонённый неоновый луч */
+:is(.character-card, .character-summary, .role-card, .modal-content) > .tarot-fx::before {
+    content: "";
+    position: absolute;
+    top: -24%;
+    bottom: -24%;
+    left: 24%;
+    width: 50%;
+    background: var(--fx-grad);
+    filter: blur(48px) saturate(1.35);
+    opacity: .20;
+    transform: skewX(-16deg);
+    transition: transform .7s var(--ease), left .7s var(--ease), width .7s var(--ease), opacity .7s var(--ease);
+}
+
+/* Узкое яркое ядро луча */
+:is(.character-card, .character-summary, .role-card, .modal-content) > .tarot-fx::after {
+    content: "";
+    position: absolute;
+    top: -8%;
+    bottom: -8%;
+    left: 38%;
+    width: 22%;
+    background: var(--fx-grad);
+    filter: blur(24px) saturate(1.5);
+    opacity: .13;
+    transform: skewX(-16deg);
+    transition: transform .7s var(--ease), left .7s var(--ease), width .7s var(--ease), opacity .7s var(--ease);
+}
+
+/* Два стеклянных квадрата, всплывающие на hover */
+:is(.character-card, .character-summary, .role-card, .modal-content) > .tarot-fx > i,
+:is(.character-card, .character-summary, .role-card, .modal-content) > .tarot-fx > b {
+    position: absolute;
+    width: 64px;
+    height: 64px;
+    border: 1px solid rgba(255, 255, 255, .12);
+    border-radius: 11px;
+    background: rgba(255, 255, 255, .045);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, .32), inset 0 1px 0 rgba(255, 255, 255, .16);
+    opacity: 0;
+    transition: opacity .45s var(--ease), transform .55s var(--ease);
+}
+
+:is(.character-card, .character-summary, .role-card, .modal-content) > .tarot-fx > i {
+    top: 18px;
+    left: 6%;
+    transform: translateY(16px) rotate(-8deg) scale(.86);
+}
+
+:is(.character-card, .character-summary, .role-card, .modal-content) > .tarot-fx > b {
+    right: 6%;
+    bottom: 18px;
+    transform: translateY(-16px) rotate(8deg) scale(.86);
+    transition-delay: .05s, .05s;
+}
+
+:is(.character-card, .character-summary, .role-card, .modal-content):hover > .tarot-fx::before {
+    left: 4%;
+    width: 92%;
+    opacity: .32;
+    transform: skewX(0deg);
+}
+
+:is(.character-card, .character-summary, .role-card, .modal-content):hover > .tarot-fx::after {
+    left: 16%;
+    width: 68%;
+    opacity: .20;
+    transform: skewX(0deg);
+}
+
+:is(.character-card, .character-summary, .role-card, .modal-content):hover > .tarot-fx > i,
+:is(.character-card, .character-summary, .role-card, .modal-content):hover > .tarot-fx > b {
+    opacity: 1;
+    transform: translateY(0) rotate(0) scale(1);
+}
+
+.character-card > .tarot-fx {
+    --fx-cut: 26px;
+}
+
+.role-card > .tarot-fx {
+    clip-path: inset(0 round 14px);
+}
+
+/* В модалках (чтение) неон приглушён, чтобы текст оставался контрастным */
+.modal-content > .tarot-fx::before { opacity: .11; }
+.modal-content > .tarot-fx::after { opacity: .07; }
+.modal-content:hover > .tarot-fx::before { opacity: .16; }
+.modal-content:hover > .tarot-fx::after { opacity: .10; }
+
+@media (prefers-reduced-motion: no-preference) {
+    :is(.character-card, .character-summary, .role-card, .modal-content):hover > .tarot-fx > i {
+        animation: tarot-fx-float 2.6s ease-in-out infinite alternate;
+    }
+    :is(.character-card, .character-summary, .role-card, .modal-content):hover > .tarot-fx > b {
+        animation: tarot-fx-float 2.6s ease-in-out -1.3s infinite alternate;
+    }
+    @keyframes tarot-fx-float {
+        from { transform: translateY(5px) rotate(-2deg) scale(1); }
+        to { transform: translateY(-5px) rotate(2deg) scale(1); }
+    }
+}
+
+@media (max-width: 768px) {
+    .character-summary > .tarot-fx,
+    .modal-content > .tarot-fx {
+        --fx-cut: 14px;
+    }
+    .character-card > .tarot-fx {
+        --fx-cut: 18px;
+    }
+    .tarot-fx > i,
+    .tarot-fx > b {
+        width: 52px;
+        height: 52px;
+        border-radius: 9px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tarot-fx,
+    .tarot-fx::before,
+    .tarot-fx::after,
+    .tarot-fx > i,
+    .tarot-fx > b {
+        transition: none;
+        animation: none !important;
+    }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+    .tarot-fx > i,
+    .tarot-fx > b {
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+        background: rgba(14, 17, 25, .9);
     }
 }

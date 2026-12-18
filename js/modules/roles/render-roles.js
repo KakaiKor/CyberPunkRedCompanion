@@ -1,5 +1,6 @@
 // modules/roles/render-roles.js
 import { rolesData } from '../../data/roles-data.js';
+import { icon } from '../ui/icons.js';
 
 export function renderRoles() {
     const container = document.getElementById('rolesContainer');
@@ -8,7 +9,7 @@ export function renderRoles() {
     // Добавляем поисковую строку и сетку карточек
     const html = `
         <div class="roles-controls">
-            <input type="text" id="rolesSearchInput" placeholder="🔍 Поиск роли или навыка...">
+            <input type="text" id="rolesSearchInput" placeholder="Поиск роли или навыка...">
         </div>
         <div class="roles-grid" id="rolesGrid"></div>
         <div id="roleModal" class="modal-overlay" style="display: none;">
@@ -36,7 +37,7 @@ export function renderRoles() {
             role.skill.toLowerCase().includes(term)
         );
         if (filtered.length === 0) {
-            grid.innerHTML = '<div class="no-results">😵 Ничего не найдено. Попробуйте другой запрос.</div>';
+            grid.innerHTML = '<div class="no-results">Ничего не найдено. Попробуйте другой запрос.</div>';
             return;
         }
         grid.innerHTML = filtered.map(role => `
@@ -44,10 +45,10 @@ export function renderRoles() {
                 <div class="role-icon">${getRoleIcon(role.name)}</div>
                 <div class="role-info">
                     <div class="role-name">${role.name}</div>
-                    <div class="role-skill">🎭 ${role.skill}</div>
+                    <div class="role-skill">${role.skill}</div>
                     <div class="role-desc-preview">${role.description.substring(0, 80)}${role.description.length > 80 ? '…' : ''}</div>
                 </div>
-                <button class="role-details-btn" data-role-name="${role.name}">📖 Подробнее</button>
+                <button class="role-details-btn" data-role-name="${role.name}">${icon('bookOpen', { size: 13 })}<span>Подробнее</span></button>
             </div>
         `).join('');
         
@@ -67,16 +68,32 @@ export function renderRoles() {
         const titleEl = document.getElementById('roleModalTitle');
         const bodyEl = document.getElementById('roleModalBody');
         
-        titleEl.textContent = `${getRoleIcon(role.name)} ${role.name}`;
+        titleEl.textContent = role.name;
         bodyEl.innerHTML = `
             <div class="role-modal-detail">
-                <p><strong>🎭 Ролевой навык:</strong> ${role.skill}</p>
-                <p><strong>📖 Описание:</strong> ${role.description}</p>
-                <p><strong>📊 Ранги:</strong></p>
-                <ul>
-                    ${role.ranks.map(r => `<li><strong>Ранг ${r.rank}:</strong> ${r.effects}</li>`).join('')}
-                </ul>
-                <p><strong>💡 Пример использования:</strong> ${role.example}</p>
+                <div class="role-detail-skill-badge">
+                    <span class="role-detail-skill-label">Ролевой навык</span>
+                    <span class="role-detail-skill-name">${role.skill}</span>
+                </div>
+                <div class="role-detail-section">
+                    <h4>Описание</h4>
+                    <p>${role.description}</p>
+                </div>
+                <div class="role-detail-section">
+                    <h4>Ранги</h4>
+                    <div class="role-detail-ranks">
+                        ${role.ranks.map(r => `
+                            <div class="role-rank-row">
+                                <span class="role-rank-range">Ранг ${r.rank}</span>
+                                <span class="role-rank-desc">${r.effects}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+                <div class="role-detail-section role-detail-example">
+                    <h4>Пример использования</h4>
+                    <p>${role.example}</p>
+                </div>
             </div>
         `;
         modal.style.display = 'flex';
@@ -101,18 +118,19 @@ export function renderRoles() {
     searchInput.addEventListener('input', (e) => renderRoleCards(e.target.value));
 }
 
-function getRoleIcon(roleName) {
-    const icons = {
-        "Рокербой": "🎸",
-        "Соло": "⚔️",
-        "Нетраннер": "💻",
-        "Техник": "🔧",
-        "Медтех": "🩺",
-        "Медиа": "📹",
-        "Законник": "👮",
-        "Менеджер": "💼",
-        "Фиксер": "🤝",
-        "Кочевник": "🏍️"
-    };
-    return icons[roleName] || "🎲";
+const ROLE_ICONS = {
+    "Рокербой": "megaphone",
+    "Соло": "sword",
+    "Нетраннер": "cpu",
+    "Техник": "info",
+    "Медтех": "stethoscope",
+    "Медиа": "eye",
+    "Законник": "shield",
+    "Менеджер": "briefcase",
+    "Фиксер": "dollar",
+    "Кочевник": "car"
+};
+
+function getRoleIcon(roleName, size = 20) {
+    return icon(ROLE_ICONS[roleName] || "user", { size });
 }

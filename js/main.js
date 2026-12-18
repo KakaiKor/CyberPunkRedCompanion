@@ -677,7 +677,7 @@ if (openModalBtn && wizardModal) {
     let html = '';
     stats.forEach(stat => {
         const value = baseStats[stat] || 6;
-        html += `<label>${statNames[stat]}: <input type="number" id="stat_${stat}" min="2" max="8" value="${value}"></label>`;
+        html += `<label><span class="stat-editor-label">${statNames[stat]}</span><input type="number" id="stat_${stat}" min="2" max="8" value="${value}"></label>`;
     });
     statsGrid.innerHTML = html;
 };
