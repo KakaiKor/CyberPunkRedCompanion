@@ -292,16 +292,16 @@
                         </div>
 
                         <div class="cc-stats-grid" id="ccStatsGrid">
-                            <div class="cc-stat-row"><span class="cc-stat-key">ИНТ</span><span class="cc-stat-val">—</span></div>
-                            <div class="cc-stat-row"><span class="cc-stat-key">РЕФ</span><span class="cc-stat-val">—</span></div>
-                            <div class="cc-stat-row"><span class="cc-stat-key">ЛВК</span><span class="cc-stat-val">—</span></div>
-                            <div class="cc-stat-row"><span class="cc-stat-key">ТЕХ</span><span class="cc-stat-val">—</span></div>
-                            <div class="cc-stat-row"><span class="cc-stat-key">КРУТ</span><span class="cc-stat-val">—</span></div>
-                            <div class="cc-stat-row"><span class="cc-stat-key">ВОЛЯ</span><span class="cc-stat-val">—</span></div>
-                            <div class="cc-stat-row"><span class="cc-stat-key">УДЧ</span><span class="cc-stat-val">—</span></div>
-                            <div class="cc-stat-row"><span class="cc-stat-key">СКО</span><span class="cc-stat-val">—</span></div>
-                            <div class="cc-stat-row"><span class="cc-stat-key">ТЕЛО</span><span class="cc-stat-val">—</span></div>
-                            <div class="cc-stat-row"><span class="cc-stat-key">ЭМП</span><span class="cc-stat-val">—</span></div>
+                            <div class="cc-stat-row" data-stat="INT"><span class="cc-stat-key">ИНТ</span><span class="cc-stat-val">—</span></div>
+                            <div class="cc-stat-row" data-stat="REF"><span class="cc-stat-key">РЕФ</span><span class="cc-stat-val">—</span></div>
+                            <div class="cc-stat-row" data-stat="DEX"><span class="cc-stat-key">ЛВК</span><span class="cc-stat-val">—</span></div>
+                            <div class="cc-stat-row" data-stat="TECH"><span class="cc-stat-key">ТЕХ</span><span class="cc-stat-val">—</span></div>
+                            <div class="cc-stat-row" data-stat="COOL"><span class="cc-stat-key">КРУТ</span><span class="cc-stat-val">—</span></div>
+                            <div class="cc-stat-row" data-stat="WILL"><span class="cc-stat-key">ВОЛЯ</span><span class="cc-stat-val">—</span></div>
+                            <div class="cc-stat-row" data-stat="LUCK"><span class="cc-stat-key">УДЧ</span><span class="cc-stat-val">—</span></div>
+                            <div class="cc-stat-row" data-stat="MOVE"><span class="cc-stat-key">СКО</span><span class="cc-stat-val">—</span></div>
+                            <div class="cc-stat-row" data-stat="BODY"><span class="cc-stat-key">ТЕЛО</span><span class="cc-stat-val">—</span></div>
+                            <div class="cc-stat-row" data-stat="EMP"><span class="cc-stat-key">ЭМП</span><span class="cc-stat-val">—</span></div>
                         </div>
                     </div>
                     </div><!-- /dash-col-left -->
@@ -467,8 +467,8 @@
                             <h3>📊 Характеристики</h3>
                             <div id="statsGridEditor" class="stats-grid"></div>
                             <div class="button-group">
-                                <button id="saveStatsBtn" class="cyber-btn">💾 Сохранить характеристики</button>
-                                <button id="randomStatsEditorBtn" class="cyber-btn">🎲 Случайные</button>
+                                <button id="saveStatsBtn" class="cyber-btn primary"><span data-icon="save" data-icon-size="14"></span> Сохранить характеристики</button>
+                                <button id="randomStatsEditorBtn" class="cyber-btn"><span data-icon="dice" data-icon-size="14"></span> Случайные</button>
                             </div>
                         </div>
                     </div>
@@ -482,8 +482,8 @@
                             </div>
                             <div id="skillsListEditor" class="skills-list-editor"></div>
                             <div class="button-group">
-                                <button id="saveSkillsBtn" class="cyber-btn">💾 Сохранить навыки</button>
-                                <button id="resetSkillsBtn" class="cyber-btn">🔄 Сбросить до базовых (2)</button>
+                                <button id="saveSkillsBtn" class="cyber-btn primary"><span data-icon="save" data-icon-size="14"></span> Сохранить навыки</button>
+                                <button id="resetSkillsBtn" class="cyber-btn"><span data-icon="refresh" data-icon-size="14"></span> Сбросить до базовых (2)</button>
                             </div>
                         </div>
                     </div>
@@ -1384,7 +1384,7 @@
         </div>
     </div>
     <div class="footer-bottom">
-        <p>Cyberpunk RED Companion. 2026. | <a href="#" id="toggleThemeBtn" style="color:#ff9a3c;">Версия
+        <p>Cyberpunk RED Companion. 2026. | <a href="#" id="toggleThemeBtn">Версия
                 0.0.0.22_beta</a></p>
     </div>
 </footer>

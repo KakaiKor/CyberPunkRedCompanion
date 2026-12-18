@@ -707,7 +707,7 @@ ${penaltyDisplay}
             const raw = stats && stats[key];
             const val = (raw !== undefined && raw !== null) ? raw : '—';
             const ru  = STAT_NAMES[key] || key;
-            html += `<div class="cc-stat-row"><span class="cc-stat-key">${ru}</span><span class="cc-stat-val">${val}</span></div>`;
+            html += `<div class="cc-stat-row" data-stat="${key}"><span class="cc-stat-key">${ru}</span><span class="cc-stat-val">${val}</span></div>`;
         }
         gridEl.innerHTML = html;
     }
