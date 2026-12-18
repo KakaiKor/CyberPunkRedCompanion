@@ -2398,3 +2398,52 @@ body::after {
         background: rgba(14, 17, 25, .9);
     }
 }
+
+/* ============================================================
+ 25. ПРОЗВИЩЕ (alias) — hero, сводка, большая карточка
+ ============================================================ */
+.hero-name .hero-alias {
+ display: inline-block;
+ margin-left: .2em;
+ font-family: var(--mono);
+ font-size: .46em;
+ font-weight: 600;
+ line-height: 1.15;
+ letter-spacing: .06em;
+ color: var(--accent-2);
+ text-shadow: 0 0 20px rgba(var(--accent-rgb), .35);
+ overflow-wrap: anywhere;
+}
+
+.app-container .cc-name .cc-alias {
+ display: block;
+ margin-top: 5px;
+ font-family: var(--mono);
+ font-size: 11px;
+ font-weight: 600;
+ line-height: 1.35;
+ letter-spacing: .12em;
+ color: var(--accent-2);
+ overflow-wrap: anywhere;
+}
+
+#characterCardContainer .character-alias {
+ margin-top: 5px;
+ font-family: var(--mono);
+ font-size: 12px;
+ font-weight: 600;
+ line-height: 1.35;
+ letter-spacing: .12em;
+ text-transform: uppercase;
+ color: var(--accent-2);
+ overflow-wrap: anywhere;
+}
+
+@media (max-width: 768px) {
+ .hero-name .hero-alias {
+ display: block;
+ margin-left: 0;
+ margin-top: 6px;
+ font-size: .42em;
+ }
+}

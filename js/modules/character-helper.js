@@ -192,7 +192,7 @@ export class CharacterHelper {
         const { name, role, roleRank = 4, stats, skills, gear, cyberware, currentHp, maxHp, severe, humanity, empFrom, deathSave, notes, avatar = '', money = 0, baseStats = null, ammo, armorPenalty = null, traumas = [] } = cardData;
         const container = document.getElementById('characterCardContainer');
         if (!container) return;
-const cardHtml = this.buildCharacterCardHTML({ name, role, roleRank, stats, skills, gear, cyberware, currentHp, maxHp, severe, humanity, empFrom, deathSave, notes, avatar, money, baseStats, ammo, reputation: cardData.reputation, armorPenalty, traumas });
+const cardHtml = this.buildCharacterCardHTML({ name, alias: cardData.alias || '', role, roleRank, stats, skills, gear, cyberware, currentHp, maxHp, severe, humanity, empFrom, deathSave, notes, avatar, money, baseStats, ammo, reputation: cardData.reputation, armorPenalty, traumas });
         container.innerHTML = cardHtml;
         this.attachCardEventHandlers();
         const editBtn = container.querySelector('.edit-card-btn');
@@ -201,7 +201,7 @@ const cardHtml = this.buildCharacterCardHTML({ name, role, roleRank, stats, skil
         if (syncBtn) syncBtn.addEventListener('click', () => this.syncFromTabs());
     }
 
-      buildCharacterCardHTML({ name, role, roleRank, stats, skills, gear, cyberware, currentHp, maxHp, severe, humanity, empFrom, deathSave, notes, avatar, money, baseStats, ammo = [], reputation = 0, armorPenalty = null, traumas = [] }) {
+      buildCharacterCardHTML({ name, alias = '', role, roleRank, stats, skills, gear, cyberware, currentHp, maxHp, severe, humanity, empFrom, deathSave, notes, avatar, money, baseStats, ammo = [], reputation = 0, armorPenalty = null, traumas = [] }) {
     // ===== ДЛЯ ОТЛАДКИ =====
     console.log('buildCharacterCardHTML получил armorPenalty:', armorPenalty);
     console.log('buildCharacterCardHTML получил baseStats:', baseStats);
@@ -423,19 +423,21 @@ ${penaltyDisplay}
 
     const roleInfo = rolesData.find(r => r.name === role);
     const roleSkillHtml = `<div class="role-skill-badge"><span class="role-skill-name">${roleInfo ? roleInfo.skill : '—'}</span><span class="role-skill-rank">${roleRank ? ` (ранг ${roleRank})` : ''}</span></div>`;
+    const aliasText = (alias && String(alias).trim()) || '';
     const avatarInitial = (name || '?').trim().charAt(0).toUpperCase() || '?';
     const avatarHtml = avatar
         ? `<div class="avatar-container"><img src="${avatar}" class="character-avatar" alt="avatar"></div>`
         : `<div class="avatar-container avatar-fallback" aria-hidden="true">${this.escapeHtml(avatarInitial)}</div>`;
 
     return `
-        <div class="character-card" data-name="${this.escapeHtml(name)}" data-role="${role}" data-base-stats='${baseStatsAttr}'>
+        <div class="character-card" data-name="${this.escapeHtml(name)}" data-alias="${this.escapeHtml(aliasText)}" data-role="${role}" data-base-stats='${baseStatsAttr}'>
             <div class="character-card-header">
                 <div class="cc-hero">
                     ${avatarHtml}
                     <div class="cc-hero-text">
                         <div class="cc-hero-kicker">Персонаж · ранг ${roleRank || 4}</div>
                         <div class="character-name" data-field="name">${this.escapeHtml(name)}</div>
+                        ${aliasText ? `<div class="character-alias" data-field="alias">«${this.escapeHtml(aliasText)}»</div>` : ''}
                         <div class="cc-hero-tags">
                             <span class="character-role" data-field="role">${role}</span>
                             ${roleSkillHtml}
@@ -594,6 +596,7 @@ ${penaltyDisplay}
     // [DASH] Заполняем hero-блок над карточкой
     this.renderHeroBlock({
         name: char.name || 'Безымянный',
+        alias: char.alias || '',
         role: char.role || 'Без роли',
         roleRank: char.roleRank || 4,
         avatar: char.avatar || ''
@@ -602,6 +605,7 @@ ${penaltyDisplay}
     // [DASH] Заполняем карточку «Персонаж» (сводка ХАР)
     this.renderCharacterSummary({
         name: char.name || 'Безымянный',
+        alias: char.alias || '',
         role: char.role || 'Без роли',
         roleRank: char.roleRank || 4,
         avatar: char.avatar || '',
@@ -611,6 +615,7 @@ ${penaltyDisplay}
     // 6. Вызываем построение карточки с итоговыми данными
     this.buildCharacterCard({
         name: char.name || 'Безымянный',
+        alias: char.alias || '',
         role: char.role || 'Без роли',
         traumas: char.traumas || [],
         roleRank: char.roleRank || 4,
@@ -635,15 +640,20 @@ ${penaltyDisplay}
 }
 
     // [DASH] Заполнение hero-блока на странице «Основное»
-    renderHeroBlock({ name, role, roleRank, avatar }) {
+    renderHeroBlock({ name, alias = '', role, roleRank, avatar }) {
         const nameEl = document.getElementById('heroName');
         const subEl = document.getElementById('heroSub');
         const avatarEl = document.getElementById('heroAvatar');
         if (!nameEl || !subEl || !avatarEl) return;
 
-        // Имя
+        // Имя + прозвище
         const displayName = (name && String(name).trim()) || 'Безымянный';
-        nameEl.textContent = displayName;
+        const displayAlias = (alias && String(alias).trim()) || '';
+        if (displayAlias) {
+            nameEl.innerHTML = `${this.escapeHtml(displayName)} <span class="hero-alias">«${this.escapeHtml(displayAlias)}»</span>`;
+        } else {
+            nameEl.textContent = displayName;
+        }
 
         // Подпись
         const displayRole = role || 'Без роли';
@@ -670,16 +680,19 @@ ${penaltyDisplay}
         }
     }
  // [DASH] Заполнение карточки «Персонаж» (сводка ХАР)
-    renderCharacterSummary({ name, role, roleRank, avatar, stats }) {
+    renderCharacterSummary({ name, alias = '', role, roleRank, avatar, stats }) {
         const nameEl   = document.getElementById('ccName');
         const roleEl   = document.getElementById('ccRole');
         const avatarEl = document.getElementById('ccAvatar');
         const gridEl   = document.getElementById('ccStatsGrid');
         if (!gridEl) return;   // блока нет на странице — выходим
 
-        // Имя
+        // Имя + прозвище
         const displayName = (name && String(name).trim()) || 'Безымянный';
-        if (nameEl) nameEl.textContent = displayName;
+        const displayAlias = (alias && String(alias).trim()) || '';
+        if (nameEl) {
+            nameEl.innerHTML = `${this.escapeHtml(displayName)}${displayAlias ? `<span class="cc-alias">«${this.escapeHtml(displayAlias)}»</span>` : ''}`;
+        }
 
         // Роль + ролевой навык + ранг
         const roleInfo = rolesData.find(r => r.name === role);
@@ -1118,8 +1131,9 @@ ${penaltyDisplay}
         const humanity = Math.max(0, emp * 10 - humanityLoss);
         const empFrom = Math.floor(humanity / 10);
         const deathSave = body;
+        const savedChar = loadCharacter() || {};
         this.buildCharacterCard({
-            name, role, roleRank: 4, stats, skills, gear, cyberware: gear.cyberware,
+            name, alias: savedChar.alias || '', role, roleRank: 4, stats, skills, gear, cyberware: gear.cyberware,
             currentHp: maxHp, maxHp, severe, humanity, empFrom, deathSave, notes: '', avatar: '', money: 0
         });
     }
