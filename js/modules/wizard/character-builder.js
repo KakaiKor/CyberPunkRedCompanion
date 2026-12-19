@@ -173,7 +173,7 @@ const PACKS = {
 
 // Дополнения к набору роли.
 const EXTRA_NAMES = ['Агент', 'Кибердека', 'Медсканер', 'Сумка медтеха', 'Мультитул', 'Набор отмычек', 'Рация', 'Фонарь'];
-const GEAR_FILTERS = ['Все', 'Оружие', 'Броня', 'Импланты', 'Снаряжение'];
+const GEAR_FILTERS = ['Все', 'Оружие', 'Импланты', 'Снаряжение'];
 const IMPLANT_GROUPS = [
     { key: 'нейро', label: 'Нейроимпланты', icon: 'brain' },
     { key: 'оптика', label: 'Оптика', icon: 'eye' },
@@ -209,6 +209,18 @@ for (const g of gearItems) {
     CATALOG.push({ name: g.name, cat: 'Снаряжение', cost: g.cost, hum: 0, armor: 0, note: g.category || '' });
 }
 const ITEM_BY_NAME = new Map(CATALOG.map(item => [item.name, item]));
+
+// Броня: отдельные слоты для тела и головы (как в правилах — СП по зонам).
+const WEARABLE_ARMORS = armors.filter(a => a.sp !== null && a.sp !== undefined && Number.isFinite(Number(a.sp)));
+const ARMORS_BY_NAME = new Map(WEARABLE_ARMORS.map(a => [a.name, a]));
+const ARMOR_NAMES = new Set(armors.map(a => a.name));
+const BODYWEIGHT = 'Костюм Bodyweight';
+
+function packArmorDefaults(role) {
+    const items = PACKS[role]?.items || [];
+    const armor = items.find(name => ARMORS_BY_NAME.has(name)) || '';
+    return { body: armor, head: armor === BODYWEIGHT ? armor : '' };
+}
 
 /** Убирает импланты, чьи базовые импланты больше не выбраны (каскадно). */
 function pruneImplantDependents(list) {
@@ -261,6 +273,8 @@ function defaultState() {
         gearMode: 'pack',
         gearExtras: [],
         customGear: [],
+        armorBody: 'Лёгкий арморджек',
+        armorHead: '',
         notes: '',
         saved: false
     };
@@ -303,9 +317,28 @@ function normalizeState(raw) {
     next.skills = skills;
 
     next.gearMode = next.gearMode === 'custom' ? 'custom' : 'pack';
-    next.gearExtras = Array.isArray(next.gearExtras) ? next.gearExtras.filter(n => ITEM_BY_NAME.has(n)) : [];
-    next.customGear = Array.isArray(next.customGear) ? [...new Set(next.customGear.filter(n => ITEM_BY_NAME.has(n)))] : [];
+    const rawExtras = Array.isArray(raw.gearExtras) ? raw.gearExtras : [];
+    const rawCustom = Array.isArray(raw.customGear) ? raw.customGear : [];
+    next.gearExtras = rawExtras.filter(n => ITEM_BY_NAME.has(n) && !ARMOR_NAMES.has(n));
+    next.customGear = [...new Set(rawCustom.filter(n => ITEM_BY_NAME.has(n) && !ARMOR_NAMES.has(n)))];
     next.customGear = pruneImplantDependents(next.customGear).list;
+    if (Object.prototype.hasOwnProperty.call(raw, 'armorBody') || Object.prototype.hasOwnProperty.call(raw, 'armorHead')) {
+        next.armorBody = ARMORS_BY_NAME.has(raw.armorBody) ? raw.armorBody : '';
+        next.armorHead = ARMORS_BY_NAME.has(raw.armorHead) ? raw.armorHead : '';
+    } else {
+        // Старые черновики: переносим броню из набора/своего комплекта в слоты.
+        const legacy = next.gearMode === 'custom'
+            ? rawCustom
+            : [...(PACKS[next.role]?.items || []), ...rawExtras];
+        const legacyArmors = legacy.map(n => ARMORS_BY_NAME.get(n)).filter(Boolean);
+        const best = legacyArmors.slice().sort((a, b) => (Number(b.sp) || 0) - (Number(a.sp) || 0))[0];
+        next.armorBody = best ? best.name : '';
+        next.armorHead = legacyArmors.some(a => a.name === BODYWEIGHT) ? BODYWEIGHT : '';
+    }
+    if (next.armorBody === BODYWEIGHT || next.armorHead === BODYWEIGHT) {
+        next.armorBody = BODYWEIGHT;
+        next.armorHead = BODYWEIGHT;
+    }
     next.notes = typeof next.notes === 'string' ? next.notes.slice(0, 600) : '';
     next.saved = Boolean(next.saved);
     next.name = typeof next.name === 'string' ? next.name.slice(0, 40) : '';
@@ -400,16 +433,42 @@ export class CharacterBuilder {
     packItems() { return this.pack().items.filter(n => ITEM_BY_NAME.has(n)); }
 
     selectedNames() {
-        if (this.state.gearMode === 'custom') return [...new Set(this.state.customGear)];
-        return [...new Set([...this.packItems(), ...this.state.gearExtras])];
+        const names = this.state.gearMode === 'custom'
+            ? [...new Set(this.state.customGear)]
+            : [...new Set([...this.packItems(), ...this.state.gearExtras])];
+        return names.filter(name => !ARMOR_NAMES.has(name));
     }
 
     gearSelection() {
-        const names = this.selectedNames();
-        const items = names.map(name => ({ name, ...ITEM_BY_NAME.get(name) })).filter(i => i.cat);
-        const cost = items.reduce((sum, i) => sum + (i.cost || 0), 0);
-        const armor = items.reduce((max, i) => Math.max(max, i.armor || 0), 0);
-        const hum = items.reduce((sum, i) => sum + (i.hum || 0), 0);
+        const baseItems = this.selectedNames()
+            .map(name => ({ name, ...ITEM_BY_NAME.get(name) }))
+            .filter(i => i.cat);
+        const bodyInfo = ARMORS_BY_NAME.get(this.state.armorBody) || null;
+        const headInfo = ARMORS_BY_NAME.get(this.state.armorHead) || null;
+        const armorItems = [];
+        let armorCost = 0;
+        if (bodyInfo) {
+            armorItems.push({
+                name: bodyInfo.name, label: `Тело · ${bodyInfo.name}`, cat: 'Броня',
+                cost: bodyInfo.cost, hum: 0, armor: Number(bodyInfo.sp) || 0, slot: 'body'
+            });
+            armorCost += bodyInfo.cost || 0;
+        }
+        if (headInfo) {
+            const coveredBySuit = Boolean(bodyInfo && bodyInfo.name === BODYWEIGHT && headInfo.name === BODYWEIGHT);
+            const cost = coveredBySuit ? 0 : (headInfo.cost || 0);
+            armorItems.push({
+                name: headInfo.name, label: `Голова · ${headInfo.name}${coveredBySuit ? ' (в костюме)' : ''}`, cat: 'Броня',
+                cost, hum: 0, armor: Number(headInfo.sp) || 0, slot: 'head'
+            });
+            armorCost += cost;
+        }
+        const items = [...baseItems, ...armorItems];
+        const cost = baseItems.reduce((sum, i) => sum + (i.cost || 0), 0) + armorCost;
+        const hum = baseItems.reduce((sum, i) => sum + (i.hum || 0), 0);
+        const armorBody = bodyInfo ? Number(bodyInfo.sp) || 0 : 0;
+        const armorHead = headInfo ? Number(headInfo.sp) || 0 : 0;
+        const armor = Math.max(armorBody, armorHead);
         const custom = this.state.gearMode === 'custom';
         return {
             mode: this.state.gearMode,
@@ -418,7 +477,12 @@ export class CharacterBuilder {
             items,
             title: custom ? 'Свой комплект' : this.pack().title,
             cost,
+            armorCost,
             armor,
+            armorBody,
+            armorHead,
+            bodyArmor: bodyInfo ? bodyInfo.name : '',
+            headArmor: headInfo ? headInfo.name : '',
             hum,
             remaining: BUDGET_GEAR - cost
         };
@@ -689,6 +753,8 @@ export class CharacterBuilder {
           <div class="gear-modes" id="gearModes" role="group" aria-label="Способ сборки снаряжения"></div>
           <div class="budget" id="gearBudget" role="status" aria-live="polite"></div>
 
+          <div class="armor-slots" id="armorSlots" aria-label="Броня: тело и голова"></div>
+
           <div id="gearPackPane">
             <div class="gear-pack" id="gearPack"></div>
             <div class="section-block">
@@ -718,7 +784,7 @@ export class CharacterBuilder {
             <div id="gearCatalog"></div>
           </div>
 
-          <p class="field-hint" style="margin-top: 10px">Импланты уменьшают Человечность и сгруппированы по категориям: опции вроде Киберглаза или Нейролинка доступны только после установки базового импланта. Если она опустится ниже 20, интерфейс предупредит о риске киберпсихоза. В своём наборе броня берётся по лучшему предмету.</p>
+          <p class="field-hint" style="margin-top: 10px">Броня выбирается отдельно для тела и головы: СП и штраф считаются по каждой зоне. Костюм Bodyweight закрывает обе зоны и оплачивается один раз. Импланты уменьшают Человечность и сгруппированы по категориям: опции вроде Киберглаза или Нейролинка доступны только после установки базового импланта. Если она опустится ниже 20, интерфейс предупредит о риске киберпсихоза.</p>
         </section>
 
         <section class="step-section" id="step-6" data-step="6" hidden aria-labelledby="stepTitle">
@@ -770,7 +836,7 @@ export class CharacterBuilder {
         <div class="pv-tiles">
           <div class="pv-tile"><span>ПЗ</span><strong id="pvHp">—</strong><small>здоровье</small></div>
           <div class="pv-tile"><span>Человечность</span><strong id="pvHum">—</strong><small id="pvHumNote">ЭМП × 10</small></div>
-          <div class="pv-tile"><span>Броня</span><strong id="pvArmor">—</strong><small>СП</small></div>
+          <div class="pv-tile"><span>Броня</span><strong id="pvArmor">—</strong><small>тело / голова</small></div>
           <div class="pv-tile"><span>Остаток</span><strong id="pvMoney">—</strong><small>eb</small></div>
         </div>
 
@@ -937,6 +1003,9 @@ export class CharacterBuilder {
         this.state.role = name;
         this.state.skills = { ...(roleTemplates[name] || {}) };
         this.state.gearExtras = [];
+        const armor = packArmorDefaults(name);
+        this.state.armorBody = armor.body;
+        this.state.armorHead = armor.head;
         this.state.roleRank = 4;
         this._markDirty();
         this.renderAll();
@@ -1146,7 +1215,9 @@ export class CharacterBuilder {
         const gear = this.gearSelection();
         const remaining = gear.remaining;
         const custom = gear.mode === 'custom';
-        const packCost = this.packItems().reduce((sum, name) => sum + (ITEM_BY_NAME.get(name)?.cost || 0), 0);
+        const packCost = this.packItems()
+            .filter(name => !ARMOR_NAMES.has(name))
+            .reduce((sum, name) => sum + (ITEM_BY_NAME.get(name)?.cost || 0), 0) + gear.armorCost;
 
         $('#gearModes', this.root).innerHTML = [
             { id: 'pack', title: 'Набор роли', note: 'Готовый комплект', iconName: 'shield' },
@@ -1178,6 +1249,8 @@ export class CharacterBuilder {
                         : `Осталось ${fmt(remaining)} eb. Можно добавить дополнения ниже.`}</div>`;
         budget.classList.toggle('is-over', remaining < 0);
 
+        this.renderArmorSlots();
+
         $('#gearPackPane', this.root).hidden = custom;
         $('#gearCustom', this.root).hidden = !custom;
         if (custom) {
@@ -1186,6 +1259,61 @@ export class CharacterBuilder {
             this.renderPackGear(packCost);
         }
         this.renderPreview();
+    }
+
+    renderArmorSlots() {
+        const box = $('#armorSlots', this.root);
+        if (!box) return;
+        const renderSlot = (key, label) => {
+            const value = key === 'body' ? this.state.armorBody : this.state.armorHead;
+            const info = ARMORS_BY_NAME.get(value);
+            const options = ['<option value="">Нет</option>', ...WEARABLE_ARMORS.map(a => {
+                const selected = a.name === value ? ' selected' : '';
+                return `<option value="${esc(a.name)}"${selected}>${esc(a.name)} · СП ${a.sp} · ${fmt(a.cost)} eb</option>`;
+            })].join('');
+            const meta = info
+                ? `СП ${info.sp} · штраф ${info.penalty || 0} · ${fmt(info.cost)} eb${info.name === BODYWEIGHT ? ' · закрывает обе зоны' : ''}`
+                : 'Слот пуст';
+            return `<label class="armor-slot">
+          <span class="as-label">${label}</span>
+          <select class="select armor-select" data-armor-slot="${key}" aria-label="Броня: ${label}">${options}</select>
+          <span class="as-meta" data-armor-sp="${key}">${meta}</span>
+        </label>`;
+        };
+        box.innerHTML = `
+      <div class="armor-slots-head">
+        <h4>${icon('shield', { size: 15, className: 'icon' })} Броня тела и головы</h4>
+        <span>СП и штраф — по зонам</span>
+      </div>
+      <div class="armor-slot-grid">
+        ${renderSlot('body', 'Тело')}
+        ${renderSlot('head', 'Голова')}
+      </div>`;
+    }
+
+    setArmorSlot(slot, value) {
+        if (slot !== 'body' && slot !== 'head') return;
+        const next = value && ARMORS_BY_NAME.has(value) ? value : '';
+        if (slot === 'body') {
+            const wasSuit = this.state.armorBody === BODYWEIGHT;
+            this.state.armorBody = next;
+            if (next === BODYWEIGHT) this.state.armorHead = BODYWEIGHT;
+            else if (wasSuit && this.state.armorHead === BODYWEIGHT) this.state.armorHead = '';
+        } else {
+            const wasSuit = this.state.armorHead === BODYWEIGHT;
+            this.state.armorHead = next;
+            if (next === BODYWEIGHT) this.state.armorBody = BODYWEIGHT;
+            else if (wasSuit && this.state.armorBody === BODYWEIGHT) this.state.armorBody = '';
+        }
+        this._markDirty();
+        this.renderGear();
+        this.renderSummary();
+        const select = this.root.querySelector(`#armorSlots [data-armor-slot="${slot}"]`);
+        if (select) select.focus();
+        const gear = this.gearSelection();
+        if (gear.cost > BUDGET_GEAR) {
+            this.showToast(`Бюджет превышен на ${fmt(gear.cost - BUDGET_GEAR)} eb. Уберите лишнее.`);
+        }
     }
 
     renderPackGear(packCost) {
@@ -1197,9 +1325,9 @@ export class CharacterBuilder {
           <h3>${icon('shield', { size: 16, className: 'icon' })} ${esc(gear.pack.title)}</h3>
           <span class="pack-cost">${fmt(packCost)} eb</span>
         </div>
-        <p>${esc(gear.pack.desc)} Броня: СП ${gear.armor}. Начальная потеря Человечности: ${gear.hum}.</p>
+        <p>${esc(gear.pack.desc)} Броня: тело СП ${gear.armorBody}, голова СП ${gear.armorHead}. Начальная потеря Человечности: ${gear.hum}.</p>
         <div class="pack-items">
-          ${gear.pack.items.map(name => `<span class="item-pill">${icon('check', { size: 12, className: 'icon' })} ${esc(name)}</span>`).join('')}
+          ${[...gear.pack.items.filter(name => !ARMOR_NAMES.has(name)), ...(gear.bodyArmor ? [`Тело · ${gear.bodyArmor}`] : []), ...(gear.headArmor ? [`Голова · ${gear.headArmor}${gear.headArmor === BODYWEIGHT && gear.bodyArmor === BODYWEIGHT ? ' (обе зоны)' : ''}`] : [])].map(name => `<span class="item-pill">${icon('check', { size: 12, className: 'icon' })} ${esc(name)}</span>`).join('')}
         </div>`;
         }
         const extras = $('#gearExtras', this.root);
@@ -1226,7 +1354,7 @@ export class CharacterBuilder {
         const summary = $('#gearCustomSummary', this.root);
         if (summary) {
             summary.innerHTML = gear.items.length
-                ? `Выбрано <strong>${gear.items.length}</strong> · СП <strong>${gear.armor}</strong> · Человечность <strong>−${gear.hum}</strong>`
+                ? `Выбрано <strong>${gear.items.length}</strong> · СП тела <strong>${gear.armorBody}</strong> / головы <strong>${gear.armorHead}</strong> · Человечность <strong>−${gear.hum}</strong>`
                 : 'Ничего не выбрано. Набор роли можно взять как основу и убрать лишнее.';
         }
 
@@ -1312,7 +1440,7 @@ export class CharacterBuilder {
     }
 
     toggleCustomGear(name, checked) {
-        if (!ITEM_BY_NAME.has(name)) return;
+        if (!ITEM_BY_NAME.has(name) || ARMOR_NAMES.has(name)) return;
         const item = ITEM_BY_NAME.get(name);
         let removed = [];
         if (checked) {
@@ -1363,8 +1491,11 @@ export class CharacterBuilder {
     }
 
     seedCustomGear() {
-        const pruned = pruneImplantDependents(this.packItems());
+        const pruned = pruneImplantDependents(this.packItems().filter(n => !ARMOR_NAMES.has(n)));
         this.state.customGear = pruned.list;
+        const armor = packArmorDefaults(this.state.role);
+        this.state.armorBody = armor.body;
+        this.state.armorHead = armor.head;
         this._markDirty();
         this.renderGear();
         this.showToast(pruned.removed.length
@@ -1373,13 +1504,21 @@ export class CharacterBuilder {
     }
 
     clearCustomGear() {
-        if (!this.state.customGear.length) return;
-        const snapshot = [...this.state.customGear];
+        if (!this.state.customGear.length && !this.state.armorBody && !this.state.armorHead) return;
+        const snapshot = {
+            customGear: [...this.state.customGear],
+            armorBody: this.state.armorBody,
+            armorHead: this.state.armorHead
+        };
         this.state.customGear = [];
+        this.state.armorBody = '';
+        this.state.armorHead = '';
         this._markDirty();
         this.renderGear();
-        this.showToast('Свой комплект очищен.', 'Вернуть', () => {
-            this.state.customGear = snapshot;
+        this.showToast('Свой комплект и броня очищены.', 'Вернуть', () => {
+            this.state.customGear = snapshot.customGear;
+            this.state.armorBody = snapshot.armorBody;
+            this.state.armorHead = snapshot.armorHead;
             this._markDirty();
             this.renderGear();
             this.hideToast();
@@ -1427,7 +1566,8 @@ export class CharacterBuilder {
           <div class="summary-list">
             <div class="kv"><span>Пункты здоровья</span><strong>${this.hpValue()}</strong></div>
             <div class="kv"><span>Человечность</span><strong class="${this.humanityValue() < 20 ? 'is-danger' : 'is-accent'}">${this.humanityValue()}</strong></div>
-            <div class="kv"><span>Броня</span><strong>СП ${gear.armor}</strong></div>
+            <div class="kv"><span>Броня · тело</span><strong>${gear.bodyArmor ? `${esc(gear.bodyArmor)} · СП ${gear.armorBody}` : 'нет'}</strong></div>
+            <div class="kv"><span>Броня · голова</span><strong>${gear.headArmor ? `${esc(gear.headArmor)} · СП ${gear.armorHead}` : 'нет'}</strong></div>
             <div class="kv"><span>Инициатива</span><strong>1d10+${this.statValue('REF')}</strong></div>
             <div class="kv"><span>Снаряжение</span><strong>${fmt(gear.cost)} eb</strong></div>
             <div class="kv"><span>Сборка</span><strong>${gear.mode === 'custom' ? 'свой набор' : 'набор роли'}</strong></div>
@@ -1443,7 +1583,7 @@ export class CharacterBuilder {
         <div class="summary-block">
           <h4>Снаряжение</h4>
           <div class="summary-list">
-            ${gear.items.length ? gear.items.map(item => `<div class="kv"><span>${esc(item.name)}${this.state.gearExtras.includes(item.name) && gear.mode === 'pack' ? ' · дополнение' : ''}</span><strong>${fmt(item.cost)} eb</strong></div>`).join('') : '<div class="kv"><span>Ничего не выбрано</span><strong>—</strong></div>'}
+            ${gear.items.length ? gear.items.map(item => `<div class="kv"><span>${esc(item.label || item.name)}${!item.slot && this.state.gearExtras.includes(item.name) && gear.mode === 'pack' ? ' · дополнение' : ''}</span><strong>${item.slot && item.cost === 0 ? 'входит в костюм' : `${fmt(item.cost)} eb`}</strong></div>`).join('') : '<div class="kv"><span>Ничего не выбрано</span><strong>—</strong></div>'}
           </div>
           <p class="mini-note">${gear.items.length} предметов · итого ${fmt(gear.cost)} eb · осталось ${fmt(gear.remaining)} eb.</p>
         </div>`;
@@ -1492,7 +1632,7 @@ export class CharacterBuilder {
         const humNote = $('#pvHumNote', this.root);
         if (humNote) humNote.textContent = this.state.saved && hum < 20 ? 'риск киберпсихоза' : (gear.hum ? `−${gear.hum} импланты` : 'ЭМП × 10');
         const armor = $('#pvArmor', this.root);
-        if (armor) armor.textContent = gear.armor;
+        if (armor) armor.textContent = `${gear.armorBody} / ${gear.armorHead}`;
         const money = $('#pvMoney', this.root);
         if (money) {
             money.textContent = fmt(remaining);
@@ -1521,7 +1661,7 @@ export class CharacterBuilder {
         if (pvGear) {
             pvGear.innerHTML = `
         <div class="pv-gear-line">${icon('shield', { size: 13, className: 'icon' })} ${esc(gear.title)}</div>
-        <div class="pv-gear-line">${icon('briefcase', { size: 13, className: 'icon' })} ${gear.items.length} предметов · СП ${gear.armor}</div>`;
+        <div class="pv-gear-line">${icon('briefcase', { size: 13, className: 'icon' })} ${gear.items.length} предметов · СП тела ${gear.armorBody} / головы ${gear.armorHead}</div>`;
         }
         this.renderSaveState();
     }
@@ -1570,6 +1710,9 @@ export class CharacterBuilder {
         this.state.gearMode = 'pack';
         this.state.gearExtras = [];
         this.state.customGear = [];
+        const armor = packArmorDefaults(this.state.role);
+        this.state.armorBody = armor.body;
+        this.state.armorHead = armor.head;
         this.state.saved = false;
         this.state.step = 6;
         this._markDirty();
@@ -1599,6 +1742,9 @@ export class CharacterBuilder {
         this.state.gearMode = 'pack';
         this.state.gearExtras = [];
         this.state.customGear = [];
+        const armor = packArmorDefaults(role);
+        this.state.armorBody = armor.body;
+        this.state.armorHead = armor.head;
         this.state.saved = false;
         this.state.step = 6;
         this._markDirty();
@@ -1686,10 +1832,8 @@ export class CharacterBuilder {
         const gear = this.gearSelection();
         const weapons = gear.items.filter(i => i.cat === 'Оружие').map(i => i.name);
         const cyberware = gear.items.filter(i => i.cat === 'Импланты').map(i => i.name);
-        const armorItems = gear.items.filter(i => i.cat === 'Броня');
-        const bestArmor = armorItems.slice().sort((a, b) => (b.armor || 0) - (a.armor || 0))[0];
-        const bodyArmor = bestArmor ? bestArmor.name : '';
-        const headArmor = bestArmor && bestArmor.name === 'Костюм Bodyweight' ? bestArmor.name : '';
+        const bodyArmor = ARMORS_BY_NAME.has(this.state.armorBody) ? this.state.armorBody : '';
+        const headArmor = ARMORS_BY_NAME.has(this.state.armorHead) ? this.state.armorHead : '';
         const misc = gear.items
             .filter(i => i.cat !== 'Оружие' && i.cat !== 'Импланты' && i.cat !== 'Броня')
             .map(i => i.name);
@@ -1877,7 +2021,9 @@ export class CharacterBuilder {
 
         this.root.addEventListener('change', (event) => {
             const target = event.target;
-            if (target.matches('[data-extra]')) {
+            if (target.matches('[data-armor-slot]')) {
+                this.setArmorSlot(target.dataset.armorSlot, target.value);
+            } else if (target.matches('[data-extra]')) {
                 this.toggleExtra(target.dataset.extra, target.checked);
             } else if (target.matches('[data-custom]')) {
                 this.toggleCustomGear(target.dataset.custom, target.checked);
