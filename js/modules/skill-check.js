@@ -2,7 +2,7 @@
 // Калькулятор проверок навыков на странице «Персонаж → Основное».
 
 import { allSkills, roleTemplates } from '../data/skills-data.js';
-import { loadCharacter } from '../storage.js';
+import { loadCharacter, saveCharacter } from '../storage.js';
 
 const STAT_NAMES = {
     INT: 'ИНТ', REF: 'РЕФ', DEX: 'ЛВК', TECH: 'ТЕХ', COOL: 'КРУТ',
@@ -28,6 +28,7 @@ export class SkillCheckCalculator {
     constructor() {
         this.history = [];      // последние 5 бросков
         this.maxHistory = 5;
+        this._suppressLuckRecalc = false;
 
         this.selectEl = document.getElementById('skillCheckSkill');
         this.formulaEl = document.getElementById('skillCheckFormula');
@@ -129,9 +130,38 @@ export class SkillCheckCalculator {
                 this.rollBtn?.addEventListener('click', () => {
             const d10 = Math.floor(Math.random() * 10) + 1;
             this.d10El.value = d10;
+
+            // УДЧ, введённая в поле, тратится именно в момент броска.
+            const hasSkill = Boolean(this.selectEl.value);
+            const requested = Math.max(0, parseInt(this.luckEl?.value, 10) || 0);
+            const char = loadCharacter() || {};
+            const maxLuck = (char.baseStats && char.baseStats.LUCK) || char.LUCK || 6;
+            const currentLuck = Math.min(
+                char.currentLuck !== undefined ? Math.max(0, Number(char.currentLuck) || 0) : maxLuck,
+                maxLuck
+            );
+            const spend = hasSkill ? Math.min(requested, currentLuck) : 0;
+            if (hasSkill && this.luckEl && spend !== requested) this.luckEl.value = spend;
+
+            // Считаем итог и пишем бросок в историю до обнуления поля УДЧ.
             this.recalculate();
+
+            if (spend > 0) {
+                if (this.luckEl) this.luckEl.value = 0;
+                if (window.quickStats && typeof window.quickStats.spendLuck === 'function') {
+                    // Не пересчитываем итог броска после списания пула — он уже показан.
+                    this._suppressLuckRecalc = true;
+                    try { window.quickStats.spendLuck(spend); }
+                    finally { this._suppressLuckRecalc = false; }
+                } else {
+                    char.currentLuck = currentLuck - spend;
+                    saveCharacter(char);
+                    window.dispatchEvent(new Event('luckChanged'));
+                }
+                this.refreshLuckMax();
+            }
             // [QUICK-STATS] сообщаем системе о броске
-            window.dispatchEvent(new CustomEvent('skillCheckRolled', { detail: { d10 } }));
+            window.dispatchEvent(new CustomEvent('skillCheckRolled', { detail: { d10, luckSpent: spend } }));
         });
 
                 this.resetBtn?.addEventListener('click', () => {
@@ -144,7 +174,7 @@ export class SkillCheckCalculator {
         // Реакция на изменение пула УДЧ (клик в баре)
         window.addEventListener('luckChanged', () => {
             this.refreshLuckMax();
-            this.recalculate();
+            if (!this._suppressLuckRecalc) this.recalculate();
         });
     }
 
