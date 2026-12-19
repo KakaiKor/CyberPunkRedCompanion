@@ -660,7 +660,7 @@ export class CharacterBuilder {
           <div class="budget" id="statBudget" role="status" aria-live="polite"></div>
           <div class="stat-grid" id="statGrid"></div>
           <div class="derived-grid" id="derivedGrid" aria-label="Производные характеристики"></div>
-          <p class="field-hint" style="margin-top: 10px">Каждая характеристика от 2 до 8. ПЗ и Человечность пересчитываются автоматически — вручную ничего считать не нужно.</p>
+          <p class="field-hint" style="margin-top: 10px">Каждая характеристика от 2 до 8. Значение можно ввести с клавиатуры или менять кнопками − / +. ПЗ и Человечность пересчитываются автоматически — вручную ничего считать не нужно.</p>
         </section>
 
         <section class="step-section" id="step-4" data-step="4" hidden aria-labelledby="stepTitle">
@@ -950,6 +950,29 @@ export class CharacterBuilder {
 
     /* ---------- шаг 3: характеристики ---------- */
     renderStats() {
+        this.renderStatBudget();
+        const remaining = BUDGET_STATS - this.statsSpent();
+
+        const grid = $('#statGrid', this.root);
+        if (grid) {
+            grid.innerHTML = STATS.map(stat => {
+                const value = this.statValue(stat.key);
+                return `<div class="stat-row">
+          <span class="stat-abbr" aria-hidden="true">${stat.short}</span>
+          <span class="stat-meta"><strong>${stat.name}</strong><small>${stat.desc}</small></span>
+          <span class="stat-controls" role="group" aria-label="${stat.name}">
+            <button type="button" class="stat-btn" data-stat="${stat.key}" data-delta="-1" aria-label="Уменьшить: ${stat.name}" ${value <= 2 ? 'disabled' : ''}>−</button>
+            <input type="number" class="stat-val stat-input" data-stat-input="${stat.key}" value="${value}" min="2" max="8" step="1" inputmode="numeric" autocomplete="off" aria-label="${stat.name}: значение от 2 до 8" title="Введите значение от 2 до 8">
+            <button type="button" class="stat-btn" data-stat="${stat.key}" data-delta="1" aria-label="Увеличить: ${stat.name}" ${value >= 8 || remaining <= 0 ? 'disabled' : ''}>+</button>
+          </span>
+        </div>`;
+            }).join('');
+        }
+
+        this.renderDerived();
+    }
+
+    renderStatBudget() {
         const budget = $('#statBudget', this.root);
         if (!budget) return;
         const spent = this.statsSpent();
@@ -962,32 +985,50 @@ export class CharacterBuilder {
       <div class="budget-track" aria-hidden="true"><span style="width:${Math.min(100, Math.max(0, spent / BUDGET_STATS * 100))}%"></span></div>
       <div class="budget-note">${remaining === 0 ? 'Бюджет распределён полностью — можно переходить дальше.' : remaining > 0 ? `Можно добавить ещё ${remaining} ${plural(remaining, 'очко', 'очка', 'очков')}.` : 'Перерасход: уберите лишние очки.'}</div>`;
         budget.classList.toggle('is-over', remaining < 0);
+    }
 
-        const grid = $('#statGrid', this.root);
-        if (grid) {
-            grid.innerHTML = STATS.map(stat => {
-                const value = this.statValue(stat.key);
-                return `<div class="stat-row">
-          <span class="stat-abbr" aria-hidden="true">${stat.short}</span>
-          <span class="stat-meta"><strong>${stat.name}</strong><small>${stat.desc}</small></span>
-          <span class="stat-controls" role="group" aria-label="${stat.name}">
-            <button type="button" class="stat-btn" data-stat="${stat.key}" data-delta="-1" aria-label="Уменьшить: ${stat.name}" ${value <= 2 ? 'disabled' : ''}>−</button>
-            <output class="stat-val" aria-label="${stat.name}: ${value}">${value}</output>
-            <button type="button" class="stat-btn" data-stat="${stat.key}" data-delta="1" aria-label="Увеличить: ${stat.name}" ${value >= 8 || remaining <= 0 ? 'disabled' : ''}>+</button>
-          </span>
-        </div>`;
-            }).join('');
-        }
-
+    renderDerived() {
         const derived = $('#derivedGrid', this.root);
-        if (derived) {
-            const loss = this.gearSelection().hum;
-            derived.innerHTML = `
+        if (!derived) return;
+        const loss = this.gearSelection().hum;
+        derived.innerHTML = `
         <div class="derived-tile is-hp"><span>ПЗ</span><strong>${this.hpValue()}</strong><small>10 + 5 × ср. ТЕЛО/ВОЛЯ</small></div>
         <div class="derived-tile is-hum"><span>Человечность</span><strong>${this.humanityValue()}</strong><small>${loss ? `−${loss} от имплантов` : 'ЭМП × 10'}</small></div>
         <div class="derived-tile is-move"><span>Скорость</span><strong>${this.statValue('MOVE')}</strong><small>движение за раунд</small></div>
         <div class="derived-tile is-ref"><span>Инициатива</span><strong>1d10+${this.statValue('REF')}</strong><small>проверка РЕФ</small></div>`;
+    }
+
+    // Живое обновление бюджета/производных/кнопок при ручном вводе значения
+    syncStatsPanels() {
+        this.renderStatBudget();
+        this.renderDerived();
+        const remaining = BUDGET_STATS - this.statsSpent();
+        this.root.querySelectorAll('#statGrid .stat-row').forEach(row => {
+            const input = row.querySelector('[data-stat-input]');
+            if (!input) return;
+            const value = this.statValue(input.dataset.statInput);
+            const minus = row.querySelector('.stat-btn[data-delta="-1"]');
+            const plus = row.querySelector('.stat-btn[data-delta="1"]');
+            if (minus) minus.disabled = value <= 2;
+            if (plus) plus.disabled = value >= 8 || remaining <= 0;
+        });
+        this.renderRoleDetail();
+        this.renderPreview();
+    }
+
+    commitStatInput(input) {
+        const key = input.dataset.statInput;
+        const parsed = parseInt(input.value, 10);
+        const value = Number.isFinite(parsed)
+            ? Math.min(8, Math.max(2, Math.round(parsed)))
+            : this.statValue(key);
+        if (this.state.stats[key] !== value) {
+            this.state.stats[key] = value;
+            this._markDirty();
         }
+        input.value = value;
+        input.dataset.prevValue = String(value);
+        this.syncStatsPanels();
     }
 
     changeStat(key, delta) {
@@ -1848,6 +1889,8 @@ export class CharacterBuilder {
             } else if (target.id === 'cpAvatarInput') {
                 this.handleAvatarFile(target.files && target.files[0]);
                 target.value = '';
+            } else if (target.matches('[data-stat-input]')) {
+                this.commitStatInput(target);
             }
         });
 
@@ -1866,10 +1909,56 @@ export class CharacterBuilder {
             } else if (target.id === 'cpNotes') {
                 this.state.notes = target.value.slice(0, 600);
                 this._scheduleSave();
+            } else if (target.matches('[data-stat-input]')) {
+                // Снимок значения до первой правки — для отката по Escape,
+                // даже если focusin не сработал (программный фокус и т.п.).
+                if (target.dataset.prevValue === undefined) {
+                    target.dataset.prevValue = String(this.statValue(target.dataset.statInput));
+                }
+                const raw = target.value.trim();
+                if (!/^\d+$/.test(raw)) return;
+                const value = Number(raw);
+                if (value < 2 || value > 8) return;
+                const key = target.dataset.statInput;
+                if (this.state.stats[key] === value) return;
+                this.state.stats[key] = value;
+                this._markDirty();
+                this.syncStatsPanels();
             }
         });
 
+        this.root.addEventListener('focusin', (event) => {
+            const input = event.target.closest?.('[data-stat-input]');
+            if (!input) return;
+            input.dataset.prevValue = String(this.statValue(input.dataset.statInput));
+            requestAnimationFrame(() => {
+                if (document.activeElement === input) input.select();
+            });
+        });
+
         this.root.addEventListener('keydown', (event) => {
+            const statInput = event.target.closest?.('[data-stat-input]');
+            if (statInput) {
+                if (event.key === 'Enter') {
+                    event.preventDefault();
+                    statInput.blur();
+                    return;
+                }
+                if (event.key === 'Escape') {
+                    event.preventDefault();
+                    const key = statInput.dataset.statInput;
+                    const prevRaw = parseInt(statInput.dataset.prevValue, 10);
+                    const prev = Number.isFinite(prevRaw) ? prevRaw : this.statValue(key);
+                    if (this.state.stats[key] !== prev) {
+                        this.state.stats[key] = prev;
+                        this._markDirty();
+                    }
+                    statInput.value = prev;
+                    this.syncStatsPanels();
+                    statInput.blur();
+                    return;
+                }
+            }
             if (event.key === 'Enter' && event.target.id === 'cpName') {
                 event.preventDefault();
                 this.nextStep();

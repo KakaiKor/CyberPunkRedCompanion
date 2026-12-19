@@ -353,7 +353,17 @@
 }
 .cp-builder .stat-btn:hover:not(:disabled) { border-color: var(--cyan); color: var(--cyan); background: var(--cyan-soft); }
 .cp-builder .stat-btn:disabled { opacity: .3; cursor: not-allowed; }
-.cp-builder .stat-val { width: 26px; text-align: center; font-family: var(--mono); font-size: 16px; font-weight: 700; color: var(--text); }
+.cp-builder .stat-val {
+  width: 42px; height: 32px; padding: 0 2px;
+  text-align: center; font-family: var(--mono); font-size: 16px; font-weight: 700; color: var(--text);
+  background: transparent; border: 1px solid transparent; border-radius: 8px;
+  -moz-appearance: textfield; appearance: textfield;
+  transition: border-color .15s, background .15s, color .15s;
+}
+.cp-builder .stat-val::-webkit-outer-spin-button,
+.cp-builder .stat-val::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.cp-builder .stat-input:hover { border-color: var(--border); background: var(--surface-3); }
+.cp-builder .stat-input:focus { outline: none; border-color: var(--cyan); background: var(--cyan-soft); color: var(--cyan); }
 .cp-builder .derived-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
 .cp-builder .derived-tile {
   padding: 10px 12px; border-radius: 10px;
@@ -710,6 +720,7 @@
 .cp-builder .skill-row { gap: 6px; padding: 7px 8px; }
 .cp-builder .skill-tags { display: none; }
 .cp-builder .skill-controls .stat-btn { width: 28px; height: 28px; }
+.cp-builder .stat-val { width: 38px; }
 .cp-builder .skill-controls { gap: 2px; }
 .cp-builder .skill-total { width: 28px; font-size: 12px; }
 .cp-builder .gear-modes { grid-template-columns: minmax(0, 1fr); }
