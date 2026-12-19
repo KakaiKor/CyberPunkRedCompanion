@@ -80,146 +80,6 @@ function importAllData(file) {
     };
     reader.readAsText(file);
 }
-function renderDevelopmentTab() {
-    const container = document.getElementById('developmentContainer');
-    if (!container) return;
-
-    const char = getCharacterWithIP();
-    if (!char) {
-        container.innerHTML = '<p class="note">Сначала создайте персонажа.</p>';
-        return;
-    }
-
-    const ip = char.ip || { available: 0, spent: 0, totalEarned: 0, history: [] };
-    const available = ip.available || 0;
-    const spent = ip.spent || 0;
-    const totalEarned = ip.totalEarned || 0;
-
-    let html = `
-        <div class="dev-header">
-            <h3>📈 Развитие персонажа</h3>
-            <div class="dev-summary">
-                <span class="ip-available">💰 Доступно IP: <strong>${available}</strong></span>
-                <span class="ip-spent">📊 Потрачено: ${spent}</span>
-                <span class="ip-total">📈 Всего заработано: ${totalEarned}</span>
-            </div>
-        </div>
-    `;
-
-    // Ролевой ранг
-    const roleRank = char.roleRank || 4;
-    const nextRank = roleRank + 1;
-    const roleCost = nextRank * 60;
-    const canAffordRole = available >= roleCost;
-    html += `
-        <div class="dev-role-block">
-            <h4>🎯 Ролевой навык: <strong>${char.role || '—'}</strong> (ранг ${roleRank})</h4>
-            <div class="dev-role-action">
-                <label>Повысить до ${nextRank} (стоимость: ${roleCost} IP)</label>
-                <div class="dev-input-group">
-                    <input type="number" class="dev-role-levels" min="1" max="${10 - roleRank}" value="1" step="1">
-                    <button class="upgrade-role-btn" ${!canAffordRole ? 'disabled' : ''}>Повысить</button>
-                </div>
-                ${!canAffordRole ? `<span class="dev-warning">Недостаточно IP</span>` : ''}
-            </div>
-        </div>
-    `;
-
-    // Навыки
-    const skillsList = getUpgradeableSkills(char);
-    if (skillsList.length === 0) {
-        html += `<p class="note">Все навыки достигли максимума (10).</p>`;
-    } else {
-        html += `
-            <div class="dev-skills-block">
-                <h4>📚 Навыки</h4>
-                <div class="dev-skills-grid">
-        `;
-        for (const skill of skillsList) {
-            const maxLevels = skill.maxLevels;
-            const canAfford = skill.canAfford;
-            html += `
-                <div class="dev-skill-item" data-skill="${skill.name}">
-                    <span class="dev-skill-name">${skill.name}</span>
-                    <span class="dev-skill-level">${skill.currentLevel} → ${skill.nextLevel} (×${skill.costMult})</span>
-                    <span class="dev-skill-cost ${canAfford ? 'affordable' : 'expensive'}">${skill.costForOne} IP</span>
-                    <div class="dev-input-group">
-                        <input type="number" class="dev-skill-levels" min="1" max="${maxLevels}" value="1" step="1" ${!canAfford ? 'disabled' : ''}>
-                        <button class="upgrade-skill-btn" data-skill="${skill.name}" ${!canAfford ? 'disabled' : ''}>Повысить</button>
-                    </div>
-                    ${!canAfford ? `<span class="dev-warning">Недостаточно IP</span>` : ''}
-                </div>
-            `;
-        }
-        html += `</div></div>`;
-    }
-
-    // История
-    const history = ip.history || [];
-    html += `
-        <div class="dev-history-block">
-            <h4>📜 История повышений</h4>
-            <ul>
-                ${history.length === 0 ? '<li>Пока нет повышений</li>' :
-                history.slice(-10).reverse().map(h =>
-                    `<li>${h.date.slice(0,10)}: ${h.name} ${h.from}→${h.to} (${h.cost} IP${h.levels > 1 ? `, +${h.levels} уровней` : ''})</li>`
-                ).join('')}
-            </ul>
-        </div>
-    `;
-
-    container.innerHTML = html;
-
-    // Обработчики для навыков
-    container.querySelectorAll('.upgrade-skill-btn').forEach(btn => {
-        btn.addEventListener('click', function() {
-            const skillName = this.dataset.skill;
-            const item = this.closest('.dev-skill-item');
-            const levelsInput = item.querySelector('.dev-skill-levels');
-            const levels = parseInt(levelsInput.value) || 1;
-
-            const char = getCharacterWithIP();
-            const result = upgradeSkill(char, skillName, levels);
-            if (result.success) {
-                renderDevelopmentTab(); // Обновляем UI
-                if (window.characterHelper) window.characterHelper.displaySavedCharacterCard();
-                alert(result.message);
-            } else {
-                alert(result.message);
-            }
-        });
-    });
-
-    // Обработчики для ролевого ранга
-    container.querySelector('.upgrade-role-btn')?.addEventListener('click', function() {
-        const levelsInput = this.closest('.dev-role-action').querySelector('.dev-role-levels');
-        const levels = parseInt(levelsInput.value) || 1;
-        const char = getCharacterWithIP();
-        const result = upgradeRoleRank(char, levels);
-        if (result.success) {
-            renderDevelopmentTab();
-            if (window.characterHelper) window.characterHelper.displaySavedCharacterCard();
-            alert(result.message);
-        } else {
-            alert(result.message);
-        }
-    });
-
-    // Динамическое обновление доступности при изменении количества уровней
-    container.querySelectorAll('.dev-skill-levels, .dev-role-levels').forEach(input => {
-        input.addEventListener('input', function() {
-            const item = this.closest('.dev-skill-item') || this.closest('.dev-role-action');
-            const btn = item.querySelector('button');
-            const maxLevels = parseInt(this.max) || 1;
-            const val = parseInt(this.value) || 1;
-            if (val < 1) this.value = 1;
-            if (val > maxLevels) this.value = maxLevels;
-            // Можно пересчитать стоимость, но для простоты оставляем как есть
-        });
-    });
-}
-document.querySelector('.sub-tab-btn[data-sub="char-development"]')?.addEventListener('click', renderDevelopmentTab);
-
 function addRangedWeapon() {
     let newWeapon = { name: prompt("Название:") || "Новое", skill: prompt("Навык:") || "Короткоствольное", dmg: prompt("Урон:") || "2d6", mag: parseInt(prompt("Магазин:")||"10"), rof: parseInt(prompt("СКОР:")||"2"), hands: parseInt(prompt("Рук:")||"1"), conceal: prompt("Скрыть (да/нет):")||"да", cost: parseInt(prompt("Цена:")||"100"), notes: "" };
     rangedWeapons.push(newWeapon);
@@ -1640,123 +1500,181 @@ if (openModalBtn && wizardModal) {
     // ========== РАЗВИТИЕ ПЕРСОНАЖА (IP) ==========
 window.renderDevelopmentTab = function() {
     const container = document.getElementById('developmentContainer');
-    if (!container) {
-        console.warn('developmentContainer не найден');
-        return;
-    }
+    if (!container) return;
 
     const char = getCharacterWithIP();
     if (!char) {
-        container.innerHTML = '<p class="note">Сначала создайте персонажа.</p>';
+        container.innerHTML = `
+            <div class="dev-empty">
+                ${icon('sparkles', { size: 28 })}
+                <strong>Сначала создайте персонажа</strong>
+                <span>Развитие станет доступно после сохранения героя в конструкторе.</span>
+            </div>`;
         return;
     }
 
-    const ip = char.ip || { available: 0, spent: 0, totalEarned: 0, history: [] };
+    const ip = char.ip || { totalEarned: 0, spent: 0, available: 0, history: [] };
     const available = ip.available || 0;
     const spent = ip.spent || 0;
     const totalEarned = ip.totalEarned || 0;
 
-    let html = `
-        <div class="dev-header">
-            <h3>📈 Развитие персонажа</h3>
-            <div class="dev-summary">
-                <span class="ip-available">💰 Доступно IP: <strong>${available}</strong></span>
-                <span class="ip-spent">📊 Потрачено: ${spent}</span>
-                <span class="ip-total">📈 Всего заработано: ${totalEarned}</span>
-            </div>
-        </div>
-    `;
-
-    // Блок добавления IP
-    html += `
-        <div class="dev-add-ip" style="background:#0f1219; padding:12px 16px; border-radius:16px; margin-bottom:20px; display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
-            <span style="font-weight:bold; color:#ff9a3c;">➕ Добавить IP:</span>
-            <input type="number" id="addIpInput" min="1" value="10" step="1" style="width:80px; padding:6px; background:#1e2530; border:1px solid #2a3342; border-radius:8px; color:#fff;">
-            <button id="addIpBtn" class="upgrade-role-btn" style="padding:6px 16px;">Добавить</button>
-            <span style="font-size:0.8rem; color:#9aa4bf;">(для GM или тестирования)</span>
-        </div>
-    `;
-
     // Ролевой ранг
     const roleRank = char.roleRank || 4;
-    const nextRank = roleRank + 1;
-    const roleCost = nextRank * 60;
+    const roleMaxLevels = Math.max(0, 10 - roleRank);
+    const roleNextRank = roleRank + 1;
+    const roleCost = roleNextRank * 60;
     const canAffordRole = available >= roleCost;
-    const maxRoleLevels = 10 - roleRank;
-    html += `
-        <div class="dev-role-block">
-            <h4>🎯 Ролевой навык: <strong>${char.role || '—'}</strong> (ранг ${roleRank})</h4>
-            <div class="dev-role-action">
-                <label>Повысить до ${nextRank}+ (стоимость: ${roleCost} IP за уровень)</label>
-                <div class="dev-input-group">
-                    <input type="number" class="dev-role-levels" min="1" max="${maxRoleLevels}" value="1" step="1">
-                    <button class="upgrade-role-btn" ${!canAffordRole ? 'disabled' : ''}>Повысить</button>
-                </div>
-                ${!canAffordRole ? `<span class="dev-warning">Недостаточно IP</span>` : ''}
-            </div>
-        </div>
-    `;
 
     // Навыки
     const skillsList = getUpgradeableSkills(char);
-    if (skillsList.length === 0) {
-        html += `<p class="note">Все навыки достигли максимума (10).</p>`;
-    } else {
-        html += `
-            <div class="dev-skills-block">
-                <h4>📚 Навыки</h4>
-                <div class="dev-skills-grid">
-        `;
-        for (const skill of skillsList) {
-            const maxLevels = skill.maxLevels;
-            const canAfford = skill.canAfford;
-            html += `
-                <div class="dev-skill-item" data-skill="${skill.name}">
-                    <span class="dev-skill-name">${skill.name}</span>
-                    <span class="dev-skill-level">${skill.currentLevel} → ${skill.nextLevel} (×${skill.costMult})</span>
-                    <span class="dev-skill-cost ${canAfford ? 'affordable' : 'expensive'}">${skill.costForOne} IP</span>
-                    <div class="dev-input-group">
-                        <input type="number" class="dev-skill-levels" min="1" max="${maxLevels}" value="1" step="1" ${!canAfford ? 'disabled' : ''}>
-                        <button class="upgrade-skill-btn" data-skill="${skill.name}" ${!canAfford ? 'disabled' : ''}>Повысить</button>
-                    </div>
-                    ${!canAfford ? `<span class="dev-warning">Недостаточно IP</span>` : ''}
-                </div>
-            `;
-        }
-        html += `</div></div>`;
-    }
+    const affordableCount = skillsList.filter(s => s.canAfford).length;
 
     // История
     const history = ip.history || [];
-    html += `
-        <div class="dev-history-block">
-            <h4>📜 История повышений</h4>
-            <ul>
-                ${history.length === 0 ? '<li>Пока нет повышений</li>' :
-                history.slice(-10).reverse().map(h =>
-                    `<li>${h.date.slice(0,10)}: ${h.name} ${h.from}→${h.to} (${h.cost} IP${h.levels > 1 ? `, +${h.levels} уровней` : ''})</li>`
-                ).join('')}
-            </ul>
+
+    const historyHtml = history.length === 0
+        ? `<div class="dev-empty dev-empty--inline">${icon('clipboardList', { size: 20 })}<span>Пока нет повышений — самое время потратить первый IP.</span></div>`
+        : `<ul>
+            ${history.slice(-10).reverse().map(h => `
+                <li>
+                    <span class="history-date">${escapeTip(String(h.date || '').slice(0, 10))}</span>
+                    <span class="history-name">${escapeTip(h.name || '—')} <span class="history-levels">${escapeTip(String(h.from ?? 0))} → ${escapeTip(String(h.to ?? 0))}</span></span>
+                    <span class="history-cost">−${Number(h.cost) || 0} IP</span>
+                </li>`).join('')}
+        </ul>`;
+
+    const roleHtml = roleMaxLevels <= 0
+        ? `<p class="dev-card-note dev-card-note--done">${icon('check', { size: 13 })} Достигнут максимальный ролевой ранг 10.</p>`
+        : `
+            <p class="dev-card-note">Следующий уровень — ранг ${roleNextRank}, <strong>${roleCost} IP</strong> за уровень${roleMaxLevels > 1 ? ` · можно поднять до + ${roleMaxLevels}` : ''}</p>
+            <div class="dev-role-action">
+                <label class="dev-field" for="devRoleLevels">
+                    <span class="dev-field-label">Уровней</span>
+                    <input id="devRoleLevels" type="number" class="dev-role-levels" min="1" max="${roleMaxLevels}" value="1" step="1" ${!canAffordRole ? 'disabled' : ''}>
+                </label>
+                <button type="button" class="upgrade-role-btn dev-btn" ${!canAffordRole ? 'disabled' : ''}>${icon('sparkles', { size: 13 })} Повысить</button>
+                ${!canAffordRole ? `<span class="dev-warning">${icon('zap', { size: 12 })} Недостаточно IP — нужно ${roleCost}</span>` : ''}
+            </div>`;
+
+    const skillsHtml = skillsList.length === 0
+        ? `<div class="dev-empty dev-empty--inline">${icon('check', { size: 20 })}<span>Все навыки достигли максимума (10).</span></div>`
+        : `<div class="dev-skills-grid">
+            ${skillsList.map(skill => {
+                const maxLevels = Math.max(1, skill.maxLevels || 0);
+                const locked = !skill.canAfford;
+                return `
+                    <article class="dev-skill-item${locked ? ' is-locked' : ''}" data-skill="${escapeTip(skill.name)}">
+                        <div class="dev-skill-head">
+                            <span class="dev-skill-name">${escapeTip(skill.name)}</span>
+                            <span class="dev-skill-cost ${skill.canAfford ? 'affordable' : 'expensive'}">${skill.costForOne} IP</span>
+                        </div>
+                        <div class="dev-skill-meta">
+                            <span class="dev-skill-level">${skill.currentLevel} <span class="dev-skill-arrow">→</span> ${skill.nextLevel}</span>
+                            <span class="dev-skill-mult">×${skill.costMult}</span>
+                        </div>
+                        <div class="dev-skill-controls dev-input-group">
+                            <label class="dev-field">
+                                <span class="dev-field-label">Уровней</span>
+                                <input type="number" class="dev-skill-levels" min="1" max="${maxLevels}" value="1" step="1" ${locked ? 'disabled' : ''} aria-label="Уровней для навыка ${escapeTip(skill.name)}">
+                            </label>
+                            <button type="button" class="upgrade-skill-btn dev-btn" data-skill="${escapeTip(skill.name)}" ${locked ? 'disabled' : ''}>Повысить</button>
+                        </div>
+                        ${locked ? `<span class="dev-warning">Недостаточно IP</span>` : ''}
+                    </article>`;
+            }).join('')}
+        </div>`;
+
+    container.innerHTML = `
+        <div class="dev-shell">
+            <header class="dev-header">
+                <div class="dev-hero">
+                    <span class="dev-eyebrow">${icon('sparkles', { size: 12 })} Персонаж · Развитие</span>
+                    <h3>${icon('zap', { size: 24 })} Развитие персонажа</h3>
+                    <p class="dev-sub">Повышайте навыки и ролевой ранг за IP. Стоимость растёт с каждым уровнем.</p>
+                </div>
+                <div class="dev-summary">
+                    <div class="dev-stat dev-stat--available">
+                        <span class="dev-stat-label">Доступно IP</span>
+                        <strong class="ip-available">${available}</strong>
+                    </div>
+                    <div class="dev-stat ip-spent">
+                        <span class="dev-stat-label">Потрачено</span>
+                        <strong>${spent}</strong>
+                    </div>
+                    <div class="dev-stat ip-total">
+                        <span class="dev-stat-label">Всего заработано</span>
+                        <strong>${totalEarned}</strong>
+                    </div>
+                </div>
+            </header>
+
+            <div class="dev-top-grid">
+                <section class="dev-role-block${canAffordRole ? '' : ' is-locked'}">
+                    <div class="dev-card-head">
+                        <span class="dev-card-icon">${icon('target', { size: 18 })}</span>
+                        <div class="dev-card-title">
+                            <span class="dev-card-eyebrow">Ролевой навык</span>
+                            <h4>${escapeTip(char.role || '—')} <span class="dev-rank-pill">ранг ${roleRank}</span></h4>
+                        </div>
+                        <span class="dev-role-price">${roleMaxLevels > 0 ? `${roleCost} <small>IP</small>` : icon('check', { size: 18 })}</span>
+                    </div>
+                    ${roleHtml}
+                </section>
+
+                <section class="dev-add-ip">
+                    <div class="dev-card-head">
+                        <span class="dev-card-icon dev-card-icon--add">${icon('plus', { size: 18 })}</span>
+                        <div class="dev-card-title">
+                            <span class="dev-card-eyebrow">Мастер / тест</span>
+                            <h4>Добавить IP</h4>
+                        </div>
+                    </div>
+                    <div class="dev-add-row">
+                        <label class="dev-field dev-field--ip" for="addIpInput">
+                            <span class="dev-field-label">Количество</span>
+                            <input id="addIpInput" type="number" min="1" value="10" step="1">
+                        </label>
+                        <button type="button" id="addIpBtn" class="upgrade-role-btn dev-btn dev-btn--add">${icon('plus', { size: 13 })} Добавить</button>
+                    </div>
+                    <p class="dev-add-hint">Награда за сессию или пополнение для ГМ.</p>
+                </section>
+            </div>
+
+            <section class="dev-skills-block">
+                <header class="dev-section-head">
+                    <h4>${icon('bookOpen', { size: 18 })} Навыки</h4>
+                    <span class="dev-section-meta">${skillsList.length} · доступно ${affordableCount}</span>
+                </header>
+                ${skillsHtml}
+            </section>
+
+            <section class="dev-history-block">
+                <header class="dev-section-head">
+                    <h4>${icon('clipboardList', { size: 18 })} История повышений</h4>
+                    <span class="dev-section-meta">${history.length ? `последние ${Math.min(history.length, 10)} из ${history.length}` : 'пусто'}</span>
+                </header>
+                ${historyHtml}
+            </section>
         </div>
     `;
-
-    container.innerHTML = html;
 };
 
-// При переключении на подвкладку "Развитие" — обновляем
-document.querySelector('.sub-tab-btn[data-sub="char-development"]')?.addEventListener('click', function() {
-    if (typeof window.renderDevelopmentTab === 'function') {
-        window.renderDevelopmentTab();
-    }
+// При переключении на подвкладку «Развитие» — перерисовываем
+document.querySelector('.sub-tab-btn[data-sub="char-development"]')?.addEventListener('click', () => {
+    if (typeof window.renderDevelopmentTab === 'function') window.renderDevelopmentTab();
 });
 
-// Также сразу вызываем, если подвкладка активна при загрузке
-setTimeout(() => {
-    const activeSub = document.querySelector('.sub-pane#char-development.active');
-    if (activeSub && typeof window.renderDevelopmentTab === 'function') {
-        window.renderDevelopmentTab();
-    }
-}, 100);
+// Ограничиваем ввод уровней диапазоном min..max
+document.getElementById('developmentContainer')?.addEventListener('input', (e) => {
+    const input = e.target.closest('.dev-skill-levels, .dev-role-levels, #addIpInput');
+    if (!input) return;
+    const min = parseInt(input.min, 10) || 1;
+    const max = input.id === 'addIpInput' ? Infinity : (parseInt(input.max, 10) || 10);
+    const val = parseInt(input.value, 10);
+    if (Number.isNaN(val)) return;
+    if (val < min) input.value = min;
+    else if (val > max) input.value = max;
+});
 
     // ========== ГЕНЕРАТОР ИСТОРИЙ (интеграция с GM) ==========
     const generateStoryBtn = document.getElementById('generateStoryBtn');
