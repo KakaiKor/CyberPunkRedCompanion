@@ -13,6 +13,10 @@ export class TabManager {
             btn.classList.add('active');
             const targetPane = document.getElementById(tabId);
             if (targetPane) targetPane.classList.add('active');
+            // Баланс магазина мог измениться после визарда/покупок — обновляем витрину.
+            if (tabId === 'tab-market' && window.shopUI && typeof window.shopUI.render === 'function') {
+                window.shopUI.render();
+            }
         }));
     }
     initSubTabs() {
@@ -30,6 +34,9 @@ export class TabManager {
                 panes.forEach(p => p.classList.remove('active'));
                 btn.classList.add('active');
                 targetPane.classList.add('active');
+                if (targetId === 'market-shop' && window.shopUI && typeof window.shopUI.render === 'function') {
+                    window.shopUI.render();
+                }
             }));
         });
     }

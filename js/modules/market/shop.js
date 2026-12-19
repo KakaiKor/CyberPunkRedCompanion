@@ -1,18 +1,23 @@
 // modules/market/shop.js
 import { rangedWeapons, meleeWeapons, armors, gearItems, ammoTypes, weaponAttachments, detailedCyberware } from '../../data.js';
 import { loadCharacter, saveCharacter } from '../../storage.js';
+import { icon } from '../ui/icons.js';
+
+const ESC_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+const esc = (value) => String(value ?? '').replace(/[&<>"']/g, ch => ESC_MAP[ch]);
+const fmtMoney = (value) => Number(value || 0).toLocaleString('ru-RU');
 
 export class ShopUI {
     constructor() {
         this.container = document.getElementById('shopContainer');
         if (!this.container) return;
         this.categories = [
-            { id: 'weapons', name: '🔫 Оружие', items: [...rangedWeapons, ...meleeWeapons] },
-            { id: 'armor', name: '🛡️ Броня', items: armors },
-            { id: 'cyberware', name: '🧠 Киберимпланты', items: detailedCyberware },
-            { id: 'gear', name: '🎒 Снаряжение', items: gearItems },
-            { id: 'ammo', name: '🔫 Боеприпасы', items: ammoTypes },
-            { id: 'attachments', name: '🔧 Приспособления', items: weaponAttachments }
+            { id: 'weapons', name: 'Оружие', icon: 'pistol', items: [...rangedWeapons, ...meleeWeapons] },
+            { id: 'armor', name: 'Броня', icon: 'shield', items: armors },
+            { id: 'cyberware', name: 'Киберимпланты', icon: 'cpu', items: detailedCyberware },
+            { id: 'gear', name: 'Снаряжение', icon: 'briefcase', items: gearItems },
+            { id: 'ammo', name: 'Боеприпасы', icon: 'target', items: ammoTypes },
+            { id: 'attachments', name: 'Приспособления', icon: 'wrench', items: weaponAttachments }
         ];
         this.activeCategory = 'weapons';
         this.searchTerm = '';
@@ -39,31 +44,72 @@ export class ShopUI {
     // [SHOP 5.3] Категория цены — по правилам CP:R (упрощённо, 3 уровня)
     getPriceCategory(cost) {
         const num = Number(cost) || 0;
-        if (num <= 20)  return { key: 'everyday',  label: 'Повседневно', icon: '💚', className: 'cat-everyday' };
-        if (num <= 100) return { key: 'premium',   label: 'Премиум',     icon: '💛', className: 'cat-premium' };
-        return                { key: 'expensive', label: 'Дорого',      icon: '🧡', className: 'cat-expensive' };
+        if (num <= 20)  return { key: 'everyday',  label: 'Повседневно', className: 'cat-everyday' };
+        if (num <= 100) return { key: 'premium',   label: 'Премиум',     className: 'cat-premium' };
+        return                { key: 'expensive', label: 'Дорого',      className: 'cat-expensive' };
+    }
+
+    getFilteredItems() {
+        const category = this.categories.find(c => c.id === this.activeCategory);
+        if (!category) return [];
+        const term = String(this.searchTerm || '').trim().toLowerCase();
+        if (!term) return category.items;
+        return category.items.filter(item =>
+            String(item.name || '').toLowerCase().includes(term) ||
+            String(item.description || '').toLowerCase().includes(term) ||
+            String(item.effect || '').toLowerCase().includes(term) ||
+            String(item.type || '').toLowerCase().includes(term) ||
+            String(item.notes || '').toLowerCase().includes(term)
+        );
+    }
+
+    updateResultCount() {
+        const el = document.getElementById('shopResultCount');
+        if (!el) return;
+        const category = this.categories.find(c => c.id === this.activeCategory);
+        el.textContent = `${this.getFilteredItems().length} из ${category ? category.items.length : 0}`;
     }
 
     render() {
         const char = this.getCharacter();
-        let html = `
+        const category = this.categories.find(c => c.id === this.activeCategory);
+        const html = `
             <div class="shop-container">
                 <div class="shop-header">
-                    <h3>🛒 Магазин</h3>
-                    <div class="shop-money">💰 Ваши деньги: <strong>${char.money} eb</strong></div>
+                    <div class="shop-heading">
+                        <span class="shop-eyebrow">${icon('mapPin', { size: 12, className: 'icon' })} Рынок Найт-Сити</span>
+                        <h3>${icon('briefcase', { size: 24, className: 'icon' })} Магазин</h3>
+                    </div>
+                    <div class="shop-money">
+                        <span class="shop-money-label">${icon('coin', { size: 13, className: 'icon' })} Баланс</span>
+                        <strong>${fmtMoney(char.money)} <small>eb</small></strong>
+                    </div>
                 </div>
-                <div class="shop-fixer-hint">
-                    🔓 Без фиксера: до «Премиум» (100eb)
+                <div class="shop-meta-row">
+                    <div class="shop-fixer-hint">
+                        <span class="sfh-dot" aria-hidden="true"></span>
+                        Без фиксера: до «Премиум» (100 eb)
+                    </div>
+                    <span class="shop-rule-note">Покупка сразу · продажа в инвентаре за 50%</span>
                 </div>
-                <div class="shop-tabs">
-                    ${this.categories.map(cat => `
-                        <button class="shop-tab ${this.activeCategory === cat.id ? 'active' : ''}" data-category="${cat.id}">
-                            ${cat.name}
-                        </button>
-                    `).join('')}
+                <div class="shop-toolbar">
+                    <div class="shop-tabs" role="tablist" aria-label="Категории магазина">
+                        ${this.categories.map(cat => {
+                            const active = this.activeCategory === cat.id;
+                            return `<button type="button" role="tab" class="shop-tab${active ? ' active' : ''}" aria-selected="${active}" data-category="${cat.id}">
+                                ${icon(cat.icon, { size: 14, className: 'icon' })}<span>${esc(cat.name)}</span>
+                            </button>`;
+                        }).join('')}
+                    </div>
+                    <label class="shop-search">
+                        <span class="shop-search-icon" aria-hidden="true">${icon('search', { size: 15, className: 'icon' })}</span>
+                        <span class="sr-only">Поиск по магазину</span>
+                        <input type="search" id="shopSearchInput" value="${esc(this.searchTerm)}" placeholder="Поиск по названию, описанию, эффекту…" autocomplete="off">
+                    </label>
                 </div>
-                <div class="shop-search">
-                    <input type="text" id="shopSearchInput" placeholder="🔍 Поиск по названию, описанию, эффекту...">
+                <div class="shop-results-bar">
+                    <span class="shop-results-cat">${category ? `${icon(category.icon, { size: 13, className: 'icon' })} ${esc(category.name)}` : '—'}</span>
+                    <span class="shop-results-count" id="shopResultCount">${this.getFilteredItems().length} из ${category ? category.items.length : 0}</span>
                 </div>
                 <div class="shop-items-grid" id="shopItemsGrid">
                     ${this.renderItems()}
@@ -76,22 +122,16 @@ export class ShopUI {
 
     renderItems() {
         const category = this.categories.find(c => c.id === this.activeCategory);
-        if (!category) return '<p>Выберите категорию</p>';
-        let items = category.items;
-        if (this.searchTerm) {
-            const term = this.searchTerm.toLowerCase();
-            items = items.filter(item => 
-                item.name.toLowerCase().includes(term) ||
-                (item.description && item.description.toLowerCase().includes(term)) ||
-                (item.effect && item.effect.toLowerCase().includes(term)) ||
-                (item.type && item.type.toLowerCase().includes(term))
-            );
+        if (!category) return '<div class="shop-empty">Выберите категорию</div>';
+        const items = this.getFilteredItems();
+        if (!items.length) {
+            return `<div class="shop-empty">${icon('search', { size: 22, className: 'icon' })}<strong>Ничего не найдено</strong><span>Измените запрос или выберите другую категорию.</span></div>`;
         }
-        if (items.length === 0) return '<p>Ничего не найдено</p>';
-        return items.map(item => this.renderItemCard(item, category.id)).join('');
+        return items.map(item => this.renderItemCard(item, category)).join('');
     }
 
-    renderItemCard(item, categoryId) {
+    renderItemCard(item, category) {
+        const categoryId = category.id;
         let detailsHtml = '';
         let priceValue = item.cost;
         // Приводим цену к числу
@@ -102,38 +142,43 @@ export class ShopUI {
         if (categoryId === 'weapons') {
             const isRanged = item.hasOwnProperty('skill');
             if (isRanged) {
-                detailsHtml = `<div class="item-details">${item.skill} • ${item.dmg} • СКОР ${item.rof} • Маг. ${item.mag}</div>`;
+                detailsHtml = `<div class="item-details">${esc(item.skill)} • ${esc(item.dmg)} • СКОР ${esc(item.rof)} • Маг. ${esc(item.mag)}</div>`;
             } else {
-                detailsHtml = `<div class="item-details">${item.type} • ${item.dmg} • СКОР ${item.rof}</div>`;
+                detailsHtml = `<div class="item-details">${esc(item.type)} • ${esc(item.dmg)} • СКОР ${esc(item.rof)}</div>`;
             }
         } else if (categoryId === 'armor') {
-            detailsHtml = `<div class="item-details">ОС ${item.sp} • Штраф ${item.penalty}</div>`;
+            detailsHtml = `<div class="item-details">ОС ${esc(item.sp ?? '—')} • Штраф ${esc(item.penalty ?? 0)}</div>`;
+            if (item.notes) detailsHtml += `<div class="item-desc">${esc(item.notes)}</div>`;
         } else if (categoryId === 'cyberware') {
-            detailsHtml = `<div class="item-details">${item.type} • ПЧ ${item.humanity} • Установка: ${item.install}</div>`;
-            if (item.effect) detailsHtml += `<div class="item-desc">${item.effect.substring(0, 80)}${item.effect.length > 80 ? '…' : ''}</div>`;
+            detailsHtml = `<div class="item-details">${esc(item.type)} • ПЧ ${esc(item.humanity)} • Установка: ${esc(item.install)}</div>`;
+            if (item.effect) detailsHtml += `<div class="item-desc">${esc(item.effect.substring(0, 80))}${item.effect.length > 80 ? '…' : ''}</div>`;
         } else if (categoryId === 'gear') {
-            if (item.description) detailsHtml = `<div class="item-desc">${item.description.substring(0, 80)}${item.description.length > 80 ? '…' : ''}</div>`;
-            if (item.effect) detailsHtml += `<div class="item-desc">🔹 ${item.effect}</div>`;
+            if (item.description) detailsHtml = `<div class="item-desc">${esc(item.description.substring(0, 80))}${item.description.length > 80 ? '…' : ''}</div>`;
+            if (item.effect) detailsHtml += `<div class="item-desc">${esc(item.effect)}</div>`;
         } else if (categoryId === 'ammo') {
-            detailsHtml = `<div class="item-details">${item.effect || ''}</div>`;
+            detailsHtml = `<div class="item-details">${esc(item.effect || '')}</div>`;
             // Для боеприпасов цена указана за 10 штук
-            detailsHtml += `<div class="item-desc">💰 ${priceValue} eb за 10 шт.</div>`;
+            detailsHtml += `<div class="item-desc">${fmtMoney(priceValue)} eb за 10 шт.</div>`;
         } else if (categoryId === 'attachments') {
-            detailsHtml = `<div class="item-details">${item.effect}</div>`;
+            detailsHtml = `<div class="item-details">${esc(item.effect)}</div>`;
         }
         const priceCat = this.getPriceCategory(priceValue);
         const needsFixer = priceValue > 100;
+        const payload = esc(JSON.stringify({ name: item.name, cost: priceValue, type: categoryId }));
         return `
-            <div class="shop-item-card" data-item='${JSON.stringify({ name: item.name, cost: priceValue, type: categoryId })}'>
-                <div class="item-name">${item.name}</div>
-                <div class="item-price-row">
-                    <span class="item-price">${priceValue} eb</span>
-                    <span class="item-category ${priceCat.className}">${priceCat.icon} ${priceCat.label}</span>
-                    ${needsFixer ? '<span class="item-fixer" title="Без фиксера недоступно">🤝 фиксер</span>' : ''}
+            <article class="shop-item-card" data-price="${priceCat.key}" data-item="${payload}">
+                <div class="shop-card-head">
+                    <span class="shop-card-cat">${icon(category.icon, { size: 12, className: 'icon' })} ${esc(category.name)}</span>
+                    <span class="item-price">${fmtMoney(priceValue)} <small>eb</small></span>
                 </div>
-                ${detailsHtml}
-                <button class="buy-btn" data-item='${JSON.stringify({ name: item.name, cost: priceValue, type: categoryId })}'>Купить</button>
-            </div>
+                <h4 class="item-name">${esc(item.name)}</h4>
+                <div class="item-price-row">
+                    <span class="item-category ${priceCat.className}">${priceCat.label}</span>
+                    ${needsFixer ? `<span class="item-fixer" title="Без фиксера недоступно">${icon('user', { size: 12, className: 'icon' })} нужен фиксер</span>` : ''}
+                </div>
+                <div class="item-body">${detailsHtml || '<div class="item-details">Без описания</div>'}</div>
+                <button type="button" class="buy-btn" data-item="${payload}">${icon('plus', { size: 14, className: 'icon' })} Купить</button>
+            </article>
         `;
     }
 
@@ -150,6 +195,7 @@ export class ShopUI {
                 this.searchTerm = e.target.value;
                 const grid = document.getElementById('shopItemsGrid');
                 if (grid) grid.innerHTML = this.renderItems();
+                this.updateResultCount();
                 this.attachBuyEvents();
             });
         }
