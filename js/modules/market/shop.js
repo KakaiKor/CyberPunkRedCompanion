@@ -7,6 +7,45 @@ const ESC_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, ch => ESC_MAP[ch]);
 const fmtMoney = (value) => Number(value || 0).toLocaleString('ru-RU');
 
+// Категории магазина, которые показываем сгруппированными
+const SHOP_GROUP_FIELDS = { cyberware: 'type', gear: 'category' };
+const CYBERWARE_GROUP_ORDER = ['стилевые', 'нейро', 'оптика', 'аудио', 'внутренние', 'внешние', 'конечности', 'боргирование'];
+const GEAR_GROUP_ORDER = [
+    'Коммуникации', 'Электроника', 'Наблюдение', 'Безопасность',
+    'Медицина', 'Медицина/Яд', 'Инструменты', 'Защита',
+    'Походное', 'Еда', 'Личное', 'Ограничение', 'Развлечения', 'Разное'
+];
+const SHOP_GROUP_LABELS = {
+    'стилевые': 'Стилевые', 'нейро': 'Нейро', 'оптика': 'Оптика', 'аудио': 'Аудио',
+    'внутренние': 'Внутренние', 'внешние': 'Внешние', 'конечности': 'Конечности', 'боргирование': 'Боргирование'
+};
+const SHOP_GROUP_META = {
+    // Киберимпланты
+    'Стилевые': { icon: 'palette', hint: 'Внешность и косметика' },
+    'Нейро': { icon: 'brain', hint: 'Рефлексы и нервная система' },
+    'Оптика': { icon: 'eye', hint: 'Зрение и киберглаза' },
+    'Аудио': { icon: 'megaphone', hint: 'Слух и внутренняя связь' },
+    'Внутренние': { icon: 'heart', hint: 'Органы и скрытые системы' },
+    'Внешние': { icon: 'shield', hint: 'Подкожная защита и тайники' },
+    'Конечности': { icon: 'bot', hint: 'Руки, ноги и встроенные инструменты' },
+    'Боргирование': { icon: 'cpu', hint: 'Полное замещение тела' },
+    // Снаряжение
+    'Коммуникации': { icon: 'messageSquare', hint: 'Связь и агенты' },
+    'Электроника': { icon: 'cpu', hint: 'Деки, компьютеры и гаджеты' },
+    'Наблюдение': { icon: 'eye', hint: 'Камеры, бинокли и запись' },
+    'Безопасность': { icon: 'search', hint: 'Жучки, датчики и шифрование' },
+    'Медицина': { icon: 'stethoscope', hint: 'Аптечки и диагностика' },
+    'Медицина/Яд': { icon: 'pill', hint: 'Токсины и препараты' },
+    'Инструменты': { icon: 'wrench', hint: 'Ремонт, взлом и наборы' },
+    'Защита': { icon: 'shield', hint: 'Защита от угроз' },
+    'Походное': { icon: 'map', hint: 'Снаряга для выездов' },
+    'Еда': { icon: 'heart', hint: 'Питание и пайки' },
+    'Личное': { icon: 'user', hint: 'Гигиена и уход' },
+    'Ограничение': { icon: 'lock', hint: 'Наручники и фиксация' },
+    'Развлечения': { icon: 'gamepad', hint: 'Музыка и досуг' },
+    'Разное': { icon: 'briefcase', hint: 'Прочие предметы' }
+};
+
 export class ShopUI {
     constructor() {
         this.container = document.getElementById('shopContainer');
@@ -21,6 +60,17 @@ export class ShopUI {
         ];
         this.activeCategory = 'weapons';
         this.searchTerm = '';
+        this.groupOpen = {};
+        // Запоминаем состояние «свёрнуто/развёрнуто» групп при клике по заголовку
+        this.container.addEventListener('click', (e) => {
+            const head = e.target.closest?.('.shop-group-head');
+            if (!head) return;
+            const group = head.closest('.shop-group');
+            if (!group) return;
+            setTimeout(() => {
+                this.groupOpen[`${this.activeCategory}|${group.dataset.group}`] = group.open;
+            }, 0);
+        });
         this.render();
     }
 
@@ -111,13 +161,41 @@ export class ShopUI {
                     <span class="shop-results-cat">${category ? `${icon(category.icon, { size: 13, className: 'icon' })} ${esc(category.name)}` : '—'}</span>
                     <span class="shop-results-count" id="shopResultCount">${this.getFilteredItems().length} из ${category ? category.items.length : 0}</span>
                 </div>
-                <div class="shop-items-grid" id="shopItemsGrid">
+                <div class="shop-items" id="shopItemsGrid">
                     ${this.renderItems()}
                 </div>
             </div>
         `;
         this.container.innerHTML = html;
         this.attachEvents();
+    }
+
+    isGroupedCategory() {
+        return Boolean(SHOP_GROUP_FIELDS[this.activeCategory]);
+    }
+
+    getGroupMeta(groupName) {
+        const label = SHOP_GROUP_LABELS[groupName] || groupName;
+        return { label, ...(SHOP_GROUP_META[label] || { icon: 'folder', hint: '' }) };
+    }
+
+    getGroupedItems(items) {
+        const field = SHOP_GROUP_FIELDS[this.activeCategory];
+        const order = this.activeCategory === 'cyberware' ? CYBERWARE_GROUP_ORDER : GEAR_GROUP_ORDER;
+        const map = new Map();
+        for (const item of items) {
+            const raw = item[field] || 'Разное';
+            if (!map.has(raw)) map.set(raw, []);
+            map.get(raw).push(item);
+        }
+        const names = [
+            ...order.filter(name => map.has(name)),
+            ...[...map.keys()].filter(name => !order.includes(name))
+        ];
+        return names.map(raw => {
+            const meta = this.getGroupMeta(raw);
+            return { raw, label: meta.label, icon: meta.icon, hint: meta.hint, items: map.get(raw) };
+        });
     }
 
     renderItems() {
@@ -127,10 +205,34 @@ export class ShopUI {
         if (!items.length) {
             return `<div class="shop-empty">${icon('search', { size: 22, className: 'icon' })}<strong>Ничего не найдено</strong><span>Измените запрос или выберите другую категорию.</span></div>`;
         }
-        return items.map(item => this.renderItemCard(item, category)).join('');
+        if (this.isGroupedCategory()) {
+            const searching = Boolean(String(this.searchTerm || '').trim());
+            const groups = this.getGroupedItems(items);
+            return `<div class="shop-groups">${groups.map(group => {
+                const key = `${category.id}|${group.raw}`;
+                const isOpen = searching || this.groupOpen[key] !== false;
+                const groupContext = { label: group.label, icon: group.icon };
+                return `
+                    <details class="shop-group" data-group="${esc(group.raw)}"${isOpen ? ' open' : ''}>
+                        <summary class="shop-group-head">
+                            <span class="shop-group-icon">${icon(group.icon, { size: 16, className: 'icon' })}</span>
+                            <span class="shop-group-title">
+                                <strong>${esc(group.label)}</strong>
+                                ${group.hint ? `<em>${esc(group.hint)}</em>` : ''}
+                            </span>
+                            <span class="shop-group-count">${group.items.length} поз.</span>
+                            <span class="shop-group-chevron">${icon('chevronRight', { size: 15, className: 'icon' })}</span>
+                        </summary>
+                        <div class="shop-items-grid shop-group-grid">
+                            ${group.items.map(item => this.renderItemCard(item, category, groupContext)).join('')}
+                        </div>
+                    </details>`;
+            }).join('')}</div>`;
+        }
+        return `<div class="shop-items-grid">${items.map(item => this.renderItemCard(item, category)).join('')}</div>`;
     }
 
-    renderItemCard(item, category) {
+    renderItemCard(item, category, group = null) {
         const categoryId = category.id;
         let detailsHtml = '';
         let priceValue = item.cost;
@@ -165,10 +267,12 @@ export class ShopUI {
         const priceCat = this.getPriceCategory(priceValue);
         const needsFixer = priceValue > 100;
         const payload = esc(JSON.stringify({ name: item.name, cost: priceValue, type: categoryId }));
+        const headLabel = group ? group.label : category.name;
+        const headIcon = group ? group.icon : category.icon;
         return `
             <article class="shop-item-card" data-price="${priceCat.key}" data-item="${payload}">
                 <div class="shop-card-head">
-                    <span class="shop-card-cat">${icon(category.icon, { size: 12, className: 'icon' })} ${esc(category.name)}</span>
+                    <span class="shop-card-cat">${icon(headIcon, { size: 12, className: 'icon' })} ${esc(headLabel)}</span>
                     <span class="item-price">${fmtMoney(priceValue)} <small>eb</small></span>
                 </div>
                 <h4 class="item-name">${esc(item.name)}</h4>
