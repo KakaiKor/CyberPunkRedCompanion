@@ -37,6 +37,7 @@ import { TraumaTracker } from './modules/combat/trauma-tracker.js';
 import { icon, hydrateIcons } from './modules/ui/icons.js';
 import { initOnboarding } from './modules/onboarding.js';
 import { initModeSwitch } from './modules/mode-switch.js';
+import { dialogAlert } from './modules/ui/dialog.js';
 // ========== Глобальные функции для экспорта/импорта ==========
 function exportAllData() {
     const data = {
@@ -212,21 +213,33 @@ if (gmVisExport) {
 // Внутри DOMContentLoaded, после объявления window.renderDevelopmentTab
 const devContainer = document.getElementById('developmentContainer');
 if (devContainer) {
-    devContainer.addEventListener('click', function(e) {
+    devContainer.addEventListener('click', async function(e) {
         // Обработка кнопки добавления IP
         const addBtn = e.target.closest('#addIpBtn');
         if (addBtn) {
             e.preventDefault();
             const input = document.getElementById('addIpInput');
-            const amount = parseInt(input?.value) || 0;
-            if (amount <= 0) { alert('Введите положительное число.'); return; }
+            const amount = parseInt(input?.value, 10) || 0;
+            if (amount <= 0) {
+                await dialogAlert('Введите целое число больше нуля — например, 10 или 50.', {
+                    title: 'Некорректное количество',
+                    kind: 'error',
+                    confirmText: 'Исправить'
+                });
+                input?.focus();
+                input?.select?.();
+                return;
+            }
             const char = getCharacterWithIP();
             if (!char) return;
             const result = addIP(char, amount);
             if (result !== undefined) {
                 window.renderDevelopmentTab();
                 if (window.characterHelper) window.characterHelper.displaySavedCharacterCard();
-                alert(`✅ Добавлено ${amount} IP. Теперь доступно: ${result}.`);
+                await dialogAlert(`Добавлено ${amount} IP. Теперь доступно: ${result}.`, {
+                    title: 'IP добавлены',
+                    kind: 'success'
+                });
             }
             return;
         }
@@ -240,15 +253,15 @@ if (devContainer) {
             const roleAction = roleBtn.closest('.dev-role-action');
             if (!roleAction) return;
             const levelsInput = roleAction.querySelector('.dev-role-levels');
-            const levels = parseInt(levelsInput?.value) || 1;
+            const levels = parseInt(levelsInput?.value, 10) || 1;
             const char = getCharacterWithIP();
             const result = upgradeRoleRank(char, levels);
             if (result.success) {
                 window.renderDevelopmentTab();
                 if (window.characterHelper) window.characterHelper.displaySavedCharacterCard();
-                alert(result.message);
+                await dialogAlert(result.message, { title: 'Ролевой ранг повышен', kind: 'success' });
             } else {
-                alert(result.message);
+                await dialogAlert(result.message, { title: 'Повышение недоступно', kind: 'error' });
             }
             return;
         }
@@ -260,15 +273,15 @@ if (devContainer) {
             const skillName = skillBtn.dataset.skill;
             const item = skillBtn.closest('.dev-skill-item');
             const levelsInput = item?.querySelector('.dev-skill-levels');
-            const levels = parseInt(levelsInput?.value) || 1;
+            const levels = parseInt(levelsInput?.value, 10) || 1;
             const char = getCharacterWithIP();
             const result = upgradeSkill(char, skillName, levels);
             if (result.success) {
                 window.renderDevelopmentTab();
                 if (window.characterHelper) window.characterHelper.displaySavedCharacterCard();
-                alert(result.message);
+                await dialogAlert(result.message, { title: 'Навык повышен', kind: 'success' });
             } else {
-                alert(result.message);
+                await dialogAlert(result.message, { title: 'Повышение недоступно', kind: 'error' });
             }
             return;
         }
