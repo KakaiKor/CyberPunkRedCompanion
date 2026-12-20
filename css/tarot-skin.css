@@ -5353,3 +5353,268 @@ html.cpr-dialog-open body {
     .na-empty { flex-direction: column; align-items: flex-start; }
 }
 
+/* ============================================================
+   30. ТЕРМИНАЛ (EDGERUNNER INTERFACE)
+   ============================================================ */
+#terminalContainer {
+    margin: 14px 0 0;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 0;
+    background: var(--glass-bg-strong);
+    box-shadow: 0 10px 28px -18px rgba(0, 0, 0, .8);
+    overflow: hidden;
+    font-family: var(--mono);
+    color: var(--text);
+}
+#terminalContainer .terminal-header {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    margin: 0;
+    padding: 10px 12px 10px 14px;
+    border: 0;
+    border-radius: 0;
+    background: linear-gradient(90deg, rgba(var(--accent-rgb), .085), transparent 58%), rgba(255, 255, 255, .015);
+    color: var(--text);
+    font-family: var(--mono);
+    text-align: left;
+    cursor: pointer;
+    box-shadow: none;
+    transition: background .18s;
+}
+#terminalContainer .terminal-header:hover {
+    background: linear-gradient(90deg, rgba(var(--accent-rgb), .14), transparent 68%), rgba(255, 255, 255, .02);
+}
+#terminalContainer .terminal-header:focus-visible {
+    outline: 1px solid var(--accent);
+    outline-offset: -2px;
+}
+#terminalContainer .terminal-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    flex: 1 1 auto;
+    min-width: 0;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+}
+#terminalContainer .terminal-glyph {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    height: 24px;
+    padding: 0 6px;
+    border: 1px solid rgba(var(--accent-rgb), .4);
+    background: rgba(var(--accent-rgb), .1);
+    color: var(--accent);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0;
+}
+#terminalContainer .terminal-title-text {
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+#terminalContainer .terminal-version {
+    flex-shrink: 0;
+    padding: 2px 6px;
+    border: 1px solid var(--line);
+    color: var(--faint);
+    font-size: 9px;
+    font-weight: 500;
+    letter-spacing: .06em;
+    text-transform: none;
+}
+#terminalContainer .terminal-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+    font-size: 9px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--faint);
+}
+#terminalContainer .terminal-status::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    background: var(--ip);
+    box-shadow: 0 0 8px rgba(61, 220, 151, .7);
+    opacity: .65;
+}
+#terminalContainer .terminal-header[aria-expanded="true"] .terminal-status {
+    color: var(--ip);
+}
+#terminalContainer .terminal-header[aria-expanded="true"] .terminal-status::before {
+    opacity: 1;
+}
+#terminalContainer .terminal-toggle {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 26px;
+    height: 26px;
+    border: 1px solid rgba(var(--accent-rgb), .4);
+    background: rgba(var(--accent-rgb), .08);
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 16px;
+    line-height: 1;
+    transition: background .18s, color .18s, border-color .18s;
+}
+#terminalContainer .terminal-header:hover .terminal-toggle {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+}
+#terminalContainer .terminal-body {
+    padding: 0;
+    border-top: 1px solid var(--line);
+    background: rgba(0, 0, 0, .28);
+}
+#terminalContainer .terminal-body.collapsed {
+    display: none;
+}
+#terminalContainer .terminal-output {
+    max-height: 260px;
+    margin: 0;
+    padding: 12px 14px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--dim);
+    font-family: var(--mono);
+    font-size: 11.5px;
+    line-height: 1.6;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(var(--accent-rgb), .35) transparent;
+}
+#terminalContainer .terminal-output::-webkit-scrollbar {
+    width: 6px;
+}
+#terminalContainer .terminal-output::-webkit-scrollbar-thumb {
+    background: rgba(var(--accent-rgb), .3);
+}
+#terminalContainer .terminal-output::-webkit-scrollbar-thumb:hover {
+    background: rgba(var(--accent-rgb), .55);
+}
+#terminalContainer .terminal-line {
+    margin: 0;
+    padding: 1px 0;
+    color: var(--text);
+    font-family: inherit;
+    font-size: inherit;
+    line-height: inherit;
+    text-shadow: none;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+}
+#terminalContainer .terminal-line.terminal-muted {
+    color: var(--faint);
+    font-size: 10px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+}
+#terminalContainer .terminal-line.terminal-system {
+    color: var(--dim);
+}
+#terminalContainer .terminal-line.terminal-cmd {
+    color: var(--accent-2);
+    font-weight: 600;
+}
+#terminalContainer .terminal-line.terminal-error {
+    color: var(--hp);
+}
+#terminalContainer .terminal-line.terminal-success {
+    color: var(--ip);
+}
+#terminalContainer .terminal-input-line {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 10px 14px;
+    border-top: 1px solid var(--line);
+    background: rgba(0, 0, 0, .32);
+}
+#terminalContainer .terminal-prompt {
+    flex-shrink: 0;
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1;
+}
+#terminalContainer .terminal-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 28px !important;
+    margin: 0;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    color: var(--text) !important;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 28px;
+    outline: none !important;
+    box-shadow: none !important;
+    caret-color: var(--accent);
+}
+#terminalContainer .terminal-input::placeholder {
+    color: var(--faint);
+    opacity: .85;
+}
+#terminalContainer .terminal-input:disabled {
+    opacity: .5;
+}
+@media (max-width: 560px) {
+    #terminalContainer .terminal-header {
+        padding: 9px 10px;
+        gap: 8px;
+    }
+    #terminalContainer .terminal-title {
+        gap: 7px;
+        font-size: 10px;
+        letter-spacing: .08em;
+    }
+    #terminalContainer .terminal-status {
+        display: none;
+    }
+    #terminalContainer .terminal-version {
+        padding: 2px 5px;
+        font-size: 8px;
+    }
+    #terminalContainer .terminal-glyph {
+        height: 22px;
+        padding: 0 5px;
+        font-size: 9px;
+    }
+    #terminalContainer .terminal-toggle {
+        width: 24px;
+        height: 24px;
+    }
+    #terminalContainer .terminal-output {
+        max-height: 200px;
+        padding: 10px 12px;
+        font-size: 11px;
+    }
+    #terminalContainer .terminal-input-line {
+        padding: 9px 12px;
+    }
+    #terminalContainer .terminal-input {
+        font-size: 11px;
+    }
+}
+

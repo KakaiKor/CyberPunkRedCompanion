@@ -118,19 +118,24 @@
         </header>
 
         <!-- Терминал -->
-        <div class="terminal-container">
-            <div class="terminal-header" id="terminalHeader">
-                <span class="terminal-title"> EDGERUNNER INTERFACE v.0.0.1_beta </span>
-                <button class="terminal-toggle" id="terminalToggle">+</button>
-            </div>
+        <section class="terminal-container" id="terminalContainer" aria-label="Терминал">
+            <button type="button" class="terminal-header" id="terminalHeader" aria-expanded="false" aria-controls="terminalBody">
+                <span class="terminal-title">
+                    <span class="terminal-glyph" aria-hidden="true">&gt;_</span>
+                    <span class="terminal-title-text">EDGERUNNER INTERFACE</span>
+                    <span class="terminal-version">v.0.0.1_beta</span>
+                </span>
+                <span class="terminal-status" id="terminalStatus">свёрнут</span>
+                <span class="terminal-toggle" id="terminalToggle" aria-hidden="true">+</span>
+            </button>
             <div class="terminal-body collapsed" id="terminalBody">
-                <div class="terminal-output" id="terminalOutput"></div>
+                <div class="terminal-output" id="terminalOutput" role="log" aria-live="polite"></div>
                 <div class="terminal-input-line">
-                    <span class="terminal-prompt">></span>
-                    <input type="text" id="terminalInput" class="terminal-input" autofocus>
+                    <span class="terminal-prompt" aria-hidden="true">&gt;</span>
+                    <input type="text" id="terminalInput" class="terminal-input" autocomplete="off" spellcheck="false" placeholder="Введите команду… (help)" aria-label="Команда терминала">
                 </div>
             </div>
-        </div>
+        </section>
 
         <div class="main-tabs" role="tablist" aria-label="Разделы приложения">
             <button class="tab-btn active" data-tab="tab-character"><span data-icon="user" data-icon-size="16"></span> Персонаж</button>

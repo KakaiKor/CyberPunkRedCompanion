@@ -496,59 +496,6 @@ if (openModalBtn && wizardModal) {
         if (e.target === wizardModal) wizardModal.style.display = 'none';
     });
 }
-    const terminalCode = document.getElementById('terminalCode');
-    if (terminalCode) {
-        const messages = [
-            "> Инициализация Cyberpunk RED Companion...",
-            "> Загрузка модулей: ХАР, Навыки, Снаряжение...",
-            "> Подключение к базе данных киберимплантов...",
-            "> Калибровка генератора случайных встреч...",
-            "> Система готова. Добро пожаловать, эджраннер!",
-            "> Введите команду или используйте интерфейс выше."
-        ];
-        let lineIndex = 0, charIndex = 0, currentLine = '', isPrinting = false;
-        function printNextChar() {
-            if (lineIndex >= messages.length) {
-                terminalCode.innerHTML = '<span class="blink">█</span>';
-                return;
-            }
-            if (!isPrinting) {
-                isPrinting = true;
-                currentLine = messages[lineIndex];
-                charIndex = 0;
-                terminalCode.innerHTML = '';
-            }
-            if (charIndex < currentLine.length) {
-                terminalCode.innerHTML += currentLine[charIndex];
-                charIndex++;
-                setTimeout(printNextChar, 40 + Math.random() * 30);
-            } else {
-                terminalCode.innerHTML += '<br>';
-                lineIndex++;
-                isPrinting = false;
-                setTimeout(printNextChar, 200);
-            }
-        }
-        setTimeout(printNextChar, 500);
-
-        const terminalHeader = document.getElementById('terminalHeader');
-        const terminalBody = document.getElementById('terminalBody');
-        const terminalToggle = document.getElementById('terminalToggle');
-        if (terminalHeader && terminalBody && terminalToggle) {
-            terminalHeader.addEventListener('click', (e) => {
-                if (e.target !== terminalToggle) {
-                    terminalBody.classList.toggle('collapsed');
-                    terminalToggle.textContent = terminalBody.classList.contains('collapsed') ? '+' : '−';
-                }
-            });
-            terminalToggle.addEventListener('click', (e) => {
-                e.stopPropagation();
-                terminalBody.classList.toggle('collapsed');
-                terminalToggle.textContent = terminalBody.classList.contains('collapsed') ? '+' : '−';
-            });
-        }
-    }
-
     // ====================================================================
     // ========== РЕДАКТОР ХАРАКТЕРИСТИК И НАВЫКОВ (вкладка ХАР & Навыки) ==========
     // ====================================================================
@@ -819,238 +766,233 @@ if (openModalBtn && wizardModal) {
     }
 
     // ====================================================================
-    // ========== ТЕРМИНАЛ: АНИМАЦИЯ С ВОЗМОЖНОСТЬЮ ПРОПУСКА ==========
     // ====================================================================
+    // ========== ТЕРМИНАЛ: КОМАНДНАЯ СТРОКА ===============================
+    // ====================================================================
+    const terminalContainer = document.getElementById('terminalContainer');
+    const terminalHeader = document.getElementById('terminalHeader');
+    const terminalBody = document.getElementById('terminalBody');
+    const terminalToggle = document.getElementById('terminalToggle');
+    const terminalStatus = document.getElementById('terminalStatus');
     const terminalOutput = document.getElementById('terminalOutput');
     const terminalInput = document.getElementById('terminalInput');
-    const terminalBody = document.getElementById('terminalBody');
 
-    if (terminalOutput && terminalInput) {
-        const bootMessages = [
-            "Инициализация Cyberpunk RED Companion...",
-            "Загрузка модулей: ХАР, Навыки, Снаряжение...",
-            "Подключение к базе данных киберимплантов...",
-            "Калибровка генератора случайных встреч...",
-            "Система готова. Добро пожаловать, эджраннер!"
-        ];
-        let msgIndex = 0;
-        let charIndex = 0;
-        let currentMsg = '';
-        let lineDiv = null;
-        let animationActive = true;
-        let timeouts = [];
+    if (terminalContainer && terminalHeader && terminalBody && terminalOutput && terminalInput) {
+        const statNames = { INT:'ИНТ', REF:'РЕФ', DEX:'ЛВК', TECH:'ТЕХ', COOL:'КРУТ', WILL:'ВОЛЯ', LUCK:'УДЧ', MOVE:'СКО', BODY:'ТЕЛО', EMP:'ЭМП' };
 
-        // Очищаем вывод
-        terminalOutput.innerHTML = '';
-
-        // Функция остановки анимации и показа финальной строки
-        function skipAnimation() {
-            if (!animationActive) return;
-            animationActive = false;
-            // Очищаем все запланированные таймеры
-            timeouts.forEach(t => clearTimeout(t));
-            timeouts = [];
-            // Удаляем текущую анимируемую строку, если она есть
-            if (lineDiv && lineDiv.parentNode) lineDiv.remove();
-            // Выводим финальную строку
-            const readyLine = document.createElement('div');
-            readyLine.className = 'terminal-line';
-            readyLine.innerText = '> Система готова. Введите "help" для списка команд.';
-            terminalOutput.appendChild(readyLine);
-            terminalInput.disabled = false;
-        }
-
-        // Функция анимации
-        function animateLoading() {
-            if (!animationActive) return;
-            if (msgIndex >= bootMessages.length) {
-                // Анимация завершена естественным путём
-                const readyLine = document.createElement('div');
-                readyLine.className = 'terminal-line';
-                readyLine.innerText = '> Система готова. Введите "help" для списка команд.';
-                terminalOutput.appendChild(readyLine);
-                terminalInput.disabled = false;
-                animationActive = false;
-                return;
-            }
-            if (!lineDiv) {
-                lineDiv = document.createElement('div');
-                lineDiv.className = 'terminal-line';
-                terminalOutput.appendChild(lineDiv);
-            }
-            if (charIndex === 0) {
-                currentMsg = bootMessages[msgIndex];
-                lineDiv.innerText = '> ';
-            }
-            if (charIndex < currentMsg.length) {
-                lineDiv.innerText += currentMsg[charIndex];
-                charIndex++;
-                const timer = setTimeout(animateLoading, 40 + Math.random() * 30);
-                timeouts.push(timer);
-            } else {
-                msgIndex++;
-                charIndex = 0;
-                if (msgIndex < bootMessages.length) {
-                    const timer = setTimeout(() => {
-                        if (!animationActive) return;
-                        if (lineDiv) lineDiv.innerText = '> ';
-                        animateLoading();
-                    }, 400);
-                    timeouts.push(timer);
-                } else {
-                    const timer = setTimeout(animateLoading, 400);
-                    timeouts.push(timer);
-                }
-            }
-        }
-
-        // Запускаем анимацию
-        animateLoading();
-        terminalInput.disabled = true;
-
-        // События для пропуска анимации
-        const skipHandler = () => skipAnimation();
-        document.addEventListener('keydown', skipHandler);
-        if (terminalBody) {
-            terminalBody.addEventListener('click', skipHandler);
-        }
-        // После скипа убираем обработчики
-        window.skipAnimation = function() {
-            skipAnimation();
-            document.removeEventListener('keydown', skipHandler);
-            if (terminalBody) terminalBody.removeEventListener('click', skipHandler);
-        };
-
-        // Функция добавления строки
-        function addTerminalLine(text, isError = false) {
+        const addTerminalLine = (text, tone = '') => {
             const line = document.createElement('div');
-            line.className = 'terminal-line';
-            if (isError) line.classList.add('terminal-error');
-            line.innerText = text;
+            line.className = 'terminal-line' + (tone ? ` terminal-${tone}` : '');
+            line.textContent = text;
             terminalOutput.appendChild(line);
             terminalOutput.scrollTop = terminalOutput.scrollHeight;
-        }
+            return line;
+        };
 
-        // Обработчик команд
-        terminalInput.addEventListener('keypress', (e) => {
-            if (e.key === 'Enter') {
-                const cmd = terminalInput.value.trim();
-                if (cmd === '') return;
-                addTerminalLine(`> ${cmd}`);
-                terminalInput.value = '';
+        const printWelcome = () => {
+            addTerminalLine('EDGERUNNER INTERFACE v.0.0.1_beta', 'muted');
+            addTerminalLine('> Инициализация Cyberpunk RED Companion... OK', 'system');
+            addTerminalLine('> Загрузка модулей: ХАР, Навыки, Снаряжение... OK', 'system');
+            addTerminalLine('> Система готова. Введите "help" для списка команд.', 'system');
+        };
 
-                const args = cmd.split(' ');
-                const command = args[0].toLowerCase();
+        const setTerminalOpen = (open, { focus = false } = {}) => {
+            terminalBody.classList.toggle('collapsed', !open);
+            terminalHeader.setAttribute('aria-expanded', String(open));
+            if (terminalToggle) terminalToggle.textContent = open ? '−' : '+';
+            if (terminalStatus) terminalStatus.textContent = open ? 'готов' : 'свёрнут';
+            if (open) {
+                terminalOutput.scrollTop = terminalOutput.scrollHeight;
+                if (focus) setTimeout(() => terminalInput.focus(), 0);
+            } else if (document.activeElement === terminalInput) {
+                terminalHeader.focus();
+            }
+        };
 
-                switch (command) {
-                    case 'help':
-                        addTerminalLine('Доступные команды:');
-                        addTerminalLine('  help           - показать справку');
-                        addTerminalLine('  clear          - очистить экран');
-                        addTerminalLine('  roll [dice]    - бросить кубики (например, roll 2d6)');
-                        addTerminalLine('  theme [dark|cyber] - сменить тему (dark/cyber)');
-                        addTerminalLine('  stats          - показать текущего персонажа');
-                        addTerminalLine('  cyberware      - список имплантов');
-                        addTerminalLine('  weapons        - список оружия');
-                        addTerminalLine('  date           - текущая дата в мире Cyberpunk');
-                        break;
-                    case 'clear':
-                        terminalOutput.innerHTML = '';
-                        break;
-                    case 'roll':
-                        if (args.length < 2) {
-                            addTerminalLine('Ошибка: укажите кубики, например: roll 2d6', true);
-                        } else {
-                            const dice = args[1];
-                            const [count, sides] = dice.split('d').map(Number);
-                            if (isNaN(count) || isNaN(sides)) {
-                                addTerminalLine('Ошибка: неверный формат. Пример: roll 2d6', true);
-                            } else {
-                                let total = 0;
-                                let rolls = [];
-                                for (let i = 0; i < count; i++) {
-                                    const r = Math.floor(Math.random() * sides) + 1;
-                                    rolls.push(r);
-                                    total += r;
-                                }
-                                addTerminalLine(`🎲 Результат: ${rolls.join(', ')} → сумма = ${total}`);
-                            }
-                        }
-                        break;
-                    case 'theme':
-                        if (window.crTheme) {
-                            const arg = (args[1] || '').toLowerCase();
-                            if (arg === 'v' || arg === 'yellow' || arg === 'dark') {
-                                window.crTheme.apply('v');
-                                addTerminalLine("Тема изменена на V's Theme");
-                            } else if (arg === 'johnny' || arg === 'cyber' || arg === 'red') {
-                                window.crTheme.apply('johnny');
-                                addTerminalLine("Тема изменена на Johnny's Theme");
-                            } else if (arg === 'jane' || arg === 'cyan') {
-                                window.crTheme.apply('jane');
-                                addTerminalLine("Тема изменена на Jane's Theme");
-                            } else if (arg === 'next') {
-                                window.crTheme.cycle();
-                                addTerminalLine('Тема изменена на ' + window.crTheme.labels[window.crTheme.get()]);
-                            } else {
-                                addTerminalLine('Используйте: theme v | johnny | jane | next', true);
-                            }
-                            document.body.classList.remove('cyberpunk-theme');
-                        } else {
-                            addTerminalLine('Переключатель тем недоступен', true);
-                        }
-                        break;
-                    case 'stats':
-    const savedChar = loadCharacter();
-    if (savedChar && savedChar.name) {
-        addTerminalLine(`Имя: ${savedChar.name}`);
-        addTerminalLine(`Роль: ${savedChar.role}`);
-        const statNames = { INT:'ИНТ', REF:'РЕФ', DEX:'ЛВК', TECH:'ТЕХ', COOL:'КРУТ', WILL:'ВОЛЯ', LUCK:'УДЧ', MOVE:'СКО', BODY:'ТЕЛО', EMP:'ЭМП' };
-        let statsStr = '';
-        for (const [eng, rus] of Object.entries(statNames)) {
-            const val = savedChar[eng] !== undefined ? savedChar[eng] : '?';
-            statsStr += `${rus}=${val} `;
-        }
-        addTerminalLine(`ХАР: ${statsStr.trim()}`);
-    } else {
-        addTerminalLine('Персонаж не загружен. Создайте его в конструкторе.', true);
-    }
-    break;
-                    case 'cyberware':
-                        if (typeof detailedCyberware !== 'undefined' && detailedCyberware.length) {
-                            addTerminalLine(`Всего имплантов: ${detailedCyberware.length}`);
-                            addTerminalLine('Первые 5: ' + detailedCyberware.slice(0,5).map(c => c.name).join(', ') + '...');
-                        } else {
-                            addTerminalLine('Нет данных об имплантах');
-                        }
-                        break;
-                    case 'weapons':
-                        if (typeof rangedWeapons !== 'undefined' && rangedWeapons.length) {
-                            addTerminalLine(`Всего дальнобойных: ${rangedWeapons.length}`);
-                            addTerminalLine(`Пример: ${rangedWeapons[0].name} (${rangedWeapons[0].dmg})`);
-                        } else {
-                            addTerminalLine('Нет данных об оружии');
-                        }
-                        break;
-                    case 'date':
-                        const months = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
-                        const day = Math.floor(Math.random() * 28) + 1;
-                        const month = months[Math.floor(Math.random() * 12)];
-                        const year = 2077 + Math.floor(Math.random() * 5);
-                        addTerminalLine(`📅 Сегодня: ${day} ${month} ${year} (Найт-Сити)`);
-                        break;
-                    default:
-                        addTerminalLine(`Неизвестная команда: ${command}. Введите "help".`, true);
-                }
+        const toggleTerminal = () => {
+            const willOpen = terminalBody.classList.contains('collapsed');
+            setTerminalOpen(willOpen, { focus: willOpen });
+        };
+
+        terminalHeader.addEventListener('click', toggleTerminal);
+
+        // Ctrl+` — быстрое открытие/закрытие терминала
+        document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey && !e.altKey && !e.metaKey && (e.code === 'Backquote' || e.key === '`' || e.key === 'ё' || e.key === 'Ё')) {
+                e.preventDefault();
+                toggleTerminal();
             }
         });
 
-        // Фокус на поле ввода при клике (после скипа оно станет enabled)
-        if (terminalBody) {
-            terminalBody.addEventListener('click', () => {
-                if (!terminalInput.disabled) terminalInput.focus();
-            });
-        }
+        // Клик по выводу возвращает фокус в строку ввода
+        terminalOutput.addEventListener('click', () => terminalInput.focus());
+
+        printWelcome();
+        terminalInput.disabled = false;
+
+        const commandHistory = [];
+        let historyIndex = 0;
+        let draftCommand = '';
+
+        const rollDice = (expr) => {
+            const match = String(expr).trim().toLowerCase().match(/^(\d{1,3})d(\d{1,4})([+-]\d{1,4})?$/);
+            if (!match) return { error: 'Ошибка: формат броска — NdM, например: roll 2d6 или roll 1d10+3' };
+            const count = parseInt(match[1], 10);
+            const sides = parseInt(match[2], 10);
+            const modifier = match[3] ? parseInt(match[3], 10) : 0;
+            if (count < 1 || count > 100 || sides < 2 || sides > 1000) {
+                return { error: 'Ошибка: от 1 до 100 кубиков и от 2 до 1000 граней' };
+            }
+            const rolls = [];
+            let total = modifier;
+            for (let i = 0; i < count; i++) {
+                const r = Math.floor(Math.random() * sides) + 1;
+                rolls.push(r);
+                total += r;
+            }
+            const modText = modifier ? (modifier > 0 ? ` + ${modifier}` : ` − ${Math.abs(modifier)}`) : '';
+            return { text: `🎲 ${count}d${sides}${modText}: [${rolls.join(', ')}] → ${total}` };
+        };
+
+        const executeCommand = (raw) => {
+            const input = raw.trim();
+            if (!input) return;
+            addTerminalLine(`> ${input}`, 'cmd');
+            commandHistory.push(input);
+            historyIndex = commandHistory.length;
+            draftCommand = '';
+
+            const args = input.split(/\s+/);
+            const command = args[0].toLowerCase();
+            const rest = args.slice(1).join(' ');
+
+            switch (command) {
+                case 'help':
+                    addTerminalLine('Доступные команды:');
+                    addTerminalLine('  help                — показать справку');
+                    addTerminalLine('  clear               — очистить экран');
+                    addTerminalLine('  roll [NdM±K]        — бросок кубиков, например: roll 2d6+3');
+                    addTerminalLine('  theme [v|johnny|jane|next] — сменить тему');
+                    addTerminalLine('  stats               — показать текущего персонажа');
+                    addTerminalLine('  cyberware           — сведения о киберимплантах');
+                    addTerminalLine('  weapons             — сведения об оружии');
+                    addTerminalLine('  date                — дата в мире Cyberpunk');
+                    addTerminalLine('  version             — версия интерфейса');
+                    addTerminalLine('Подсказка: ↑/↓ — история команд.');
+                    addTerminalLine('Ctrl+` — свернуть или развернуть терминал.');
+                    break;
+                case 'clear':
+                    terminalOutput.innerHTML = '';
+                    break;
+                case 'version':
+                    addTerminalLine('EDGERUNNER INTERFACE v.0.0.1_beta · Cyberpunk RED Companion');
+                    break;
+                case 'roll': {
+                    if (!rest) {
+                        addTerminalLine('Ошибка: укажите кубики, например: roll 2d6', 'error');
+                        break;
+                    }
+                    const result = rollDice(rest);
+                    addTerminalLine(result.error || result.text, result.error ? 'error' : 'success');
+                    break;
+                }
+                case 'theme': {
+                    if (!window.crTheme) {
+                        addTerminalLine('Переключатель тем недоступен', 'error');
+                        break;
+                    }
+                    const arg = rest.toLowerCase();
+                    if (!arg) {
+                        addTerminalLine(`Текущая тема: ${window.crTheme.labels?.[window.crTheme.get()] || window.crTheme.get()}`);
+                    } else if (arg === 'v' || arg === 'yellow' || arg === 'dark') {
+                        window.crTheme.apply('v');
+                        addTerminalLine("Тема изменена на V's Theme", 'success');
+                    } else if (arg === 'johnny' || arg === 'cyber' || arg === 'red') {
+                        window.crTheme.apply('johnny');
+                        addTerminalLine("Тема изменена на Johnny's Theme", 'success');
+                    } else if (arg === 'jane' || arg === 'cyan') {
+                        window.crTheme.apply('jane');
+                        addTerminalLine("Тема изменена на Jane's Theme", 'success');
+                    } else if (arg === 'next') {
+                        window.crTheme.cycle();
+                        addTerminalLine('Тема изменена на ' + window.crTheme.labels[window.crTheme.get()], 'success');
+                    } else {
+                        addTerminalLine('Используйте: theme v | johnny | jane | next', 'error');
+                    }
+                    document.body.classList.remove('cyberpunk-theme');
+                    break;
+                }
+                case 'stats': {
+                    const savedChar = loadCharacter();
+                    if (!savedChar || !savedChar.name) {
+                        addTerminalLine('Персонаж не загружен. Создайте его в конструкторе.', 'error');
+                        break;
+                    }
+                    addTerminalLine(`Имя: ${savedChar.name}`);
+                    if (savedChar.alias) addTerminalLine(`Прозвище: ${savedChar.alias}`);
+                    addTerminalLine(`Роль: ${savedChar.role || '—'}`);
+                    const base = savedChar.baseStats || savedChar;
+                    const statsStr = Object.entries(statNames)
+                        .map(([eng, rus]) => `${rus}=${base[eng] ?? '?'}`)
+                        .join(' ');
+                    addTerminalLine(`ХАР: ${statsStr}`);
+                    const money = Number(savedChar.money || 0);
+                    const ip = savedChar.ip?.available ?? 0;
+                    addTerminalLine(`Баланс: ${money.toLocaleString('ru-RU')} eb · Доступно IP: ${ip}`);
+                    break;
+                }
+                case 'cyberware':
+                    if (detailedCyberware?.length) {
+                        addTerminalLine(`Всего имплантов: ${detailedCyberware.length}`);
+                        addTerminalLine('Примеры: ' + detailedCyberware.slice(0, 5).map(c => c.name).join(', ') + '…');
+                    } else {
+                        addTerminalLine('Нет данных об имплантах', 'error');
+                    }
+                    break;
+                case 'weapons':
+                    if (rangedWeapons?.length) {
+                        addTerminalLine(`Огнестрельное и метательное: ${rangedWeapons.length} · Холодное: ${meleeWeapons.length}`);
+                        addTerminalLine(`Пример: ${rangedWeapons[0].name} (${rangedWeapons[0].dmg}) · ${meleeWeapons[0].name} (${meleeWeapons[0].dmg})`);
+                    } else {
+                        addTerminalLine('Нет данных об оружии', 'error');
+                    }
+                    break;
+                case 'date': {
+                    const months = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+                    const day = Math.floor(Math.random() * 28) + 1;
+                    const month = months[Math.floor(Math.random() * 12)];
+                    const year = 2077 + Math.floor(Math.random() * 5);
+                    addTerminalLine(`📅 Сегодня: ${day} ${month} ${year} (Найт-Сити)`);
+                    break;
+                }
+                default:
+                    addTerminalLine(`Неизвестная команда: ${command}. Введите "help".`, 'error');
+            }
+        };
+
+        terminalInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                const cmd = terminalInput.value;
+                if (!cmd.trim()) return;
+                terminalInput.value = '';
+                executeCommand(cmd);
+            } else if (e.key === 'ArrowUp') {
+                if (!commandHistory.length) return;
+                e.preventDefault();
+                if (historyIndex === commandHistory.length) draftCommand = terminalInput.value;
+                historyIndex = Math.max(0, historyIndex - 1);
+                terminalInput.value = commandHistory[historyIndex] || '';
+            } else if (e.key === 'ArrowDown') {
+                if (!commandHistory.length) return;
+                e.preventDefault();
+                if (historyIndex < commandHistory.length) historyIndex++;
+                terminalInput.value = historyIndex === commandHistory.length ? draftCommand : (commandHistory[historyIndex] || '');
+            } else if (e.key === 'Escape') {
+                setTerminalOpen(false);
+                terminalHeader.focus();
+            }
+        });
     }
 
     // Синхронизация активных подпанелей
