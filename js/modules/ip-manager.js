@@ -1,5 +1,5 @@
 // modules/ip-manager.js
-import { allSkills } from '../data/skills-data.js';
+import { allSkills, getSkillCategory } from '../data/skills-data.js';
 import { loadCharacter, saveCharacter } from '../storage.js';
 
 /**
@@ -160,6 +160,7 @@ export function getUpgradeableSkills(char) {
         result.push({
             name: skillDef.name,
             stat: skillDef.stat,
+            category: getSkillCategory(skillDef.name),
             costMult: skillDef.costMult || 1,
             currentLevel: currentLevel,
             nextLevel: currentLevel + 1,

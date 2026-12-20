@@ -15,7 +15,7 @@ import {
     playerVehicles, addVehicle, saveVehicles, loadVehicles
 } from './data.js';
 import { saveCharacter, loadCharacter, saveGroup, loadGroup } from './storage.js';
-import { allSkills, roleTemplates } from './data/skills-data.js';
+import { allSkills, roleTemplates, SKILL_CATEGORY_ORDER } from './data/skills-data.js';
 import { skillDescriptions } from './data/skills-descriptions.js';
 // import { NightMarket, TreasureGenerator, IdealShop } from './modules/market.js';
 import { renderGear } from './modules/gear.js';
@@ -1592,31 +1592,83 @@ window.renderDevelopmentTab = function() {
                 ${!canAffordRole ? `<span class="dev-warning">${icon('zap', { size: 12 })} Недостаточно IP — нужно ${roleCost}</span>` : ''}
             </div>`;
 
+    const skillGroupMeta = {
+        "Восприятие": { icon: 'eye', hint: 'Внимание, слежка, концентрация' },
+        "Физические": { icon: 'activity', hint: 'Ловкость, сила, выносливость' },
+        "Управление": { icon: 'car', hint: 'Транспорт и пилотирование' },
+        "Образование": { icon: 'bookOpen', hint: 'Знания, наука, расследования' },
+        "Рукопашные": { icon: 'sword', hint: 'Ближний бой и защита' },
+        "Творческие": { icon: 'palette', hint: 'Искусство и выступление' },
+        "Дальний бой": { icon: 'crosshair', hint: 'Огнестрельное и метательное оружие' },
+        "Социальные": { icon: 'messageSquare', hint: 'Общение, сделки, влияние' },
+        "Технические": { icon: 'wrench', hint: 'Ремонт, медицина, взлом' }
+    };
+    const groupedSkills = new Map();
+    for (const skill of skillsList) {
+        const category = skill.category || 'Образование';
+        if (!groupedSkills.has(category)) groupedSkills.set(category, []);
+        groupedSkills.get(category).push(skill);
+    }
+    const orderedGroups = [
+        ...SKILL_CATEGORY_ORDER.filter(cat => groupedSkills.has(cat)),
+        ...[...groupedSkills.keys()].filter(cat => !SKILL_CATEGORY_ORDER.includes(cat))
+    ];
+    // Запоминаем, какие группы были свёрнуты, чтобы не сбрасывать это при перерисовке
+    const openGroups = {};
+    container.querySelectorAll('.dev-skill-group[data-group]').forEach(group => {
+        openGroups[group.dataset.group] = group.open;
+    });
+
+    const renderSkillCard = (skill) => {
+        const maxLevels = Math.max(1, skill.maxLevels || 0);
+        const locked = !skill.canAfford;
+        return `
+            <article class="dev-skill-item${locked ? ' is-locked' : ''}" data-skill="${escapeTip(skill.name)}">
+                <div class="dev-skill-head">
+                    <span class="dev-skill-name">${escapeTip(skill.name)}</span>
+                    <span class="dev-skill-cost ${skill.canAfford ? 'affordable' : 'expensive'}">${skill.costForOne} IP</span>
+                </div>
+                <div class="dev-skill-meta">
+                    <span class="dev-skill-level">${skill.currentLevel} <span class="dev-skill-arrow">→</span> ${skill.nextLevel}</span>
+                    <span class="dev-skill-mult">×${skill.costMult}</span>
+                </div>
+                <div class="dev-skill-controls dev-input-group">
+                    <label class="dev-field">
+                        <span class="dev-field-label">Уровней</span>
+                        <input type="number" class="dev-skill-levels" min="1" max="${maxLevels}" value="1" step="1" ${locked ? 'disabled' : ''} aria-label="Уровней для навыка ${escapeTip(skill.name)}">
+                    </label>
+                    <button type="button" class="upgrade-skill-btn dev-btn" data-skill="${escapeTip(skill.name)}" ${locked ? 'disabled' : ''}>Повысить</button>
+                </div>
+                ${locked ? `<span class="dev-warning">Недостаточно IP</span>` : ''}
+            </article>`;
+    };
+
     const skillsHtml = skillsList.length === 0
         ? `<div class="dev-empty dev-empty--inline">${icon('check', { size: 20 })}<span>Все навыки достигли максимума (10).</span></div>`
-        : `<div class="dev-skills-grid">
-            ${skillsList.map(skill => {
-                const maxLevels = Math.max(1, skill.maxLevels || 0);
-                const locked = !skill.canAfford;
+        : `<div class="dev-skill-groups">
+            ${orderedGroups.map(category => {
+                const groupSkills = groupedSkills.get(category);
+                const meta = skillGroupMeta[category] || { icon: 'bookOpen', hint: '' };
+                const groupAffordable = groupSkills.filter(s => s.canAfford).length;
+                const isOpen = openGroups[category] !== false;
                 return `
-                    <article class="dev-skill-item${locked ? ' is-locked' : ''}" data-skill="${escapeTip(skill.name)}">
-                        <div class="dev-skill-head">
-                            <span class="dev-skill-name">${escapeTip(skill.name)}</span>
-                            <span class="dev-skill-cost ${skill.canAfford ? 'affordable' : 'expensive'}">${skill.costForOne} IP</span>
+                    <details class="dev-skill-group" data-group="${escapeTip(category)}"${isOpen ? ' open' : ''}>
+                        <summary class="dev-skill-group-head">
+                            <span class="dev-skill-group-icon">${icon(meta.icon, { size: 16 })}</span>
+                            <span class="dev-skill-group-title">
+                                <strong>${escapeTip(category)}</strong>
+                                ${meta.hint ? `<em>${escapeTip(meta.hint)}</em>` : ''}
+                            </span>
+                            <span class="dev-skill-group-meta">
+                                <span class="dev-skill-group-count">${groupSkills.length} нав.</span>
+                                <span class="dev-skill-group-afford${groupAffordable > 0 ? ' is-affordable' : ''}">${groupAffordable > 0 ? `доступно ${groupAffordable}` : 'нет IP'}</span>
+                            </span>
+                            <span class="dev-skill-group-chevron">${icon('chevronRight', { size: 15 })}</span>
+                        </summary>
+                        <div class="dev-skills-grid">
+                            ${groupSkills.map(renderSkillCard).join('')}
                         </div>
-                        <div class="dev-skill-meta">
-                            <span class="dev-skill-level">${skill.currentLevel} <span class="dev-skill-arrow">→</span> ${skill.nextLevel}</span>
-                            <span class="dev-skill-mult">×${skill.costMult}</span>
-                        </div>
-                        <div class="dev-skill-controls dev-input-group">
-                            <label class="dev-field">
-                                <span class="dev-field-label">Уровней</span>
-                                <input type="number" class="dev-skill-levels" min="1" max="${maxLevels}" value="1" step="1" ${locked ? 'disabled' : ''} aria-label="Уровней для навыка ${escapeTip(skill.name)}">
-                            </label>
-                            <button type="button" class="upgrade-skill-btn dev-btn" data-skill="${escapeTip(skill.name)}" ${locked ? 'disabled' : ''}>Повысить</button>
-                        </div>
-                        ${locked ? `<span class="dev-warning">Недостаточно IP</span>` : ''}
-                    </article>`;
+                    </details>`;
             }).join('')}
         </div>`;
 
@@ -1679,7 +1731,7 @@ window.renderDevelopmentTab = function() {
             <section class="dev-skills-block">
                 <header class="dev-section-head">
                     <h4>${icon('bookOpen', { size: 18 })} Навыки</h4>
-                    <span class="dev-section-meta">${skillsList.length} · доступно ${affordableCount}</span>
+                    <span class="dev-section-meta">${skillsList.length} навыков · ${orderedGroups.length} групп · доступно ${affordableCount}</span>
                 </header>
                 ${skillsHtml}
             </section>

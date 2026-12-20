@@ -3273,6 +3273,116 @@ body::after {
  align-self: flex-start;
 }
 
+/* ── Группы навыков ───────────────────────────────────────── */
+#char-development .dev-skill-groups {
+ display: flex;
+ flex-direction: column;
+ gap: 10px;
+}
+#char-development .dev-skill-group {
+ border: 1px solid var(--line);
+ background: rgba(255, 255, 255, .015);
+}
+#char-development .dev-skill-group-head {
+ display: flex;
+ flex-direction: row;
+ flex-wrap: nowrap;
+ align-items: center;
+ gap: 10px;
+ margin: 0;
+ padding: 10px 14px;
+ cursor: pointer;
+ list-style: none;
+ background: linear-gradient(90deg, rgba(var(--accent-rgb), .055), transparent 60%);
+ transition: background .18s, border-color .18s;
+}
+#char-development .dev-skill-group-head::-webkit-details-marker {
+ display: none;
+}
+#char-development .dev-skill-group-head:hover {
+ background: linear-gradient(90deg, rgba(var(--accent-rgb), .1), transparent 70%);
+}
+#char-development .dev-skill-group-head:focus-visible {
+ outline: 1px solid var(--accent);
+ outline-offset: -2px;
+}
+#char-development .dev-skill-group-icon {
+ display: grid;
+ place-items: center;
+ width: 32px;
+ height: 32px;
+ flex-shrink: 0;
+ border: 1px solid rgba(var(--accent-rgb), .4);
+ background: rgba(var(--accent-rgb), .08);
+ color: var(--accent);
+}
+#char-development .dev-skill-group-title {
+ display: flex;
+ flex-direction: column;
+ gap: 1px;
+ flex: 1 1 auto;
+ min-width: 0;
+}
+#char-development .dev-skill-group-title strong {
+ font-family: var(--display);
+ font-size: 17px;
+ font-weight: 700;
+ line-height: 1.15;
+ letter-spacing: .04em;
+ text-transform: uppercase;
+ color: var(--text);
+}
+#char-development .dev-skill-group-title em {
+ font-size: 11.5px;
+ font-style: normal;
+ line-height: 1.35;
+ color: var(--faint);
+}
+#char-development .dev-skill-group-meta {
+ display: flex;
+ flex-direction: row;
+ align-items: center;
+ gap: 6px;
+ flex-shrink: 0;
+ font-family: var(--mono);
+ font-size: 9px;
+ letter-spacing: .08em;
+ text-transform: uppercase;
+ white-space: nowrap;
+}
+#char-development .dev-skill-group-count {
+ padding: 2px 7px;
+ border: 1px solid var(--line-strong);
+ background: rgba(0, 0, 0, .2);
+ color: var(--dim);
+}
+#char-development .dev-skill-group-afford {
+ padding: 2px 7px;
+ border: 1px solid var(--line);
+ color: var(--faint);
+}
+#char-development .dev-skill-group-afford.is-affordable {
+ border-color: rgba(61, 220, 151, .4);
+ background: rgba(61, 220, 151, .08);
+ color: var(--ip);
+}
+#char-development .dev-skill-group-chevron {
+ display: inline-flex;
+ align-items: center;
+ justify-content: center;
+ flex-shrink: 0;
+ color: var(--dim);
+ transition: transform .2s var(--ease), color .18s;
+}
+#char-development .dev-skill-group[open] .dev-skill-group-chevron {
+ transform: rotate(90deg);
+ color: var(--accent);
+}
+#char-development .dev-skill-group > .dev-skills-grid {
+ padding: 12px 12px 14px;
+ border-top: 1px solid var(--line);
+}
+
 /* ── История повышений ────────────────────────────────────── */
 #char-development .dev-history-block ul {
  display: flex;
@@ -3429,6 +3539,28 @@ body::after {
  #char-development .dev-empty--inline {
  flex-direction: column;
  text-align: center;
+ }
+ #char-development .dev-skill-group-head {
+ flex-wrap: wrap;
+ padding: 10px 12px;
+ gap: 8px 10px;
+ }
+ #char-development .dev-skill-group-title {
+ flex: 1 1 150px;
+ }
+ #char-development .dev-skill-group-title strong {
+ font-size: 15px;
+ }
+ #char-development .dev-skill-group-meta {
+ order: 4;
+ flex: 1 1 100%;
+ padding-left: 42px;
+ }
+ #char-development .dev-skill-group-chevron {
+ margin-left: auto;
+ }
+ #char-development .dev-skill-group > .dev-skills-grid {
+ padding: 10px;
  }
 }
 
