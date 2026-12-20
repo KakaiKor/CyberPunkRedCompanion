@@ -1,5 +1,7 @@
 // modules/net-architecture-ui.js
 import { loadCharacter, saveCharacter } from '../storage.js';
+import { icon } from './ui/icons.js';
+import { dialogAlert } from './ui/dialog.js';
 
 const FLOOR_TYPES = {
     PASSWORD: 'password',
@@ -182,10 +184,24 @@ export class NetArchitectureUI {
     checkCharacterExists() {
         const char = loadCharacter();
         if (!char || !char.name) {
-            alert("⚠️ Персонаж не найден! Сначала создайте персонажа (вкладка «Персонаж» → «Создать персонажа» или заполните имя и роль).");
+            dialogAlert("Персонаж не найден. Сначала создайте персонажа во вкладке «Персонаж» — раздел «Создать персонажа» — или заполните имя и роль.", {
+                title: 'Нужен персонаж',
+                kind: 'warning'
+            });
             return false;
         }
         return true;
+    }
+
+    notify(message, opts = {}) {
+        return dialogAlert(message, opts);
+    }
+
+    getFloorTypeMeta(type) {
+        if (type === FLOOR_TYPES.PASSWORD) return { cls: 'password', icon: 'lock', label: 'Пароль' };
+        if (type === FLOOR_TYPES.CONTROL_NODE) return { cls: 'control', icon: 'gamepad', label: 'Узел управления' };
+        if (type === FLOOR_TYPES.ICE) return { cls: 'ice', icon: 'skull', label: 'Чёрный лёд' };
+        return { cls: 'file', icon: 'fileText', label: 'Файл' };
     }
 
     getInterfaceRank() {
@@ -221,7 +237,7 @@ export class NetArchitectureUI {
         return { current: currentHp, max: maxHp, exists: true };
     }
 
-    applyDamageToCharacter(damage) {
+    async applyDamageToCharacter(damage) {
         if (!this.checkCharacterExists()) return false;
         const char = loadCharacter();
         const hp = this.getCharacterHP();
@@ -231,7 +247,10 @@ export class NetArchitectureUI {
         saveCharacter(char);
         this.render();
         if (newCurrent <= 0) {
-            alert("💀 Персонаж потерял сознание! Нетраннинг прерван.");
+            await this.notify("Персонаж потерял сознание. Нетраннинг прерван.", {
+                title: 'Отключение',
+                kind: 'error'
+            });
             this.reset();
             return false;
         }
@@ -277,6 +296,9 @@ export class NetArchitectureUI {
     reset() {
         this.architecture = null;
         this.resetCombatState();
+        if (this.container?.id === 'netrunnerArchitectureContainer') {
+            localStorage.removeItem('player_net_architecture');
+        }
         this.renderEmpty();
     }
 
@@ -288,7 +310,18 @@ export class NetArchitectureUI {
     }
 
     renderEmpty() {
-        this.container.innerHTML = '<p>Нажмите «Сгенерировать архитектуру», чтобы начать.</p>';
+        if (!this.container) return;
+        const isGm = this.container.id === 'gmVisArchitectureContainer';
+        this.container.innerHTML = `
+            <div class="na-empty">
+                <span class="na-empty-icon">${icon(isGm ? 'map' : 'lock', { size: 28 })}</span>
+                <div>
+                    <strong>${isGm ? 'Архитектура ещё не создана' : 'Нет загруженной архитектуры'}</strong>
+                    <p>${isGm
+                        ? 'Выберите сложность и нажмите «Сгенерировать» — этажи и карта сети появятся здесь.'
+                        : 'Попросите GM экспортировать архитектуру и загрузите JSON-файл кнопкой «Загрузить архитектуру».'}</p>
+                </div>
+            </div>`;
     }
 
     // === Навигация по веткам ===
@@ -322,6 +355,20 @@ export class NetArchitectureUI {
         }
     }
 
+    getLocationParts() {
+        if (this.currentBranch === null) {
+            return {
+                branch: 'Основная ветка',
+                floor: `Этаж ${this.currentFloorIndex + 1} / ${this.architecture.main.length}`
+            };
+        }
+        const branch = this.architecture.branches.find(b => b.id === this.currentBranch);
+        return {
+            branch: branch ? `Ответвление · от этажа ${branch.attachAt + 1}` : 'Ответвление',
+            floor: `Этаж ${this.currentFloorIndex + 1} / ${branch ? branch.floors.length : 1}`
+        };
+    }
+
     // Открывает следующий этаж в текущей ветке (если есть и он скрыт)
     revealNextFloor() {
         const floors = this.getCurrentFloors();
@@ -353,7 +400,10 @@ async usePathfinder() {
 
     // Если в бою – проверяем наличие сетевых действий
     if (this.isCombat && this.netActionsRemaining < 1) {
-        alert("Недостаточно сетевых действий!");
+        await this.notify("Сетевых действий на этот ход не осталось — завершите ход или перейдите к действиям льда.", {
+            title: 'Недостаточно действий',
+            kind: 'warning'
+        });
         return;
     }
 
@@ -361,7 +411,10 @@ async usePathfinder() {
     const currentIdx = this.currentFloorIndex;
     const unrevealedCount = floors.slice(currentIdx + 1).filter(f => !f.revealed).length;
     if (unrevealedCount === 0) {
-        alert("Нет скрытых этажей впереди.");
+        await this.notify("Впереди в этой ветке нет скрытых этажей — все уже открыты.", {
+            title: 'Следопыт',
+            kind: 'info'
+        });
         return;
     }
 
@@ -384,7 +437,10 @@ async usePathfinder() {
         if (count === 0) count = 1;
         
         const opened = this.revealNextFloors(count);
-        alert(`🔍 Успех! Интерфейс ${interfaceRank} + d10(${roll}) + бонус ${bonuses.pathfinder} = ${result} >= СЛ ${sl}. Вы заглянули на ${opened} этаж(ей) вперёд.`);
+        await this.notify(`Интерфейс ${interfaceRank} + d10(${roll}) + бонус ${bonuses.pathfinder || 0} = ${result} ≥ СЛ ${sl}.\nВы заглянули на ${opened} этаж(ей) вперёд.`, {
+            title: 'Следопыт · успех',
+            kind: 'success'
+        });
         
         if (this.isCombat) {
             this.netActionsRemaining--;
@@ -394,7 +450,10 @@ async usePathfinder() {
             this.render();
         }
     } else {
-        alert(`❌ Провал! Интерфейс ${interfaceRank} + d10(${roll}) + бонус ${bonuses.pathfinder} = ${result} < СЛ ${sl}. Ничего не удалось разглядеть.`);
+        await this.notify(`Интерфейс ${interfaceRank} + d10(${roll}) + бонус ${bonuses.pathfinder || 0} = ${result} < СЛ ${sl}.\nНичего не удалось разглядеть.`, {
+            title: 'Следопыт · провал',
+            kind: 'error'
+        });
         if (this.isCombat) {
             this.netActionsRemaining--;
             this.render();
@@ -418,7 +477,7 @@ revealNextFloors(count) {
     return opened;
 }
 
-    moveNext() {
+    async moveNext() {
         const floors = this.getCurrentFloors();
         if (this.currentFloorIndex + 1 < floors.length) {
             // Проверяем, что следующий этаж открыт (revealed). Если нет – не пускаем.
@@ -426,19 +485,28 @@ revealNextFloors(count) {
                 this.currentFloorIndex++;
                 this.render();
             } else {
-                alert("Следующий этаж ещё не открыт. Используйте Следопыт или пройдите текущий этаж.");
+                await this.notify("Следующий этаж ещё не открыт. Используйте «Следопыт» или пройдите текущий этаж.", {
+                    title: 'Этаж заблокирован',
+                    kind: 'warning'
+                });
             }
         } else {
-            alert("Вы достигли конца ветки.");
+            await this.notify("Вы достигли конца этой ветки.", {
+                title: 'Тупик',
+                kind: 'info'
+            });
         }
     }
 
-    movePrev() {
+    async movePrev() {
         if (this.currentFloorIndex > 0) {
             this.currentFloorIndex--;
             this.render();
         } else {
-            alert("Вы в начале ветки.");
+            await this.notify("Вы в начале ветки — дальше отступать некуда.", {
+                title: 'Начало ветки',
+                kind: 'info'
+            });
         }
     }
 
@@ -473,7 +541,7 @@ revealNextFloors(count) {
         const floor = this.findFloorById(floorId);
         if (!floor) return;
         if (!floor.revealed) {
-            alert("Этот этаж ещё не открыт.");
+            await this.notify("Этот этаж ещё не открыт.", { title: 'Этаж скрыт', kind: 'warning' });
             return;
         }
         const interfaceRank = this.getInterfaceRank();
@@ -483,62 +551,73 @@ revealNextFloors(count) {
         const required = floor.sl || 8;
         if (result >= required) {
             floor.isResolved = true;
-            alert(`Успех! Интерфейс ${interfaceRank} + d10(${roll}) + бонус ${bonuses.backdoor} = ${result} >= ${required}. Пароль взломан.`);
+            await this.notify(`Интерфейс ${interfaceRank} + d10(${roll}) + бонус ${bonuses.backdoor || 0} = ${result} ≥ ${required}.\nПароль взломан.`, {
+                title: 'Бэкдор · успех',
+                kind: 'success'
+            });
             this.revealNextFloor();
             this.render();
         } else {
-            alert(`Провал! Интерфейс ${interfaceRank} + d10(${roll}) + бонус ${bonuses.backdoor} = ${result} < ${required}.`);
+            await this.notify(`Интерфейс ${interfaceRank} + d10(${roll}) + бонус ${bonuses.backdoor || 0} = ${result} < ${required}.\nПароль устоял — попробуйте ещё раз.`, {
+                title: 'Бэкдор · провал',
+                kind: 'error'
+            });
         }
     }
     
-    readFile(floorId) {
+    async readFile(floorId) {
         const floor = this.findFloorById(floorId);
         if (!floor) return;
         if (!floor.revealed) {
-            alert("Этот этаж ещё не открыт.");
+            await this.notify("Этот этаж ещё не открыт.", { title: 'Этаж скрыт', kind: 'warning' });
             return;
         }
-        alert(`Вы прочитали файл:\n${floor.content}`);
+        await this.notify(floor.content, { title: 'Файл прочитан', kind: 'info' });
         floor.isResolved = true;
         this.revealNextFloor();
         this.render();
     }
     
-    controlNode(floorId) {
+    async controlNode(floorId) {
         const floor = this.findFloorById(floorId);
         if (!floor) return;
         if (!floor.revealed) {
-            alert("Этот этаж ещё не открыт.");
+            await this.notify("Этот этаж ещё не открыт.", { title: 'Этаж скрыт', kind: 'warning' });
             return;
         }
-        alert(`Вы взяли под контроль узел: ${floor.content}. Теперь вы можете управлять этой системой.`);
+        await this.notify(`${floor.content}.\nТеперь вы можете управлять этой системой.`, {
+            title: 'Узел под контролем',
+            kind: 'success'
+        });
         floor.isResolved = true;
         this.revealNextFloor();
         this.render();
     }
     
-    fightIce(floorId) {
+    async fightIce(floorId) {
         const floor = this.findFloorById(floorId);
         if (!floor) return;
         if (!floor.revealed) {
-            alert("Этот этаж ещё не открыт.");
+            await this.notify("Этот этаж ещё не открыт.", { title: 'Этаж скрыт', kind: 'warning' });
             return;
         }
         if (floor.type !== FLOOR_TYPES.ICE) {
-            alert("Это не чёрный лёд.");
+            await this.notify("На этом этаже нет чёрного льда.", { title: 'Не лёд', kind: 'info' });
             return;
         }
         if (floor.isResolved) {
-            alert("Этот лёд уже уничтожен.");
+            await this.notify("Этот лёд уже уничтожен.", { title: 'Лёд повержен', kind: 'info' });
             return;
         }
         this.ensureIceData(floor);
         if (!floor.ice) {
-            alert("Не удалось создать данные о чёрном льде.");
+            await this.notify("Не удалось создать данные о чёрном льде. Попробуйте перегенерировать архитектуру.", {
+                title: 'Ошибка', kind: 'error'
+            });
             return;
         }
         if (this.isCombat && this.initiativeQueue.some(e => e.type === 'ice' && e.floorId === floor.id)) {
-            alert("Вы уже в бою с этим льдом!");
+            await this.notify("Вы уже в бою с этим льдом.", { title: 'Сетевой бой', kind: 'warning' });
             return;
         }
         this.enterFloorWithIce(floorId);
@@ -551,7 +630,7 @@ revealNextFloors(count) {
         this.ensureIceData(floor);
         const ice = floor.ice;
         if (!ice) {
-            alert("Ошибка: не удалось создать данные о чёрном льде.");
+            await this.notify("Не удалось создать данные о чёрном льде.", { title: 'Ошибка', kind: 'error' });
             return;
         }
         const interfaceRank = this.getInterfaceRank();
@@ -562,10 +641,16 @@ revealNextFloors(count) {
             const playerResult = interfaceRank + playerRoll + (bonuses.reaction || 0);
             const iceReaction = ice.reaction + iceRoll;
             if (iceReaction > playerResult) {
-                alert(`⚠️ ${ice.name} затаился и атакует первым!`);
+                await this.notify(`${ice.name} затаился и атакует первым!`, {
+                    title: 'Засада в сети',
+                    kind: 'warning'
+                });
                 await this.iceAttack(floorId, true);
             } else {
-                alert(`Вы заметили ${ice.name} первым.`);
+                await this.notify(`Вы заметили ${ice.name} первым и получаете инициативу.`, {
+                    title: 'Инициатива',
+                    kind: 'success'
+                });
             }
         }
         this.initiativeQueue = [];
@@ -606,28 +691,42 @@ revealNextFloors(count) {
         if (bonuses.damageReduction) {
             const oldDamage = damage;
             damage = Math.max(1, damage - bonuses.damageReduction);
-            if (damage !== oldDamage) alert(`🛡️ Доспехи снизили урон с ${oldDamage} до ${damage}.`);
+            if (damage !== oldDamage) {
+                await this.notify(`Доспехи снизили урон с ${oldDamage} до ${damage}.`, {
+                    title: 'Защита программ',
+                    kind: 'info'
+                });
+            }
         }
 
         if (bonuses.shieldActive && iceResult > playerResult) {
-            alert(`🛡️ Щит заблокировал урон от ${ice.name}!`);
+            await this.notify(`Щит заблокировал урон от ${ice.name}!`, {
+                title: 'Щит поглотил атаку',
+                kind: 'success'
+            });
             this.deactivateShield();
             if (!isFreeAttack && this.isCombat) this.nextTurn();
             return;
         }
 
         if (iceResult > playerResult) {
-            alert(`❄️ ${ice.name} атакует! Урон: ${damage} по мозгу.`);
-            this.applyDamageToCharacter(damage);
+            await this.notify(`${ice.name} атакует! Урон: ${damage} по мозгу.`, {
+                title: 'Атака чёрного льда',
+                kind: 'error'
+            });
+            await this.applyDamageToCharacter(damage);
         } else {
-            alert(`🛡️ Вы уклонились от атаки ${ice.name}.`);
+            await this.notify(`Вы уклонились от атаки ${ice.name}.`, {
+                title: 'Уклонение',
+                kind: 'success'
+            });
         }
         if (!isFreeAttack && this.isCombat) this.nextTurn();
     }
 
     async useDischarge(floorId) {
         if (this.netActionsRemaining < 1) {
-            alert("Недостаточно сетевых действий!");
+            await this.notify("Сетевых действий на этот ход не осталось.", { title: 'Недостаточно действий', kind: 'warning' });
             return;
         }
         const floor = this.findFloorById(floorId);
@@ -643,9 +742,12 @@ revealNextFloors(count) {
         if (playerResult > iceDefense) {
             const damage = this.rollDice(1,6);
             ice.hp -= damage;
-            alert(`⚡ Разряд нанёс ${damage} урона ${ice.name}. Осталось ЦЕЛ: ${ice.hp}`);
+            await this.notify(`Разряд нанёс ${damage} урона ${ice.name}. Осталось ЦЕЛ: ${Math.max(0, ice.hp)}.`, {
+                title: 'Разряд · попадание',
+                kind: 'success'
+            });
             if (ice.hp <= 0) {
-                alert(`✅ ${ice.name} уничтожен!`);
+                await this.notify(`${ice.name} уничтожен!`, { title: 'Лёд повержен', kind: 'success' });
                 floor.isResolved = true;
                 this.revealNextFloor();
                 this.endCombatOnFloor(floorId);
@@ -653,7 +755,10 @@ revealNextFloors(count) {
                 return;
             }
         } else {
-            alert(`❌ Разряд не попал.`);
+            await this.notify(`Разряд не попал: ${interfaceRank} + d10(${playerRoll}) = ${playerResult} ≤ ${iceDefense}.`, {
+                title: 'Разряд · промах',
+                kind: 'error'
+            });
         }
         this.netActionsRemaining--;
         this.render();
@@ -662,7 +767,7 @@ revealNextFloors(count) {
 
     async useEscape(floorId) {
         if (this.netActionsRemaining < 1) {
-            alert("Недостаточно сетевых действий!");
+            await this.notify("Сетевых действий на этот ход не осталось.", { title: 'Недостаточно действий', kind: 'warning' });
             return;
         }
         const floor = this.findFloorById(floorId);
@@ -676,14 +781,20 @@ revealNextFloors(count) {
         const playerResult = interfaceRank + playerRoll;
         const icePerception = ice.perception + iceRoll;
         if (playerResult > icePerception) {
-            alert(`🌀 Вы ускользнули от ${ice.name} на предыдущий этаж.`);
+            await this.notify(`Вы ускользнули от ${ice.name} на предыдущий этаж.`, {
+                title: 'Подкат · успех',
+                kind: 'success'
+            });
             if (this.currentFloorIndex > 0) {
                 this.currentFloorIndex--;
                 this.render();
             }
             this.endCombatOnFloor(floorId);
         } else {
-            alert(`❌ Не удалось ускользнуть. ${ice.name} атакует!`);
+            await this.notify(`Не удалось ускользнуть. ${ice.name} атакует!`, {
+                title: 'Подкат · провал',
+                kind: 'error'
+            });
             await this.iceAttack(floorId, false);
         }
         this.netActionsRemaining--;
@@ -692,7 +803,7 @@ revealNextFloors(count) {
 
     async useProgram(floorId, programName) {
         if (this.netActionsRemaining < 1) {
-            alert("Недостаточно сетевых действий!");
+            await this.notify("Сетевых действий на этот ход не осталось.", { title: 'Недостаточно действий', kind: 'warning' });
             return;
         }
         const floor = this.findFloorById(floorId);
@@ -702,7 +813,10 @@ revealNextFloors(count) {
         if (!ice) return;
         const program = this.getActivePrograms().find(p => p.name === programName && p.type === 'атакующая');
         if (!program) {
-            alert("Программа не найдена или не является атакующей.");
+            await this.notify("Программа не найдена или не является атакующей.", {
+                title: 'Программа недоступна',
+                kind: 'warning'
+            });
             return;
         }
         const interfaceRank = this.getInterfaceRank();
@@ -719,9 +833,12 @@ revealNextFloors(count) {
                 damage = this.rollDice(2,6);
             }
             ice.hp -= damage;
-            alert(`💾 ${program.name} нанёс ${damage} урона ${ice.name}. Осталось ЦЕЛ: ${ice.hp}`);
+            await this.notify(`${program.name} нанёс ${damage} урона ${ice.name}. Осталось ЦЕЛ: ${Math.max(0, ice.hp)}.`, {
+                title: 'Атака программы',
+                kind: 'success'
+            });
             if (ice.hp <= 0) {
-                alert(`✅ ${ice.name} уничтожен!`);
+                await this.notify(`${ice.name} уничтожен!`, { title: 'Лёд повержен', kind: 'success' });
                 floor.isResolved = true;
                 this.revealNextFloor();
                 this.endCombatOnFloor(floorId);
@@ -729,7 +846,10 @@ revealNextFloors(count) {
                 return;
             }
         } else {
-            alert(`❌ Программа ${program.name} не попала.`);
+            await this.notify(`Программа ${program.name} не попала: ${playerResult} ≤ ${iceDefense}.`, {
+                title: 'Промах',
+                kind: 'error'
+            });
         }
         this.netActionsRemaining--;
         this.render();
@@ -829,150 +949,197 @@ revealNextFloors(count) {
 
     // === Рендер текущего этажа (с учётом скрытия) ===
     renderFloorCard(floor) {
-        if (!floor) return '<div class="floor-card error">Ошибка: этаж не найден</div>';
+        if (!floor) {
+            return `<div class="na-floor na-floor--error">${icon('info', { size: 18 })}<div><strong>Этаж не найден</strong><p>Попробуйте вернуться на основной путь или перегенерировать архитектуру.</p></div></div>`;
+        }
         if (!this.gmMode && !floor.revealed) {
-            return `<div class="floor-card locked">
-                        <div class="floor-number">???</div>
-                        <div class="floor-content">🔒 Этаж скрыт. Используйте Следопыт или пройдите предыдущий этаж.</div>
+            return `<div class="na-floor na-floor--locked">
+                        <span class="na-floor-locked-icon">${icon('lock', { size: 22 })}</span>
+                        <div>
+                            <strong>Этаж скрыт</strong>
+                            <p>Используйте «Следопыт» или пройдите предыдущий этаж, чтобы открыть его.</p>
+                        </div>
                     </div>`;
         }
-        const statusClass = floor.isResolved ? 'resolved' : 'active';
-        let html = `<div class="floor-card ${statusClass}" data-id="${floor.id}">
-                        <div class="floor-number">Этаж ${(floor.index !== undefined ? floor.index+1 : '?')}</div>
-                        <div class="floor-type">${TYPE_NAMES[floor.type]}</div>
-                        <div class="floor-content">${this.escapeHtml(floor.content)}</div>`;
-        if (!floor.isResolved) {
+        const meta = this.getFloorTypeMeta(floor.type);
+        const resolved = !!floor.isResolved;
+        const floorNumber = floor.index !== undefined ? floor.index + 1 : '?';
+        const chips = [];
+        if ((floor.type === FLOOR_TYPES.PASSWORD || floor.type === FLOOR_TYPES.CONTROL_NODE) && floor.sl) {
+            chips.push(`<span class="na-chip">СЛ ${this.escapeHtml(String(floor.sl))}</span>`);
+        }
+        let iceBlock = '';
+        if (floor.type === FLOOR_TYPES.ICE && floor.ice) {
+            const ice = floor.ice;
+            const hp = Math.max(0, ice.hp ?? ice.maxHp ?? 0);
+            const maxHp = ice.maxHp ?? hp;
+            chips.push(`<span class="na-chip na-chip--danger">АТК ${this.escapeHtml(String(ice.attack ?? '—'))}</span>`);
+            chips.push(`<span class="na-chip na-chip--danger">ЗАЩ ${this.escapeHtml(String(ice.defense ?? '—'))}</span>`);
+            iceBlock = `
+                <div class="na-ice">
+                    <div class="na-ice-head">
+                        <span class="na-ice-icon">${icon('skull', { size: 16 })}</span>
+                        <div>
+                            <strong>${this.escapeHtml(ice.name || 'Чёрный лёд')}</strong>
+                            <span class="na-ice-hp">ЦЕЛ ${hp} / ${maxHp}</span>
+                        </div>
+                        <div class="na-ice-bar"><span style="width:${maxHp ? Math.round((hp / maxHp) * 100) : 0}%"></span></div>
+                    </div>
+                    ${ice.effect ? `<p class="na-ice-effect">${this.escapeHtml(ice.effect)}</p>` : ''}
+                </div>`;
+        }
+
+        let html = `
+            <article class="na-floor na-floor--${resolved ? 'resolved' : 'active'} na-floor--${meta.cls}" data-id="${floor.id}">
+                <div class="na-floor-head">
+                    <span class="na-floor-index">Этаж ${floorNumber}</span>
+                    <span class="na-floor-type">${icon(meta.icon, { size: 14 })} ${meta.label}</span>
+                    ${resolved
+                        ? `<span class="na-floor-status na-floor-status--done">${icon('check', { size: 12 })} Преодолён</span>`
+                        : `<span class="na-floor-status">${icon('activity', { size: 12 })} Активен</span>`}
+                </div>
+                <div class="na-floor-body">
+                    <p class="na-floor-desc">${this.escapeHtml(floor.content)}</p>
+                    ${chips.length ? `<div class="na-floor-chips">${chips.join('')}</div>` : ''}
+                    ${iceBlock}
+                </div>`;
+
+        if (!resolved) {
             if (floor.type === FLOOR_TYPES.ICE) {
                 if (!this.isCombat || !this.initiativeQueue.some(e => e.type === 'ice' && e.floorId === floor.id)) {
-                    html += `<div class="floor-actions"><button class="action-fight" data-id="${floor.id}">⚔️ Вступить в бой</button></div>`;
+                    html += `<div class="na-floor-actions"><button type="button" class="na-btn na-btn--danger action-fight" data-id="${floor.id}">${icon('crosshair', { size: 14 })} Вступить в бой</button></div>`;
                 } else {
                     const attackingPrograms = this.getActiveAttackPrograms();
-                    let programSelectHtml = '<select class="program-select" data-id="' + floor.id + '">';
-                    programSelectHtml += '<option value="">-- Выберите программу --</option>';
+                    let programSelectHtml = `<select class="program-select na-select" data-id="${floor.id}" aria-label="Атакующая программа">`;
+                    programSelectHtml += '<option value="">— Выберите программу —</option>';
                     attackingPrograms.forEach(p => {
                         programSelectHtml += `<option value="${this.escapeHtml(p.name)}" data-atk="${p.atk || 0}">${this.escapeHtml(p.name)} (АТК ${p.atk || 0})</option>`;
                     });
                     programSelectHtml += '</select>';
-                    html += `<div class="floor-actions combat-actions">
-                                <button class="action-discharge" data-id="${floor.id}">⚡ Разряд (1 действие)</button>
-                                <button class="action-escape" data-id="${floor.id}">🌀 Подкат (1 действие)</button>
-                                <div class="program-action">
+                    html += `<div class="na-floor-actions na-floor-actions--combat">
+                                <button type="button" class="na-btn na-btn--primary action-discharge" data-id="${floor.id}">${icon('zap', { size: 14 })} Разряд <span>1 действие</span></button>
+                                <button type="button" class="na-btn na-btn--ghost action-escape" data-id="${floor.id}">${icon('rotateCcw', { size: 14 })} Подкат <span>1 действие</span></button>
+                                <div class="na-program-action">
                                     ${programSelectHtml}
-                                    <button class="action-program-use" data-id="${floor.id}">💾 Применить (1 дейст.)</button>
+                                    <button type="button" class="na-btn na-btn--accent action-program-use" data-id="${floor.id}">${icon('cpu', { size: 14 })} Применить <span>1 действие</span></button>
                                 </div>
                             </div>`;
                 }
             } else if (floor.type === FLOOR_TYPES.PASSWORD) {
-                html += `<div class="floor-actions"><button class="action-backdoor" data-id="${floor.id}">🔓 Взломать</button></div>`;
+                html += `<div class="na-floor-actions"><button type="button" class="na-btn na-btn--primary action-backdoor" data-id="${floor.id}">${icon('lock', { size: 14 })} Взломать</button></div>`;
             } else if (floor.type === FLOOR_TYPES.FILE) {
-                html += `<div class="floor-actions"><button class="action-read" data-id="${floor.id}">📖 Прочитать</button></div>`;
+                html += `<div class="na-floor-actions"><button type="button" class="na-btn na-btn--primary action-read" data-id="${floor.id}">${icon('fileText', { size: 14 })} Прочитать</button></div>`;
             } else if (floor.type === FLOOR_TYPES.CONTROL_NODE) {
-                html += `<div class="floor-actions"><button class="action-control" data-id="${floor.id}">🎮 Захватить</button></div>`;
+                html += `<div class="na-floor-actions"><button type="button" class="na-btn na-btn--primary action-control" data-id="${floor.id}">${icon('gamepad', { size: 14 })} Захватить</button></div>`;
             }
         }
-        if (floor.isResolved) html += `<div class="floor-resolved">✅ Преодолён</div>`;
-        html += `</div>`;
+        html += `</article>`;
         return html;
     }
 
     renderCombatPanel(hpText, interfaceRank, netActions) {
-        if (this.isCombat) {
-            return `<div class="combat-panel">
-                        <h4>⚔️ Сетевой бой</h4>
-                        <div>🎭 Интерфейс (ранг): ${interfaceRank} | Сетевых действий: ${netActions}</div>
-                        <div>❤️ Здоровье: ${hpText}</div>
-                        <div>Очередь: ${this.initiativeQueue.map(e => e.type === 'player' ? 'Вы' : `Лёд`).join(' → ')}</div>
-                        <div>Текущий ход: ${this.currentTurn?.type === 'player' ? 'Вы' : `Чёрный лёд`}</div>
-                        <div>Сетевых действий осталось: ${this.netActionsRemaining}</div>
-                    </div>`;
-        } else {
-            return `<div class="combat-panel"><div>🎭 Интерфейс (ранг): ${interfaceRank} | Сетевых действий: ${netActions}</div><div>❤️ Здоровье: ${hpText}</div></div>`;
-        }
+        if (!this.isCombat) return '';
+        const queueHtml = this.initiativeQueue
+            .map(e => e.type === 'player'
+                ? `<span class="na-queue-item na-queue-item--player">Вы</span>`
+                : `<span class="na-queue-item na-queue-item--ice">${icon('skull', { size: 11 })} Лёд</span>`)
+            .join('<span class="na-queue-arrow">→</span>');
+        return `
+            <section class="na-combat">
+                <div class="na-combat-head">
+                    <span class="na-combat-title">${icon('crosshair', { size: 15 })} Сетевой бой</span>
+                    <span class="na-turn-badge${this.currentTurn?.type === 'player' ? ' is-player' : ' is-ice'}">
+                        Ход: ${this.currentTurn?.type === 'player' ? 'Вы' : 'Чёрный лёд'}
+                    </span>
+                </div>
+                <div class="na-combat-stats">
+                    <div class="na-combat-stat"><span>Интерфейс</span><strong>${interfaceRank}</strong></div>
+                    <div class="na-combat-stat"><span>Здоровье</span><strong>${hpText}</strong></div>
+                    <div class="na-combat-stat na-combat-stat--accent"><span>Осталось действий</span><strong>${this.netActionsRemaining} <small>/ ${netActions}</small></strong></div>
+                </div>
+                <div class="na-combat-queue">
+                    <span class="na-combat-label">Очередь ходов</span>
+                    <div class="na-queue">${queueHtml}</div>
+                </div>
+            </section>`;
     }
 
     renderMinimap() {
         if (!this.architecture || !this.architecture.main) return '';
-        
         const mainFloors = this.architecture.main;
         const branches = this.architecture.branches || [];
-        
-        let html = `<div class="minimap-network">`;
-        html += `<div class="minimap-main-column">`;
-        
-        for (let i = 0; i < mainFloors.length; i++) {
-            const floor = mainFloors[i];
+        const totalFloors = mainFloors.length + branches.reduce((sum, b) => sum + (b.floors?.length || 0), 0);
+
+        const nodeHtml = (attrs, statusClass, hidden, type) => {
+            const meta = this.getFloorTypeMeta(type);
+            const iconName = hidden ? 'lock' : meta.icon;
+            const title = hidden ? 'Этаж скрыт' : meta.label;
+            return `<button type="button" class="na-map-node minimap-node-circle ${statusClass}" ${attrs} title="${title}" aria-label="${title}">${icon(iconName, { size: 15 })}</button>`;
+        };
+
+        const rows = mainFloors.map((floor, i) => {
             const isCurrent = (this.currentBranch === null && this.currentFloorIndex === i);
-            const isResolved = floor.isResolved;
-            const icon = this.getFloorIcon(floor.type);
+            const isResolved = !!floor.isResolved;
+            const hidden = !this.gmMode && !floor.revealed;
+            const meta = this.getFloorTypeMeta(floor.type);
             let statusClass = '';
             if (isCurrent) statusClass = 'current';
             else if (isResolved) statusClass = 'resolved';
             if (floor.type === FLOOR_TYPES.ICE && !isResolved) statusClass += ' ice';
-            
-            // Если этаж скрыт, показываем заглушку
-            let displayIcon = icon;
-            if (!this.gmMode && !floor.revealed) displayIcon = '?';
-            
-            html += `<div class="minimap-main-row">`;
-            html += `<div class="minimap-main-node">
-                        <div class="minimap-node-circle ${statusClass}" data-type="main" data-index="${i}" title="${floor.revealed ? floor.type : 'скрыто'}">
-                            <span class="minimap-node-icon">${displayIcon}</span>
+            if (hidden) statusClass += ' hidden';
+
+            const attached = branches.filter(b => b.attachAt === i);
+            const subHtml = attached.map(branch => `
+                <div class="na-map-subbranch">
+                    <span class="na-map-subbranch-label">${icon('folder', { size: 11 })} Ответвление · ${branch.floors.length} эт.</span>
+                    <div class="na-map-subnodes">
+                        ${branch.floors.map((bFloor, j) => {
+                            const isCurrentBranch = (this.currentBranch === branch.id && this.currentFloorIndex === j);
+                            const isResolvedBranch = !!bFloor.isResolved;
+                            const bHidden = !this.gmMode && !bFloor.revealed;
+                            let bStatus = '';
+                            if (isCurrentBranch) bStatus = 'current';
+                            else if (isResolvedBranch) bStatus = 'resolved';
+                            if (bFloor.type === FLOOR_TYPES.ICE && !isResolvedBranch) bStatus += ' ice';
+                            if (bHidden) bStatus += ' hidden';
+                            return nodeHtml(`data-type="branch" data-branch="${branch.id}" data-index="${j}"`, `na-map-node--small ${bStatus}`, bHidden, bFloor.type);
+                        }).join('<span class="na-map-subarrow">→</span>')}
+                    </div>
+                </div>`).join('');
+
+            return `
+                <div class="na-map-row${isCurrent ? ' is-current' : ''}">
+                    <div class="na-map-rail">
+                        ${nodeHtml(`data-type="main" data-index="${i}"`, statusClass, hidden, floor.type)}
+                        ${i < mainFloors.length - 1 ? '<span class="na-map-line"></span>' : ''}
+                    </div>
+                    <div class="na-map-body">
+                        <div class="na-map-info">
+                            <span class="na-map-floor">Этаж ${floor.index !== undefined ? floor.index + 1 : i + 1}</span>
+                            <span class="na-map-type">${hidden ? 'Скрыто' : meta.label}${isResolved ? ' · пройден' : ''}</span>
                         </div>
-                    </div>`;
-            
-            const attachedBranches = branches.filter(b => b.attachAt === i);
-            if (attachedBranches.length) {
-                html += `<div class="minimap-branches-side">`;
-                for (const branch of attachedBranches) {
-                    html += `<div class="minimap-branch-side">`;
-                    html += `<div class="minimap-branch-connector"></div>`;
-                    html += `<div class="minimap-branch-chain">`;
-                    for (let j = 0; j < branch.floors.length; j++) {
-                        const bFloor = branch.floors[j];
-                        const isCurrentBranch = (this.currentBranch === branch.id && this.currentFloorIndex === j);
-                        const isResolvedBranch = bFloor.isResolved;
-                        const bIcon = this.getFloorIcon(bFloor.type);
-                        let bStatus = '';
-                        if (isCurrentBranch) bStatus = 'current';
-                        else if (isResolvedBranch) bStatus = 'resolved';
-                        if (bFloor.type === FLOOR_TYPES.ICE && !isResolvedBranch) bStatus += ' ice';
-                        
-                        let displayBIcon = bIcon;
-                        if (!this.gmMode && !bFloor.revealed) displayBIcon = '?';
-                        
-                        html += `<div class="minimap-branch-node">
-                                    <div class="minimap-node-circle ${bStatus}" data-type="branch" data-branch="${branch.id}" data-index="${j}" title="${bFloor.revealed ? bFloor.type : 'скрыто'}">
-                                        <span class="minimap-node-icon">${displayBIcon}</span>
-                                    </div>
-                                </div>`;
-                        if (j < branch.floors.length - 1) {
-                            html += `<span class="minimap-branch-arrow">→</span>`;
-                        }
-                    }
-                    html += `</div></div>`;
-                }
-                html += `</div>`;
-            } else {
-                html += `<div class="minimap-branches-side-placeholder"></div>`;
-            }
-            html += `</div>`;
-            
-            if (i < mainFloors.length - 1) {
-                html += `<div class="minimap-vline"></div>`;
-            }
-        }
-        html += `</div>`;
-        
-        html += `<div class="minimap-legend">
-                    <div class="legend-item"><div class="legend-color current"></div><span>Текущий этаж</span></div>
-                    <div class="legend-item"><div class="legend-color resolved"></div><span>Пройден</span></div>
-                    <div class="legend-item"><div class="legend-color ice"></div><span>Чёрный лёд</span></div>
+                        ${subHtml}
+                    </div>
                 </div>`;
-        html += `</div>`;
-        return html;
+        }).join('');
+
+        return `
+            <div class="na-map minimap-network">
+                <div class="na-map-head">
+                    <h4>${icon('map', { size: 15 })} Карта сети</h4>
+                    <span class="na-map-count">${totalFloors} эт.</span>
+                </div>
+                <div class="na-map-column">${rows}</div>
+                <div class="na-map-legend">
+                    <span class="na-legend"><i class="na-legend-dot na-legend-dot--current"></i>Текущий</span>
+                    <span class="na-legend"><i class="na-legend-dot na-legend-dot--resolved"></i>Пройден</span>
+                    <span class="na-legend"><i class="na-legend-dot na-legend-dot--ice"></i>Чёрный лёд</span>
+                </div>
+            </div>`;
     }
 
     render() {
+        if (!this.container) return;
         if (!this.architecture || !this.architecture.main?.length) {
             this.renderEmpty();
             return;
@@ -983,42 +1150,95 @@ revealNextFloors(count) {
             return;
         }
         const hpData = this.getCharacterHP();
-        const hpText = hpData.exists ? `${hpData.current} / ${hpData.max}` : "❌ Нет персонажа";
+        const hpText = hpData.exists ? `${hpData.current} / ${hpData.max}` : 'Нет персонажа';
+        const hpLow = hpData.exists && hpData.max > 0 && hpData.current <= hpData.max * 0.25;
         const interfaceRank = this.getInterfaceRank();
         const netActions = this.getNetActionsPerTurn();
-        
-        let html = `<div class="architecture-nav">
-                        <button class="nav-prev" ${this.isFirstFloor() ? 'disabled' : ''}>◀ Назад</button>
-                        <span>${this.getLocationString()}</span>
-                        <button class="nav-next" ${this.isLastFloor() ? 'disabled' : ''}>Вперёд ▶</button>
-                        <button class="pathfinder-btn" ${this.gmMode ? '' : ''}>🔍 Следопыт</button>
-                    </div>`;
-        html += this.renderFloorCard(currentFloor);
-        
+        const loc = this.getLocationParts();
+        const complexityLabels = { easy: 'Лёгкая', medium: 'Средняя', hard: 'Тяжёлая' };
+        const complexity = complexityLabels[this.architecture.complexity] || 'Средняя';
+        const totalFloors = this.architecture.totalFloors
+            || (this.architecture.main.length + (this.architecture.branches || []).reduce((sum, b) => sum + (b.floors?.length || 0), 0));
+
+        const hud = `
+            <div class="na-hud">
+                <div class="na-hud-item">
+                    <span class="na-hud-icon">${icon('cpu', { size: 15 })}</span>
+                    <div><span>Интерфейс</span><strong>${interfaceRank}</strong></div>
+                </div>
+                <div class="na-hud-item na-hud-item--accent">
+                    <span class="na-hud-icon">${icon('zap', { size: 15 })}</span>
+                    <div><span>Сетевых действий</span><strong>${netActions} <small>за ход</small></strong></div>
+                </div>
+                <div class="na-hud-item${hpLow ? ' na-hud-item--danger' : ''}">
+                    <span class="na-hud-icon">${icon('heart', { size: 15 })}</span>
+                    <div><span>Здоровье</span><strong>${hpText}</strong></div>
+                </div>
+                <div class="na-hud-item">
+                    <span class="na-hud-icon">${icon('map', { size: 15 })}</span>
+                    <div><span>Архитектура</span><strong>${totalFloors} эт. <small>· ${complexity}</small></strong></div>
+                </div>
+            </div>`;
+
+        const nav = `
+            <div class="na-nav">
+                <button type="button" class="na-btn na-btn--ghost nav-prev" ${this.isFirstFloor() ? 'disabled' : ''}>${icon('chevronLeft', { size: 15 })} Назад</button>
+                <div class="na-nav-location">
+                    <span class="na-nav-branch">${loc.branch}</span>
+                    <strong class="na-nav-floor">${loc.floor}</strong>
+                </div>
+                <button type="button" class="na-btn na-btn--ghost nav-next" ${this.isLastFloor() ? 'disabled' : ''}>Вперёд ${icon('chevronRight', { size: 15 })}</button>
+                <button type="button" class="na-btn na-btn--accent pathfinder-btn">${icon('search', { size: 14 })} Следопыт</button>
+            </div>`;
+
+        let main = nav + this.renderFloorCard(currentFloor);
+
         if (this.currentBranch === null) {
-            const branchesHere = this.architecture.branches.filter(b => b.attachAt === this.currentFloorIndex);
+            const branchesHere = (this.architecture.branches || []).filter(b => b.attachAt === this.currentFloorIndex);
             if (branchesHere.length) {
-                html += `<div class="branches-section">
-                            <h4>🔀 Ответвления:</h4>
-                            <div class="branch-buttons">`;
-                for (const branch of branchesHere) {
-                    html += `<button class="enter-branch" data-branch="${branch.id}">📂 Войти в ответвление (${branch.floors.length} эт.)</button>`;
-                }
-                html += `</div></div>`;
+                main += `
+                    <div class="na-branches">
+                        <h4>${icon('folder', { size: 15 })} Ответвления на этом этаже</h4>
+                        <div class="na-branch-buttons">
+                            ${branchesHere.map(branch => `
+                                <button type="button" class="na-btn na-btn--branch enter-branch" data-branch="${branch.id}">
+                                    ${icon('folder', { size: 14 })} Войти в ответвление <span>${branch.floors.length} эт.</span>
+                                </button>`).join('')}
+                        </div>
+                    </div>`;
             }
         }
-        
+
         if (this.currentBranch !== null) {
-            html += `<div class="exit-branch-section">
-                        <button class="exit-branch">⬅ Вернуться на основной путь</button>
-                     </div>`;
+            main += `
+                <div class="na-exit-branch">
+                    <button type="button" class="na-btn na-btn--ghost exit-branch">${icon('chevronLeft', { size: 14 })} Вернуться на основной путь</button>
+                </div>`;
         }
-        
-        html += this.renderCombatPanel(hpText, interfaceRank, netActions);
-        html += this.renderMinimap();
-        
-        this.container.innerHTML = html;
+
+        main += this.renderCombatPanel(hpText, interfaceRank, netActions);
+
+        this.container.innerHTML = `
+            <div class="na-shell">
+                ${hud}
+                <div class="na-layout">
+                    <div class="na-main">${main}</div>
+                    <aside class="na-side">${this.renderMinimap()}</aside>
+                </div>
+            </div>`;
         this.attachEvents();
+
+        // Сохраняем прогресс архитектуры игрока между перезагрузками
+        if (this.container.id === 'netrunnerArchitectureContainer') {
+            window.dispatchEvent(new CustomEvent('architectureUpdated', {
+                detail: {
+                    architecture: this.architecture,
+                    currentBranch: this.currentBranch,
+                    currentFloorIndex: this.currentFloorIndex,
+                    gmMode: this.gmMode
+                }
+            }));
+        }
     }
     
     attachEvents() {
@@ -1078,13 +1298,17 @@ revealNextFloors(count) {
             });
         });
         this.container.querySelectorAll('.action-program-use').forEach(btn => {
-            btn.addEventListener('click', (e) => {
+            btn.addEventListener('click', async () => {
                 const floorId = btn.dataset.id;
                 const select = this.container.querySelector(`.program-select[data-id="${floorId}"]`);
                 if (!select) return;
                 const programName = select.value;
                 if (!programName) {
-                    alert("Выберите программу.");
+                    await this.notify("Выберите атакующую программу из списка.", {
+                        title: 'Программа не выбрана',
+                        kind: 'warning'
+                    });
+                    select.focus();
                     return;
                 }
                 this.useProgram(floorId, programName);
@@ -1093,28 +1317,34 @@ revealNextFloors(count) {
         
         // Обработчики кликов по миникарте
         this.container.querySelectorAll('.minimap-node-circle[data-type="main"]').forEach(node => {
-            node.addEventListener('click', () => {
-                const index = parseInt(node.dataset.index);
-                if (this.architecture.main[index] && this.architecture.main[index].revealed) {
+            node.addEventListener('click', async () => {
+                const index = parseInt(node.dataset.index, 10);
+                if (this.architecture.main[index] && (this.gmMode || this.architecture.main[index].revealed)) {
                     this.currentBranch = null;
                     this.currentFloorIndex = index;
                     this.render();
                 } else {
-                    alert("Этот этаж ещё не открыт.");
+                    await this.notify("Этот этаж ещё не открыт. Используйте «Следопыт» или пройдите предыдущий этаж.", {
+                        title: 'Этаж скрыт',
+                        kind: 'warning'
+                    });
                 }
             });
         });
         this.container.querySelectorAll('.minimap-node-circle[data-type="branch"]').forEach(node => {
-            node.addEventListener('click', () => {
-                const branchId = parseInt(node.dataset.branch);
-                const index = parseInt(node.dataset.index);
+            node.addEventListener('click', async () => {
+                const branchId = parseInt(node.dataset.branch, 10);
+                const index = parseInt(node.dataset.index, 10);
                 const branch = this.architecture.branches.find(b => b.id === branchId);
-                if (branch && branch.floors[index] && branch.floors[index].revealed) {
+                if (branch && branch.floors[index] && (this.gmMode || branch.floors[index].revealed)) {
                     this.currentBranch = branchId;
                     this.currentFloorIndex = index;
                     this.render();
                 } else {
-                    alert("Этот этаж ещё не открыт.");
+                    await this.notify("Этот этаж ещё не открыт. Войдите в ответвление, чтобы открыть первый этаж.", {
+                        title: 'Этаж скрыт',
+                        kind: 'warning'
+                    });
                 }
             });
         });
@@ -1139,7 +1369,9 @@ revealNextFloors(count) {
                 this.architecture = data.architecture;
                 this.currentBranch = data.currentBranch !== undefined ? data.currentBranch : null;
                 this.currentFloorIndex = data.currentFloorIndex || 0;
-                this.gmMode = data.gmMode || false;
+                // Режим мастера определяется только панелью, в которую импортируют файл,
+                // а не полем из JSON (иначе игрок получил бы все скрытые этажи).
+                this.gmMode = this.container?.id === 'gmVisArchitectureContainer';
                 // Сброс флагов боя
                 this.resetCombatState();
                 this.render();

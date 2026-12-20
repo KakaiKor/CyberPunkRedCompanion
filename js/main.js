@@ -164,7 +164,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Нетраннер интерфейс
     window.netrunnerInterface = new NetrunnerInterface('netrunnerInterfaceContainer');
     window.netArchUI = new NetArchitectureUI('architectureContainer');
-    window.gmVisArchUI = new NetArchitectureUI('gmVisArchitectureContainer');
+    window.gmVisArchUI = new NetArchitectureUI('gmVisArchitectureContainer', true);
     window.skillCheckCalc = new SkillCheckCalculator();
     window.quickStats = new QuickStats();
     // Привязка кнопки генерации архитектуры (в новой вкладке)
@@ -301,9 +301,20 @@ if (gmVisImportBtn && gmVisImportInput) {
         const file = e.target.files[0];
         if (file) {
             const reader = new FileReader();
-            reader.onload = (ev) => {
-                window.gmVisArchUI.importFromJSON(ev.target.result);
+            reader.onload = async (ev) => {
+                const success = window.gmVisArchUI.importFromJSON(ev.target.result);
                 gmVisImportInput.value = '';
+                if (success) {
+                    await dialogAlert('Архитектура загружена и готова к экспорту игрокам.', {
+                        title: 'Архитектура импортирована',
+                        kind: 'success'
+                    });
+                } else {
+                    await dialogAlert('Не удалось прочитать файл. Убедитесь, что это JSON-архитектура, экспортированная из этого раздела.', {
+                        title: 'Ошибка импорта',
+                        kind: 'error'
+                    });
+                }
             };
             reader.readAsText(file);
         }
@@ -344,14 +355,20 @@ if (importArchBtn && importArchInput) {
         const file = e.target.files[0];
         if (file) {
             const reader = new FileReader();
-            reader.onload = (ev) => {
+            reader.onload = async (ev) => {
                 const success = window.playerNetArchUI.importFromJSON(ev.target.result);
-                if (success) {
-                    alert('Архитектура загружена. Можно приступать к нетраннингу!');
-                } else {
-                    alert('Ошибка: неверный формат JSON.');
-                }
                 importArchInput.value = '';
+                if (success) {
+                    await dialogAlert('Архитектура загружена. Можно приступать к нетраннингу!', {
+                        title: 'Архитектура импортирована',
+                        kind: 'success'
+                    });
+                } else {
+                    await dialogAlert('Неверный формат файла. Попросите GM экспортировать архитектуру из раздела «Архитектура сети».', {
+                        title: 'Ошибка импорта',
+                        kind: 'error'
+                    });
+                }
             };
             reader.readAsText(file);
         }
