@@ -8,7 +8,8 @@ const esc = (value) => String(value ?? '').replace(/[&<>"']/g, ch => ESC_MAP[ch]
 const fmtMoney = (value) => Number(value || 0).toLocaleString('ru-RU');
 
 // Категории магазина, которые показываем сгруппированными
-const SHOP_GROUP_FIELDS = { cyberware: 'type', gear: 'category' };
+const SHOP_GROUP_FIELDS = { weapons: 'group', cyberware: 'type', gear: 'category' };
+const WEAPONS_GROUP_ORDER = ['Огнестрельное', 'Холодное'];
 const CYBERWARE_GROUP_ORDER = ['стилевые', 'нейро', 'оптика', 'аудио', 'внутренние', 'внешние', 'конечности', 'боргирование'];
 const GEAR_GROUP_ORDER = [
     'Коммуникации', 'Электроника', 'Наблюдение', 'Безопасность',
@@ -20,6 +21,9 @@ const SHOP_GROUP_LABELS = {
     'внутренние': 'Внутренние', 'внешние': 'Внешние', 'конечности': 'Конечности', 'боргирование': 'Боргирование'
 };
 const SHOP_GROUP_META = {
+    // Оружие
+    'Огнестрельное': { icon: 'crosshair', hint: 'Пистолеты, винтовки, луки и гранатомёты' },
+    'Холодное': { icon: 'sword', hint: 'Клинки, дубины и экзотическое оружие' },
     // Киберимпланты
     'Стилевые': { icon: 'palette', hint: 'Внешность и косметика' },
     'Нейро': { icon: 'brain', hint: 'Рефлексы и нервная система' },
@@ -181,10 +185,14 @@ export class ShopUI {
 
     getGroupedItems(items) {
         const field = SHOP_GROUP_FIELDS[this.activeCategory];
-        const order = this.activeCategory === 'cyberware' ? CYBERWARE_GROUP_ORDER : GEAR_GROUP_ORDER;
+        const order = this.activeCategory === 'weapons'
+            ? WEAPONS_GROUP_ORDER
+            : this.activeCategory === 'cyberware' ? CYBERWARE_GROUP_ORDER : GEAR_GROUP_ORDER;
         const map = new Map();
         for (const item of items) {
-            const raw = item[field] || 'Разное';
+            const raw = this.activeCategory === 'weapons'
+                ? (Object.prototype.hasOwnProperty.call(item, 'skill') ? 'Огнестрельное' : 'Холодное')
+                : (item[field] || 'Разное');
             if (!map.has(raw)) map.set(raw, []);
             map.get(raw).push(item);
         }
