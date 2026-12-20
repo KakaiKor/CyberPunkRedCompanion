@@ -15,7 +15,7 @@ import {
     playerVehicles, addVehicle, saveVehicles, loadVehicles
 } from './data.js';
 import { saveCharacter, loadCharacter, saveGroup, loadGroup } from './storage.js';
-import { allSkills, roleTemplates, SKILL_CATEGORY_ORDER } from './data/skills-data.js';
+import { allSkills, roleTemplates, SKILL_CATEGORY_ORDER, getSkillCategory } from './data/skills-data.js';
 import { skillDescriptions } from './data/skills-descriptions.js';
 // import { NightMarket, TreasureGenerator, IdealShop } from './modules/market.js';
 import { renderGear } from './modules/gear.js';
@@ -53,6 +53,18 @@ function exportAllData() {
     a.click();
     URL.revokeObjectURL(a.href);
 }
+// Общие подписи и иконки групп навыков (используются в «Развитии» и редакторе навыков)
+const SKILL_GROUP_META = {
+    "Восприятие": { icon: 'eye', hint: 'Внимание, слежка, концентрация' },
+    "Физические": { icon: 'activity', hint: 'Ловкость, сила, выносливость' },
+    "Управление": { icon: 'car', hint: 'Транспорт и пилотирование' },
+    "Образование": { icon: 'bookOpen', hint: 'Знания, наука, расследования' },
+    "Рукопашные": { icon: 'sword', hint: 'Ближний бой и защита' },
+    "Творческие": { icon: 'palette', hint: 'Искусство и выступление' },
+    "Дальний бой": { icon: 'crosshair', hint: 'Огнестрельное и метательное оружие' },
+    "Социальные": { icon: 'messageSquare', hint: 'Общение, сделки, влияние' },
+    "Технические": { icon: 'wrench', hint: 'Ремонт, медицина, взлом' }
+};
 function escapeTip(str) {
     if (!str) return '';
     return String(str)
@@ -549,6 +561,33 @@ if (openModalBtn && wizardModal) {
     const skillsSearch = document.getElementById('skillsSearchEditor');
     const skillsPointsSpan = document.getElementById('skillsPointsRemaining');
 
+    // Фильтрация навыков по поиску с учётом групп: пустые группы скрываются,
+    // найденные — раскрываются, а после очистки поиска возвращается прежнее состояние.
+    const applySkillsFilter = (termRaw) => {
+        if (!skillsContainer) return;
+        const term = String(termRaw ?? skillsSearch?.value ?? '').trim().toLowerCase();
+        const hasTerm = term.length > 0;
+        skillsContainer.querySelectorAll('.skill-editor-group').forEach(group => {
+            let visible = 0;
+            group.querySelectorAll('.skill-editor-item').forEach(item => {
+                const name = (item.querySelector('.skill-editor-name')?.innerText || '').toLowerCase();
+                const match = !hasTerm || name.includes(term);
+                item.style.display = match ? '' : 'none';
+                if (match) visible++;
+            });
+            group.style.display = (!hasTerm || visible > 0) ? '' : 'none';
+            if (hasTerm && visible > 0) {
+                if (group.dataset.preSearchOpen === undefined) {
+                    group.dataset.preSearchOpen = group.open ? '1' : '0';
+                }
+                group.open = true;
+            } else if (!hasTerm && group.dataset.preSearchOpen !== undefined) {
+                group.open = group.dataset.preSearchOpen === '1';
+                delete group.dataset.preSearchOpen;
+            }
+        });
+    };
+
     // Делаем глобальную переменную для текущего персонажа (чтобы редактор мог обновляться после импорта)
     window.currentCharacter = loadCharacter();
     if (!window.currentCharacter) {
@@ -598,8 +637,24 @@ if (openModalBtn && wizardModal) {
         const remaining = 86 - spent;
         if (skillsPointsSpan) skillsPointsSpan.innerText = remaining;
 
-             let html = '<div class="skills-grid-editor">';
-        for (let skill of allSkillsList) {
+        // Сохраняем состояние «свёрнуто/развёрнуто» групп перед перерисовкой
+        const prevGroups = {};
+        skillsContainer.querySelectorAll('.skill-editor-group[data-group]').forEach(group => {
+            prevGroups[group.dataset.group] = group.open;
+        });
+
+        const grouped = new Map();
+        for (const skill of allSkillsList) {
+            const category = getSkillCategory(skill.name);
+            if (!grouped.has(category)) grouped.set(category, []);
+            grouped.get(category).push(skill);
+        }
+        const orderedGroups = [
+            ...SKILL_CATEGORY_ORDER.filter(cat => grouped.has(cat)),
+            ...[...grouped.keys()].filter(cat => !SKILL_CATEGORY_ORDER.includes(cat))
+        ];
+
+        const renderSkillItem = (skill) => {
             const level = userSkills[skill.name] ?? (skill.base ? 2 : 0);
             const isMandatory = mandatorySkills.includes(skill.name);
             const mandatoryMark = isMandatory ? ' *' : '';
@@ -612,13 +667,36 @@ if (openModalBtn && wizardModal) {
                     <span class="tip-section"><span class="tip-label">Как применять</span><span class="tip-text">${escapeTip(desc.how)}</span></span>
                 </span></span>` : '';
 
-            html += `
+            return `
                 <div class="skill-editor-item" data-skill="${skill.name}">
                     <span class="skill-editor-name">${skill.name}${mandatoryMark}${infoIcon}</span>
                     <span class="skill-editor-stat">${skill.stat}</span>
                     <span class="skill-editor-cost">${skill.costMult === 2 ? '×2' : ''}</span>
                     <input type="number" class="skill-editor-level" data-skill="${skill.name}" data-cost="${skill.costMult}" min="0" max="6" value="${level}" step="1">
                 </div>
+            `;
+        };
+
+        let html = '<div class="skill-editor-groups">';
+        for (const category of orderedGroups) {
+            const groupSkills = grouped.get(category);
+            const meta = SKILL_GROUP_META[category] || { icon: 'bookOpen', hint: '' };
+            const isOpen = prevGroups[category] !== false;
+            html += `
+                <details class="skill-editor-group" data-group="${escapeTip(category)}"${isOpen ? ' open' : ''}>
+                    <summary class="skill-editor-group-head">
+                        <span class="skill-editor-group-icon">${icon(meta.icon, { size: 15 })}</span>
+                        <span class="skill-editor-group-title">
+                            <strong>${escapeTip(category)}</strong>
+                            ${meta.hint ? `<em>${escapeTip(meta.hint)}</em>` : ''}
+                        </span>
+                        <span class="skill-editor-group-count">${groupSkills.length} нав.</span>
+                        <span class="skill-editor-group-chevron">${icon('chevronRight', { size: 14 })}</span>
+                    </summary>
+                    <div class="skills-grid-editor">
+                        ${groupSkills.map(renderSkillItem).join('')}
+                    </div>
+                </details>
             `;
         }
         html += '</div>';
@@ -638,6 +716,9 @@ if (openModalBtn && wizardModal) {
                 if (skillsPointsSpan) skillsPointsSpan.innerText = 86 - total;
             });
         });
+
+        // Применяем текущий поисковый запрос к новой разметке
+        applySkillsFilter();
     };
     window.loadSkillsEditor();
 
@@ -726,13 +807,9 @@ if (openModalBtn && wizardModal) {
         alert('Навыки сброшены до базовых');
     });
 
-    // Поиск по навыкам
+    // Поиск по навыкам (с учётом групп)
     skillsSearch?.addEventListener('input', (e) => {
-        const term = e.target.value.toLowerCase();
-        document.querySelectorAll('.skill-editor-item').forEach(item => {
-            const name = item.querySelector('.skill-editor-name')?.innerText.toLowerCase() || '';
-            item.style.display = name.includes(term) ? '' : 'none';
-        });
+        applySkillsFilter(e.target.value);
     });
 
     // При переключении на вкладку "ХАР & Навыки" обновляем редактор
@@ -1592,17 +1669,6 @@ window.renderDevelopmentTab = function() {
                 ${!canAffordRole ? `<span class="dev-warning">${icon('zap', { size: 12 })} Недостаточно IP — нужно ${roleCost}</span>` : ''}
             </div>`;
 
-    const skillGroupMeta = {
-        "Восприятие": { icon: 'eye', hint: 'Внимание, слежка, концентрация' },
-        "Физические": { icon: 'activity', hint: 'Ловкость, сила, выносливость' },
-        "Управление": { icon: 'car', hint: 'Транспорт и пилотирование' },
-        "Образование": { icon: 'bookOpen', hint: 'Знания, наука, расследования' },
-        "Рукопашные": { icon: 'sword', hint: 'Ближний бой и защита' },
-        "Творческие": { icon: 'palette', hint: 'Искусство и выступление' },
-        "Дальний бой": { icon: 'crosshair', hint: 'Огнестрельное и метательное оружие' },
-        "Социальные": { icon: 'messageSquare', hint: 'Общение, сделки, влияние' },
-        "Технические": { icon: 'wrench', hint: 'Ремонт, медицина, взлом' }
-    };
     const groupedSkills = new Map();
     for (const skill of skillsList) {
         const category = skill.category || 'Образование';
@@ -1648,7 +1714,7 @@ window.renderDevelopmentTab = function() {
         : `<div class="dev-skill-groups">
             ${orderedGroups.map(category => {
                 const groupSkills = groupedSkills.get(category);
-                const meta = skillGroupMeta[category] || { icon: 'bookOpen', hint: '' };
+                const meta = SKILL_GROUP_META[category] || { icon: 'bookOpen', hint: '' };
                 const groupAffordable = groupSkills.filter(s => s.canAfford).length;
                 const isOpen = openGroups[category] !== false;
                 return `
