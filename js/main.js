@@ -63,7 +63,7 @@ function escapeTip(str) {
 }
 function importAllData(file) {
     const reader = new FileReader();
-    reader.onload = e => {
+    reader.onload = async e => {
         try {
             const data = JSON.parse(e.target.result);
             if (data.characters) saveCharacter(data.characters);
@@ -73,10 +73,16 @@ function importAllData(file) {
                 playerVehicles.push(...data.vehicles);
                 saveVehicles();
             }
-            alert('Данные импортированы!');
+            await dialogAlert('Персонаж, группа и транспорт восстановлены из резервной копии. Страница сейчас обновится.', {
+                title: 'Данные импортированы',
+                kind: 'success'
+            });
             location.reload();
         } catch (err) {
-            alert('Ошибка импорта');
+            await dialogAlert('Файл повреждён или имеет неверный формат. Проверьте, что это резервная копия приложения.', {
+                title: 'Ошибка импорта',
+                kind: 'error'
+            });
         }
     };
     reader.readAsText(file);

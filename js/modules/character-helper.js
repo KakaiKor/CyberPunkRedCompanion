@@ -6,6 +6,7 @@ import { rolesData } from '../data/roles-data.js';
 import { skillDescriptions } from '../data/skills-descriptions.js';   // [TIP]
 import { roleTemplates } from '../data/skills-data.js';       
 import { icon } from './ui/icons.js';
+import { dialogAlert } from './ui/dialog.js';
 
 const STAT_NAMES = {
     INT: 'ИНТ',
@@ -739,7 +740,7 @@ ${penaltyDisplay}
 
     importCharacterFromJSON(file) {
     const reader = new FileReader();
-    reader.onload = (e) => {
+    reader.onload = async (e) => {
         try {
             const char = JSON.parse(e.target.result);
             if (!char.name) char.name = 'Безымянный';
@@ -781,10 +782,16 @@ ${penaltyDisplay}
             if (typeof window.renderDevelopmentTab === 'function') {
                 window.renderDevelopmentTab();
             }
-            alert('Персонаж импортирован!');
+            await dialogAlert(`Персонаж «${char.name}» готов к игре: карточка, снаряжение и развитие обновлены.`, {
+                title: 'Персонаж импортирован',
+                kind: 'success'
+            });
         } catch (err) {
             console.error('Ошибка разбора JSON:', err);
-            alert('Ошибка разбора JSON: ' + err.message);
+            await dialogAlert('Не удалось прочитать файл персонажа: ' + err.message, {
+                title: 'Ошибка импорта',
+                kind: 'error'
+            });
         }
     };
     reader.readAsText(file);
