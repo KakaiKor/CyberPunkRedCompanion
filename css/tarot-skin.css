@@ -2795,6 +2795,34 @@ body::after {
 #shopContainer .shop-item-card .item-body { display: flex; flex-direction: column; gap: 5px; flex: 1; min-height: 0; }
 #shopContainer .shop-item-card .item-details { margin: 0; font-size: 12px; line-height: 1.45; color: var(--dim); overflow-wrap: anywhere; }
 #shopContainer .shop-item-card .item-desc { margin: 0; font-size: 11px; line-height: 1.45; color: var(--faint); overflow-wrap: anywhere; }
+#shopContainer .shop-item-card .item-req {
+ display: flex; align-items: flex-start; gap: 5px; margin-top: 2px;
+ font-family: var(--mono); font-size: 9.5px; line-height: 1.45; letter-spacing: .04em; overflow-wrap: anywhere;
+}
+#shopContainer .shop-item-card .item-req .cpr-icon { flex-shrink: 0; margin-top: 1px; color: currentColor; }
+#shopContainer .shop-item-card .item-req.is-missing { color: var(--warn); }
+#shopContainer .shop-item-card .item-req.is-met { color: var(--ok); opacity: .85; }
+#shopContainer .shop-item-card.is-locked { border-color: rgba(251, 191, 36, .28); }
+#shopContainer .shop-item-card.is-locked::before { background: var(--warn); box-shadow: 0 0 12px rgba(251, 191, 36, .45); }
+#shopContainer .shop-item-card.is-locked:hover {
+ transform: none; border-color: rgba(251, 191, 36, .45);
+ background:
+ linear-gradient(180deg, rgba(255, 255, 255, .045), transparent 70px),
+ radial-gradient(260px 120px at 100% 0%, rgba(251, 191, 36, .07), transparent 70%),
+ var(--glass-bg);
+}
+#shopContainer .shop-item-card.is-locked:hover::before { width: 38px; opacity: .75; }
+#shopContainer .buy-btn:disabled,
+#shopContainer .buy-btn.is-locked {
+ cursor: not-allowed; opacity: .58; color: var(--faint);
+ background: rgba(255, 255, 255, .03); border-color: var(--line);
+}
+#shopContainer .buy-btn:disabled:hover,
+#shopContainer .buy-btn.is-locked:hover {
+ background: rgba(255, 255, 255, .03); border-color: var(--line); color: var(--faint);
+}
+#shopContainer .buy-btn:disabled:active,
+#shopContainer .buy-btn.is-locked:active { background: rgba(255, 255, 255, .03); border-color: var(--line); }
 #shopContainer .buy-btn {
  display: inline-flex; align-items: center; justify-content: center; gap: 7px; width: 100%;
  margin-top: auto; padding: 9px 12px; border: 1px solid rgba(var(--accent-rgb), .42); border-radius: 0;

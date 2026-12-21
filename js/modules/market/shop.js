@@ -4,6 +4,7 @@ import { loadCharacter, saveCharacter } from '../../storage.js';
 import { icon } from '../ui/icons.js';
 import { dialogAlert, dialogConfirm, dialogPrompt } from '../ui/dialog.js';
 import { installCyberware, removeCyberwareAt, getImplantRecord, getImplantHumanityLoss, getImplantMaxPenalty } from '../humanity-rules.js';
+import { getRequirements, getMissingRequirements, getInstalledDependents } from '../../data/cyberware-requirements.js';
 import { renderHumanityTherapyPanel, attachTherapyPanel } from '../therapy.js';
 
 const ESC_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -249,6 +250,9 @@ export class ShopUI {
         const categoryId = category.id;
         let detailsHtml = '';
         let priceValue = item.cost;
+        let requirementsHtml = '';
+        let requirementsLocked = false;
+        let missingRequirements = [];
         // Приводим цену к числу
         if (typeof priceValue === 'string') {
             const match = priceValue.match(/\d+/);
@@ -267,6 +271,18 @@ export class ShopUI {
         } else if (categoryId === 'cyberware') {
             detailsHtml = `<div class="item-details">${esc(item.type)} • ПЧ ${esc(item.humanity)} • Установка: ${esc(item.install)}</div>`;
             if (item.effect) detailsHtml += `<div class="item-desc">${esc(item.effect.substring(0, 80))}${item.effect.length > 80 ? '…' : ''}</div>`;
+            const reqs = getRequirements(item.name);
+            if (reqs.length) {
+                const installed = this.getCharacter().cyberware || [];
+                missingRequirements = getMissingRequirements(item.name, installed);
+                requirementsLocked = missingRequirements.length > 0;
+                requirementsHtml = `<div class="item-req${requirementsLocked ? ' is-missing' : ' is-met'}">
+                    ${icon(requirementsLocked ? 'lock' : 'check', { size: 12, className: 'icon' })}
+                    ${requirementsLocked
+                        ? `Сначала установите: ${esc(missingRequirements.join(', '))}`
+                        : `Требует: ${esc(reqs.join(', '))}`}
+                </div>`;
+            }
         } else if (categoryId === 'gear') {
             if (item.description) detailsHtml = `<div class="item-desc">${esc(item.description.substring(0, 80))}${item.description.length > 80 ? '…' : ''}</div>`;
             if (item.effect) detailsHtml += `<div class="item-desc">${esc(item.effect)}</div>`;
@@ -282,8 +298,9 @@ export class ShopUI {
         const payload = esc(JSON.stringify({ name: item.name, cost: priceValue, type: categoryId }));
         const headLabel = group ? group.label : category.name;
         const headIcon = group ? group.icon : category.icon;
+        const lockedTitle = requirementsLocked ? ` title="Сначала установите: ${esc(missingRequirements.join(', '))}"` : '';
         return `
-            <article class="shop-item-card" data-price="${priceCat.key}" data-item="${payload}">
+            <article class="shop-item-card${requirementsLocked ? ' is-locked' : ''}" data-price="${priceCat.key}" data-item="${payload}"${lockedTitle}>
                 <div class="shop-card-head">
                     <span class="shop-card-cat">${icon(headIcon, { size: 12, className: 'icon' })} ${esc(headLabel)}</span>
                     <span class="item-price">${fmtMoney(priceValue)} <small>eb</small></span>
@@ -293,8 +310,10 @@ export class ShopUI {
                     <span class="item-category ${priceCat.className}">${priceCat.label}</span>
                     ${needsFixer ? `<span class="item-fixer" title="Без фиксера недоступно">${icon('user', { size: 12, className: 'icon' })} нужен фиксер</span>` : ''}
                 </div>
-                <div class="item-body">${detailsHtml || '<div class="item-details">Без описания</div>'}</div>
-                <button type="button" class="buy-btn" data-item="${payload}">${icon('plus', { size: 14, className: 'icon' })} Купить</button>
+                <div class="item-body">${detailsHtml || '<div class="item-details">Без описания</div>'}${requirementsHtml}</div>
+                <button type="button" class="buy-btn${requirementsLocked ? ' is-locked' : ''}" data-item="${payload}"${requirementsLocked ? ' disabled aria-disabled="true"' : ''}>${requirementsLocked
+                    ? `${icon('lock', { size: 14, className: 'icon' })} Заблокировано`
+                    : `${icon('plus', { size: 14, className: 'icon' })} Купить`}</button>
             </article>
         `;
     }
@@ -345,6 +364,24 @@ export class ShopUI {
         let confirmText = 'Купить';
 
         if (item.type === 'cyberware') {
+            const char = this.getCharacter();
+            const installed = Array.isArray(char.cyberware) ? char.cyberware : [];
+            if (installed.includes(item.name)) {
+                await dialogAlert(`Имплант «${item.name}» уже установлен.`, { title: 'Уже установлен', kind: 'warning' });
+                return;
+            }
+            if (!getImplantRecord(item.name)) {
+                await dialogAlert(`Имплант «${item.name}» не найден в справочнике.`, { title: 'Ошибка', kind: 'error' });
+                return;
+            }
+            const missing = getMissingRequirements(item.name, installed);
+            if (missing.length) {
+                await dialogAlert(
+                    `Для установки «${item.name}» сначала установите: ${missing.join(', ')}.`,
+                    { title: 'Не выполнены требования', kind: 'warning' }
+                );
+                return;
+            }
             const implant = getImplantRecord(item.name);
             const loss = getImplantHumanityLoss(item.name);
             const penalty = getImplantMaxPenalty(item.name);
@@ -425,6 +462,14 @@ export class ShopUI {
             }
             if (!getImplantRecord(itemName)) {
                 await dialogAlert(`Имплант «${itemName}» не найден в справочнике.`, { title: 'Ошибка', kind: 'error' });
+                return;
+            }
+            const missing = getMissingRequirements(itemName, char.cyberware);
+            if (missing.length) {
+                await dialogAlert(
+                    `Для установки «${itemName}» сначала установите: ${missing.join(', ')}.`,
+                    { title: 'Не выполнены требования', kind: 'warning' }
+                );
                 return;
             }
             if (char.money < cost) {
@@ -586,6 +631,17 @@ export class InventoryUI {
                 const name = btn.dataset.name;
                 const idx = parseInt(btn.dataset.idx);
                 const price = Math.floor(this.getItemCost(name) * 0.5);
+                if (type === 'cyberware') {
+                    const char = this.getCharacter();
+                    const dependents = getInstalledDependents(name, char.cyberware || []);
+                    if (dependents.length) {
+                        await dialogAlert(
+                            `Нельзя продать «${name}», пока установлены зависящие от него импланты: ${dependents.join(', ')}.\n\nСначала продайте их.`,
+                            { title: 'Нужны зависимые импланты', kind: 'warning' }
+                        );
+                        return;
+                    }
+                }
                 const ok = await dialogConfirm(
                     type === 'cyberware'
                         ? `Продать имплант «${name}» за ${price} eb?\n\nПотерянная человечность не вернётся — только пересчитается максимум ЧЕЛ.`
@@ -615,6 +671,14 @@ export class InventoryUI {
             case 'armorHead': char.gear.armor.head = ''; break;
             case 'item': char.gear.items.splice(idx, 1); break;
             case 'cyberware': {
+                const dependents = getInstalledDependents(name, char.cyberware || []);
+                if (dependents.length) {
+                    await dialogAlert(
+                        `Нельзя продать «${name}», пока установлены зависящие от него импланты: ${dependents.join(', ')}.\n\nСначала продайте их.`,
+                        { title: 'Нужны зависимые импланты', kind: 'warning' }
+                    );
+                    return;
+                }
                 const removed = removeCyberwareAt(char, idx);
                 if (!removed) {
                     await dialogAlert('Не удалось продать имплант.', { title: 'Ошибка', kind: 'error' });

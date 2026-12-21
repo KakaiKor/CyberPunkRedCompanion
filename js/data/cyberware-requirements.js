@@ -27,6 +27,32 @@ export function areRequirementsMet(optionName, selectedList) {
     return reqs.every(r => isInstalled(r, selectedList));
 }
 
+/** Возвращает список неустановленных баз для опции. */
+export function getMissingRequirements(optionName, selectedList) {
+    const reqs = getRequirements(optionName);
+    if (reqs.length === 0) return [];
+    const selected = Array.isArray(selectedList) ? selectedList : [];
+    return reqs.filter(r => !isInstalled(r, selected));
+}
+
+/**
+ * Возвращает установленные импланты, которые зависят от указанной базы.
+ * Нужно, чтобы не продать базу, пока на ней висят опции.
+ */
+export function getInstalledDependents(baseName, selectedList) {
+    const selected = Array.isArray(selectedList) ? selectedList : [];
+    const baseNorm = norm(baseName);
+    if (!baseNorm) return [];
+    return selected.filter(name => {
+        if (norm(name) === baseNorm) return false;
+        const reqs = getRequirements(name);
+        return reqs.some(req => {
+            const reqNorm = norm(req);
+            return baseNorm === reqNorm || baseNorm.includes(reqNorm);
+        });
+    });
+}
+
 export const cyberwareRequirements = {
     // ─── НЕЙРОИМПЛАНТЫ → Нейролинк ────────────────────────
     "Интерфейсный разъём":     ["Нейролинк"],
