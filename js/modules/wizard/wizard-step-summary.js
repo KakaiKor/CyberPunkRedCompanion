@@ -1,6 +1,6 @@
 // wizard-step-summary.js (исправленная версия с русскими названиями ХАР)
 import { getHP } from '../../utils.js';
-import { detailedCyberware } from '../../data.js';
+import { computeHumanity } from '../humanity-rules.js';
 import { icon } from '../ui/icons.js';
 
 const STAT_NAMES = {
@@ -31,14 +31,10 @@ export function renderSummaryStep(data) {
     const emp = data.stats?.EMP || 6;
     const hp = getHP(body, will);
     const severe = Math.ceil(hp / 2);
-    const baseHumanity = emp * 10;
-    let humanityLoss = 0;
-    for (const name of cyberware) {
-        const implant = detailedCyberware.find(i => i.name === name);
-        if (implant) humanityLoss += parseInt(implant.humanity) || 0;
-    }
-    const humanity = Math.max(0, baseHumanity - humanityLoss);
-    const empFrom = Math.floor(humanity / 10);
+    const humanityInfo = computeHumanity({ baseStats: data.stats || { EMP: emp }, cyberware });
+    const humanity = humanityInfo.current;
+    const maxHumanity = humanityInfo.max;
+    const empFrom = humanityInfo.empFrom;
 
     // Рендер характеристик с русскими названиями
     const statsHtml = Object.entries(data.stats).map(([k, v]) => `
@@ -88,7 +84,7 @@ export function renderSummaryStep(data) {
                             <span class="hp-threshold">(тяж. ≤ ${severe})</span>
                         </div>
                         <div>Спасбросок: ${body}</div>
-                        <div>Человечность: ${humanity} (${STAT_NAMES.EMP} = ${empFrom})</div>
+                        <div>Человечность: ${humanity} / ${maxHumanity} (${STAT_NAMES.EMP} = ${empFrom})</div>
                     </div>
                     <div class="combat-buttons">
                         <button class="heal-btn" type="button">${icon('pill', { size: 14 })} Лечение (+${body} ПЗ)</button>

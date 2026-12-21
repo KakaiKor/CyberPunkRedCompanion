@@ -3,6 +3,7 @@
 
 import { loadCharacter } from '../storage.js';
 import { getHP } from '../utils.js';
+import { computeHumanity } from './humanity-rules.js';
 import { generalTips, contextTips, pickTip } from '../data/ai-tips.js';
 const NAME = 'ЮКИ';               // ← имя можно поменять тут
 const CYCLE_INTERVAL = 30000;     // автосмена реплики (30 сек)
@@ -812,8 +813,7 @@ export class AICompanion {
         const currentHp = char.currentHp !== undefined ? char.currentHp : maxHp;
         const hpPct = maxHp > 0 ? currentHp / maxHp : 1;
 
-        const emp = (char.baseStats && char.baseStats.EMP) || char.EMP || 6;
-        const humanity = char.humanity !== undefined ? char.humanity : emp * 10;
+        const humanity = computeHumanity(char).current;
 
         const money = (char.money !== undefined && !isNaN(char.money)) ? char.money : 0;
         const ipAvailable = (char.ip && char.ip.available) || 0;
@@ -946,9 +946,9 @@ export class AICompanion {
         const currentHp = char.currentHp !== undefined ? char.currentHp : maxHp;
         const hpPct = maxHp > 0 ? currentHp / maxHp : 1;
 
-        const emp = (char.baseStats && char.baseStats.EMP) || char.EMP || 6;
-        const humanity = char.humanity !== undefined ? char.humanity : emp * 10;
-        const humanityPct = (emp * 10) > 0 ? humanity / (emp * 10) : 0;
+        const humInfo = computeHumanity(char);
+        const humanity = humInfo.current;
+        const humanityPct = humInfo.max > 0 ? humanity / humInfo.max : 0;
 
         const ipAvailable = (char.ip && char.ip.available) || 0;
 

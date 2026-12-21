@@ -3,6 +3,7 @@ import { getHP } from '../utils.js';
 import { saveCharacter, loadCharacter } from '../storage.js';
 import { detailedCyberware, armors, rangedWeapons, meleeWeapons, gearItems } from '../data.js';
 import { getImplantWeapons, findImplantWeapon } from '../data/implant-weapons.js';
+import { computeHumanity, syncCharacterHumanity } from './humanity-rules.js';
 import { rolesData } from '../data/roles-data.js';
 import { skillDescriptions } from '../data/skills-descriptions.js';   // [TIP]
 import { roleTemplates } from '../data/skills-data.js';       
@@ -191,10 +192,10 @@ export class CharacterHelper {
 
     // ========== КАРТОЧКА ПЕРСОНАЖА ==========
         buildCharacterCard(cardData) {
-        const { name, role, roleRank = 4, stats, skills, gear, cyberware, currentHp, maxHp, severe, humanity, empFrom, deathSave, notes, avatar = '', money = 0, baseStats = null, ammo, armorPenalty = null, traumas = [] } = cardData;
+        const { name, role, roleRank = 4, stats, skills, gear, cyberware, currentHp, maxHp, severe, humanity, empFrom, maxHumanity = null, deathSave, notes, avatar = '', money = 0, baseStats = null, ammo, armorPenalty = null, traumas = [] } = cardData;
         const container = document.getElementById('characterCardContainer');
         if (!container) return;
-const cardHtml = this.buildCharacterCardHTML({ name, alias: cardData.alias || '', role, roleRank, stats, skills, gear, cyberware, currentHp, maxHp, severe, humanity, empFrom, deathSave, notes, avatar, money, baseStats, ammo, reputation: cardData.reputation, armorPenalty, traumas });
+const cardHtml = this.buildCharacterCardHTML({ name, alias: cardData.alias || '', role, roleRank, stats, skills, gear, cyberware, currentHp, maxHp, severe, humanity, empFrom, maxHumanity, deathSave, notes, avatar, money, baseStats, ammo, reputation: cardData.reputation, armorPenalty, traumas });
         container.innerHTML = cardHtml;
         this.attachCardEventHandlers();
         const editBtn = container.querySelector('.edit-card-btn');
@@ -203,7 +204,7 @@ const cardHtml = this.buildCharacterCardHTML({ name, alias: cardData.alias || ''
         if (syncBtn) syncBtn.addEventListener('click', () => this.syncFromTabs());
     }
 
-      buildCharacterCardHTML({ name, alias = '', role, roleRank, stats, skills, gear, cyberware, currentHp, maxHp, severe, humanity, empFrom, deathSave, notes, avatar, money, baseStats, ammo = [], reputation = 0, armorPenalty = null, traumas = [] }) {
+      buildCharacterCardHTML({ name, alias = '', role, roleRank, stats, skills, gear, cyberware, currentHp, maxHp, severe, humanity, empFrom, maxHumanity = null, deathSave, notes, avatar, money, baseStats, ammo = [], reputation = 0, armorPenalty = null, traumas = [] }) {
     // ===== ДЛЯ ОТЛАДКИ =====
     console.log('buildCharacterCardHTML получил armorPenalty:', armorPenalty);
     console.log('buildCharacterCardHTML получил baseStats:', baseStats);
@@ -411,6 +412,13 @@ const cardHtml = this.buildCharacterCardHTML({ name, alias: cardData.alias || ''
         `;
     }
 
+    // Максимум человечности: ЭМП×10 минус 2 за каждый имплант (4 за боргирование).
+    const parsedMaxHumanity = Number(maxHumanity);
+    const humanityLimit = Number.isFinite(parsedMaxHumanity) && parsedMaxHumanity > 0
+        ? parsedMaxHumanity
+        : Math.max(Number(humanity) || 0, (Number(empFrom) || 0) * 10, 1);
+    const humanityPct = Math.min(100, Math.max(0, ((Number(humanity) || 0) / humanityLimit) * 100));
+
     let derivedStatsHtml = `
 <div data-derived="hp">
     <span class="derived-label">${icon('heart', { size: 14 })} ПЗ</span>
@@ -420,8 +428,8 @@ const cardHtml = this.buildCharacterCardHTML({ name, alias: cardData.alias || ''
 </div>
 <div data-derived="humanity">
     <span class="derived-label">${icon('brain', { size: 14 })} ЧЕЛ</span>
-    ${humanity} / ${empFrom * 10}
-    <div class="hp-bar-container"><div class="humanity-bar" style="width:${Math.min(100, (humanity / (empFrom * 10)) * 100)}%;"></div></div>
+    ${humanity} / ${humanityLimit}
+    <div class="hp-bar-container"><div class="humanity-bar" style="width:${humanityPct}%;"></div></div>
 </div>
 <div data-derived="deathSave">${icon('skull', { size: 14 })} Спасбросок: ${deathSave}</div>
 <div data-derived="money">${icon('dollar', { size: 14 })} Деньги: <span class="char-money">${isNaN(money) ? 0 : money}</span> eb</div>
@@ -613,19 +621,14 @@ ${penaltyDisplay}
     const skills = char.skills || {};
     const body = finalStats.BODY;  // берём итоговое ТЕЛО (уже с учётом имплантов, но без штрафа брони, так как штраф не влияет на ТЕЛО)
     const will = baseStats.WILL;   // Воля не меняется от имплантов/брони
-    const emp = baseStats.EMP;     // Эмпатия не меняется от имплантов/брони (человечность считается отдельно)
     const maxHp = char.maxHp;
     let currentHp = char.currentHp;
     const severe = Math.ceil(maxHp / 2);
 
-    // Человечность: учитываем потерю от имплантов
-    let humanityLoss = 0;
-    for (const name of cyberware) {
-        const implant = detailedCyberware.find(i => i.name === name);
-        if (implant) humanityLoss += parseInt(implant.humanity) || 0;
-    }
-    const humanity = Math.max(0, emp * 10 - humanityLoss);
-    const empFrom = Math.floor(humanity / 10);
+    // Человечность: единые правила (потеря от имплантов, максимум, терапия).
+    const humState = syncCharacterHumanity(char);
+    if (humState.changed) saveCharacter(char);
+    const { current: humanity, max: maxHumanity, empFrom } = humState.info;
     const deathSave = body;
     const money = char.money !== undefined && !isNaN(char.money) ? char.money : 0;
     console.log('armorPenaltyInfo:', armorPenaltyInfo);
@@ -666,6 +669,7 @@ ${penaltyDisplay}
         maxHp: maxHp,
         severe: severe,
         humanity: humanity,
+        maxHumanity: maxHumanity,
         empFrom: empFrom,
         deathSave: deathSave,
         notes: char.notes || '',
@@ -1167,21 +1171,15 @@ ${penaltyDisplay}
                 }
             });
         }
-        const body = stats.BODY, will = stats.WILL, emp = stats.EMP;
+        const body = stats.BODY, will = stats.WILL;
         const maxHp = getHP(body, will);
         const severe = Math.ceil(maxHp / 2);
-        let humanityLoss = 0;
-        for (const name of gear.cyberware) {
-            const implant = detailedCyberware.find(i => i.name === name);
-            if (implant) humanityLoss += parseInt(implant.humanity) || 0;
-        }
-        const humanity = Math.max(0, emp * 10 - humanityLoss);
-        const empFrom = Math.floor(humanity / 10);
+        const humState = computeHumanity({ baseStats: stats, cyberware: gear.cyberware });
         const deathSave = body;
         const savedChar = loadCharacter() || {};
         this.buildCharacterCard({
             name, alias: savedChar.alias || '', role, roleRank: 4, stats, skills, gear, cyberware: gear.cyberware,
-            currentHp: maxHp, maxHp, severe, humanity, empFrom, deathSave, notes: '', avatar: '', money: 0
+            currentHp: maxHp, maxHp, severe, humanity: humState.current, maxHumanity: humState.max, empFrom: humState.empFrom, deathSave, notes: '', avatar: '', money: 0
         });
     }
 

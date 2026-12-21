@@ -17,6 +17,7 @@ import { getHP } from '../../utils.js';
 import { saveCharacter as persistCharacter, loadCharacter as loadSavedCharacter } from '../../storage.js';
 import { icon } from '../ui/icons.js';
 import { getRequirements, areRequirementsMet } from '../../data/cyberware-requirements.js';
+import { computeHumanity } from '../humanity-rules.js';
 
 /* ---------- КОНСТАНТЫ ---------- */
 const BUDGET_STATS = 62;
@@ -1840,7 +1841,8 @@ export class CharacterBuilder {
 
         const stats = { ...this.state.stats };
         const maxHp = getHP(stats.BODY || 6, stats.WILL || 6);
-        const humanity = Math.max(0, (stats.EMP || 0) * 10 - gear.hum);
+        const humanityInfo = computeHumanity({ baseStats: stats, cyberware });
+        const humanity = humanityInfo.current;
         const char = {
             name,
             alias: this.state.alias.trim(),
@@ -1863,7 +1865,8 @@ export class CharacterBuilder {
             avatarIndex: this.state.avatar,
             money: Math.max(0, gear.remaining),
             humanity,
-            empFrom: Math.floor(humanity / 10),
+            maxHumanity: humanityInfo.max,
+            empFrom: humanityInfo.empFrom,
             deathSave: stats.BODY || 6,
             totalSpentOnGearAndCyber: gear.cost,
             maxHp,

@@ -5,6 +5,7 @@
 import { loadCharacter, saveCharacter } from '../storage.js';
 import { getHP } from '../utils.js';
 import { icon } from './ui/icons.js';
+import { computeHumanity } from './humanity-rules.js';
 
 const SESSION_KEY = 'cpr_session_stats';
 
@@ -289,22 +290,10 @@ export class QuickStats {
             this.hpBarFillEl.classList.toggle('csb-critical', currentHp <= severeHp);
         }
 
-        // ── Человечность: расчёт один раз ──
-        const emp = (char.baseStats && char.baseStats.EMP) || char.EMP || 6;
-        const maxHumanity = emp * 10;
-        let currentHumanity = char.humanity;
-        if (currentHumanity === undefined) {
-            const cyberware = char.cyberware || [];
-            let loss = 0;
-            try {
-                const data = window.__detailedCyberware || [];
-                for (const name of cyberware) {
-                    const item = data.find(i => i.name === name);
-                    if (item) loss += parseInt(item.humanity) || 0;
-                }
-            } catch (e) { /* ignore */ }
-            currentHumanity = Math.max(0, maxHumanity - loss);
-        }
+        // ── Человечность: расчёт один раз (единые правила) ──
+        const hum = computeHumanity(char);
+        const maxHumanity = hum.max;
+        const currentHumanity = hum.current;
 
         // ── Человечность: чипс ──
         if (this.humanityEl) {

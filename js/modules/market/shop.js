@@ -2,6 +2,8 @@
 import { rangedWeapons, meleeWeapons, armors, gearItems, ammoTypes, weaponAttachments, detailedCyberware } from '../../data.js';
 import { loadCharacter, saveCharacter } from '../../storage.js';
 import { icon } from '../ui/icons.js';
+import { installCyberware, removeCyberwareAt, getImplantRecord, getImplantHumanityLoss, getImplantMaxPenalty } from '../humanity-rules.js';
+import { renderHumanityTherapyPanel, attachTherapyPanel } from '../therapy.js';
 
 const ESC_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, ch => ESC_MAP[ch]);
@@ -91,8 +93,9 @@ export class ShopUI {
 
     saveCharacter(char) {
         saveCharacter(char);
-        if (window.characterHelper) window.characterHelper.displaySavedCharacterCard();
         if (window.inventoryUI) window.inventoryUI.render();
+        // Оповещаем карточку, быстрые статы, калькулятор боя и остальные модули.
+        window.dispatchEvent(new Event('characterUpdated'));
     }
 
     // [SHOP 5.3] Категория цены — по правилам CP:R (упрощённо, 3 уровня)
@@ -165,6 +168,7 @@ export class ShopUI {
                     <span class="shop-results-cat">${category ? `${icon(category.icon, { size: 13, className: 'icon' })} ${esc(category.name)}` : '—'}</span>
                     <span class="shop-results-count" id="shopResultCount">${this.getFilteredItems().length} из ${category ? category.items.length : 0}</span>
                 </div>
+                ${this.activeCategory === 'cyberware' ? renderHumanityTherapyPanel(char) : ''}
                 <div class="shop-items" id="shopItemsGrid">
                     ${this.renderItems()}
                 </div>
@@ -311,6 +315,7 @@ export class ShopUI {
                 this.attachBuyEvents();
             });
         }
+        attachTherapyPanel(this.container);
         this.attachBuyEvents();
     }
 
@@ -382,6 +387,29 @@ export class ShopUI {
             alert(`${quantity} шт. ${item.name} куплено!`);
             return;
         }
+
+        // Киберимпланты: установка отнимает человечность и снижает её максимум.
+        if (item.type === 'cyberware') {
+            if (!Array.isArray(char.cyberware)) char.cyberware = [];
+            if (char.cyberware.includes(itemName)) {
+                alert(`Имплант «${itemName}» уже установлен.`);
+                return;
+            }
+            if (!getImplantRecord(itemName)) {
+                alert(`Имплант «${itemName}» не найден в справочнике.`);
+                return;
+            }
+            if (char.money < cost) {
+                alert(`Недостаточно средств! Нужно ${cost} eb, у вас ${char.money} eb`);
+                return;
+            }
+            char.money = Number(char.money) - cost;
+            const installed = installCyberware(char, itemName);
+            this.saveCharacter(char);
+            this.render();
+            alert(`${itemName} установлен!\nЧеловечность: ${installed.currentBefore} → ${installed.currentAfter} (−${installed.loss} ПЧ).\nМаксимум ЧЕЛ: ${installed.maxBefore} → ${installed.maxAfter} (−${installed.maxPenalty}).`);
+            return;
+        }
         
         // Для не-боеприпасов
         if (char.money < cost) {
@@ -411,10 +439,6 @@ export class ShopUI {
             case 'gear':
                 if (!char.gear.items) char.gear.items = [];
                 char.gear.items.push(itemName);
-                break;
-            case 'cyberware':
-                if (!char.cyberware) char.cyberware = [];
-                char.cyberware.push(itemName);
                 break;
             case 'attachments':
                 if (!char.attachments) char.attachments = [];
@@ -479,10 +503,17 @@ export class InventoryUI {
             }
             itemsList.forEach((name, idx) => {
                 const price = Math.floor(this.getItemCost(name) * 0.5);
+                const isCyber = type === 'cyberware';
+                const cyberMeta = isCyber
+                    ? `<span class="inventory-item-meta">−${getImplantHumanityLoss(name)} ЧЕЛ · макс −${getImplantMaxPenalty(name)}</span>`
+                    : '';
                 html += `
                     <div class="inventory-item">
-                        <span class="item-name">${name}</span>
-                        <button class="sell-btn" data-type="${type}" data-name="${name}" data-idx="${idx}">Продать (${price} eb)</button>
+                        <span class="inventory-item-label">
+                            <span class="item-name">${esc(name)}</span>
+                            ${cyberMeta}
+                        </span>
+                        <button class="sell-btn" data-type="${type}" data-name="${esc(name)}" data-idx="${idx}">Продать (${price} eb)</button>
                     </div>
                 `;
             });
@@ -496,6 +527,7 @@ export class InventoryUI {
                     <h3>🎒 Инвентарь</h3>
                     <div class="shop-money">💰 Деньги: <strong>${char.money} eb</strong></div>
                 </div>
+                ${renderHumanityTherapyPanel(char)}
                 <div class="inventory-sections">
                     ${renderSection('🔫 Оружие', weapons, 'weapon')}
                     ${renderSection('🛡️ Броня', [], null, true, true)}
@@ -511,6 +543,7 @@ export class InventoryUI {
     }
 
     attachEvents() {
+        attachTherapyPanel(this.container);
         this.container.querySelectorAll('.sell-btn').forEach(btn => {
             btn.removeEventListener('click', this._sellHandler);
             this._sellHandler = () => {
@@ -531,23 +564,32 @@ export class InventoryUI {
         const price = Math.floor(this.getItemCost(name) * 0.5);
         char.money += price;
         char.money = Number(char.money);
+        let saleNote = '';
         switch (type) {
             case 'weapon': char.gear.weapons.splice(idx, 1); break;
             case 'armorBody': char.gear.armor.body = ''; break;
             case 'armorHead': char.gear.armor.head = ''; break;
             case 'item': char.gear.items.splice(idx, 1); break;
-            case 'cyberware': char.cyberware.splice(idx, 1); break;
+            case 'cyberware': {
+                const removed = removeCyberwareAt(char, idx);
+                if (!removed) { alert('Не удалось продать имплант.'); return; }
+                // Потерянная человечность не возвращается — только пересчитывается максимум.
+                if (removed.maxAfter !== removed.maxBefore) {
+                    saleNote = `\nМаксимум ЧЕЛ: ${removed.maxBefore} → ${removed.maxAfter}. Потерянная человечность не возвращается.`;
+                }
+                break;
+            }
             case 'ammo': char.ammo.splice(idx, 1); break;
             case 'attachment': char.attachments.splice(idx, 1); break;
         }
         this.saveCharacter(char);
         this.render();
         if (window.shopUI) window.shopUI.render();
-        alert(`${name} продан!`);
+        alert(`${name} продан!${saleNote}`);
     }
 
     saveCharacter(char) {
         saveCharacter(char);
-        if (window.characterHelper) window.characterHelper.displaySavedCharacterCard();
+        window.dispatchEvent(new Event('characterUpdated'));
     }
 }
