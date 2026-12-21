@@ -2,6 +2,7 @@
 import { rangedWeapons, meleeWeapons, armors, gearItems, ammoTypes, weaponAttachments, detailedCyberware } from '../../data.js';
 import { loadCharacter, saveCharacter } from '../../storage.js';
 import { icon } from '../ui/icons.js';
+import { dialogAlert, dialogConfirm, dialogPrompt } from '../ui/dialog.js';
 import { installCyberware, removeCyberwareAt, getImplantRecord, getImplantHumanityLoss, getImplantMaxPenalty } from '../humanity-rules.js';
 import { renderHumanityTherapyPanel, attachTherapyPanel } from '../therapy.js';
 
@@ -330,36 +331,63 @@ export class ShopUI {
         });
     }
 
-    confirmBuy(item) {
+    async confirmBuy(item) {
         // Убедимся, что цена число
         const cost = Number(item.cost);
         if (isNaN(cost)) {
-            alert('Ошибка: неверная цена');
+            await dialogAlert('Неверная цена товара.', { title: 'Ошибка', kind: 'error' });
             return;
         }
-        if (confirm(`Купить ${item.name} за ${cost} eb?`)) {
-            this.buyItem(item);
+
+        let message = `Купить «${item.name}» за ${cost} eb?`;
+        let title = 'Подтверждение покупки';
+        let kind = 'question';
+        let confirmText = 'Купить';
+
+        if (item.type === 'cyberware') {
+            const implant = getImplantRecord(item.name);
+            const loss = getImplantHumanityLoss(item.name);
+            const penalty = getImplantMaxPenalty(item.name);
+            title = 'Установка импланта';
+            kind = 'warning';
+            confirmText = 'Установить';
+            message = [
+                `Установить имплант «${item.name}» за ${cost} eb?`,
+                '',
+                `Потеря человечности: −${loss} ПЧ`,
+                `Снижение максимума ЧЕЛ: −${penalty}${implant ? `\nТип: ${implant.type} · Установка: ${implant.install}` : ''}`
+            ].join('\n');
         }
+
+        const ok = await dialogConfirm(message, { title, kind, confirmText, cancelText: 'Отмена' });
+        if (ok) await this.buyItem(item);
     }
 
-    buyItem(item) {
+    async buyItem(item) {
         const char = this.getCharacter();
         let cost = Number(item.cost);
         let itemName = item.name;
         let quantity = 1;
         
         if (item.type === 'ammo') {
-            let qty = prompt(`Сколько единиц (штук) ${item.name} купить?\nЦена за 1 шт.: ${Math.floor(cost / 10)} eb`, "10");
+            const qty = await dialogPrompt(`Цена за 1 шт.: ${Math.floor(cost / 10)} eb`, {
+                title: `Сколько купить: ${item.name}?`,
+                kind: 'question',
+                inputLabel: 'Количество, шт.',
+                inputType: 'number',
+                value: '10',
+                confirmText: 'Купить'
+            });
             if (qty === null) return;
             quantity = parseInt(qty);
             if (isNaN(quantity) || quantity <= 0) {
-                alert('Некорректное количество');
+                await dialogAlert('Некорректное количество. Введите целое число больше нуля.', { title: 'Ошибка', kind: 'error' });
                 return;
             }
             const pricePerUnit = cost / 10;
             const totalCost = Math.ceil(pricePerUnit * quantity);
             if (char.money < totalCost) {
-                alert(`Недостаточно средств! Нужно ${totalCost} eb, у вас ${char.money} eb`);
+                await dialogAlert(`Недостаточно средств! Нужно ${totalCost} eb, у вас ${char.money} eb.`, { title: 'Не хватает денег', kind: 'error' });
                 return;
             }
             char.money -= totalCost;
@@ -384,7 +412,7 @@ export class ShopUI {
             }
             this.saveCharacter(char);
             this.render();
-            alert(`${quantity} шт. ${item.name} куплено!`);
+            await dialogAlert(`${quantity} шт. «${item.name}» куплено!`, { title: 'Покупка совершена', kind: 'success' });
             return;
         }
 
@@ -392,28 +420,35 @@ export class ShopUI {
         if (item.type === 'cyberware') {
             if (!Array.isArray(char.cyberware)) char.cyberware = [];
             if (char.cyberware.includes(itemName)) {
-                alert(`Имплант «${itemName}» уже установлен.`);
+                await dialogAlert(`Имплант «${itemName}» уже установлен.`, { title: 'Уже установлен', kind: 'warning' });
                 return;
             }
             if (!getImplantRecord(itemName)) {
-                alert(`Имплант «${itemName}» не найден в справочнике.`);
+                await dialogAlert(`Имплант «${itemName}» не найден в справочнике.`, { title: 'Ошибка', kind: 'error' });
                 return;
             }
             if (char.money < cost) {
-                alert(`Недостаточно средств! Нужно ${cost} eb, у вас ${char.money} eb`);
+                await dialogAlert(`Недостаточно средств! Нужно ${cost} eb, у вас ${char.money} eb.`, { title: 'Не хватает денег', kind: 'error' });
                 return;
             }
             char.money = Number(char.money) - cost;
             const installed = installCyberware(char, itemName);
             this.saveCharacter(char);
             this.render();
-            alert(`${itemName} установлен!\nЧеловечность: ${installed.currentBefore} → ${installed.currentAfter} (−${installed.loss} ПЧ).\nМаксимум ЧЕЛ: ${installed.maxBefore} → ${installed.maxAfter} (−${installed.maxPenalty}).`);
+            const lossLine = installed.loss > 0 ? `−${installed.loss} ПЧ` : 'без потери ЧЕЛ';
+            await dialogAlert([
+                `Имплант «${itemName}» установлен.`,
+                '',
+                `Человечность: ${installed.currentBefore} → ${installed.currentAfter} (${lossLine})`,
+                `Максимум ЧЕЛ: ${installed.maxBefore} → ${installed.maxAfter} (−${installed.maxPenalty})`,
+                `Списано: ${cost} eb · Осталось: ${char.money} eb`
+            ].join('\n'), { title: 'Имплант установлен', kind: 'success' });
             return;
         }
         
         // Для не-боеприпасов
         if (char.money < cost) {
-            alert(`Недостаточно средств! Нужно ${cost} eb, у вас ${char.money} eb`);
+            await dialogAlert(`Недостаточно средств! Нужно ${cost} eb, у вас ${char.money} eb.`, { title: 'Не хватает денег', kind: 'error' });
             return;
         }
         char.money -= cost;
@@ -430,7 +465,7 @@ export class ShopUI {
                 else if (!char.gear.armor.head) char.gear.armor.head = itemName;
                 else {
                     char.money += cost;
-                    alert('У вас уже есть броня на тело и голову. Сначала продайте старую.');
+                    await dialogAlert('У вас уже есть броня на тело и голову. Сначала продайте старую.', { title: 'Слоты брони заняты', kind: 'warning' });
                     this.saveCharacter(char);
                     this.render();
                     return;
@@ -449,7 +484,7 @@ export class ShopUI {
         }
         this.saveCharacter(char);
         this.render();
-        alert(`${itemName} куплен!`);
+        await dialogAlert(`«${itemName}» куплен за ${cost} eb.`, { title: 'Покупка совершена', kind: 'success' });
     }
 }
 
@@ -546,20 +581,29 @@ export class InventoryUI {
         attachTherapyPanel(this.container);
         this.container.querySelectorAll('.sell-btn').forEach(btn => {
             btn.removeEventListener('click', this._sellHandler);
-            this._sellHandler = () => {
+            this._sellHandler = async () => {
                 const type = btn.dataset.type;
                 const name = btn.dataset.name;
                 const idx = parseInt(btn.dataset.idx);
                 const price = Math.floor(this.getItemCost(name) * 0.5);
-                if (confirm(`Продать ${name} за ${price} eb?`)) {
-                    this.sellItem(type, name, idx);
-                }
+                const ok = await dialogConfirm(
+                    type === 'cyberware'
+                        ? `Продать имплант «${name}» за ${price} eb?\n\nПотерянная человечность не вернётся — только пересчитается максимум ЧЕЛ.`
+                        : `Продать «${name}» за ${price} eb?`,
+                    {
+                        title: type === 'cyberware' ? 'Продажа импланта' : 'Подтверждение продажи',
+                        kind: type === 'cyberware' ? 'warning' : 'question',
+                        confirmText: 'Продать',
+                        cancelText: 'Отмена'
+                    }
+                );
+                if (ok) await this.sellItem(type, name, idx);
             };
             btn.addEventListener('click', this._sellHandler);
         });
     }
 
-    sellItem(type, name, idx) {
+    async sellItem(type, name, idx) {
         const char = this.getCharacter();
         const price = Math.floor(this.getItemCost(name) * 0.5);
         char.money += price;
@@ -572,7 +616,10 @@ export class InventoryUI {
             case 'item': char.gear.items.splice(idx, 1); break;
             case 'cyberware': {
                 const removed = removeCyberwareAt(char, idx);
-                if (!removed) { alert('Не удалось продать имплант.'); return; }
+                if (!removed) {
+                    await dialogAlert('Не удалось продать имплант.', { title: 'Ошибка', kind: 'error' });
+                    return;
+                }
                 // Потерянная человечность не возвращается — только пересчитывается максимум.
                 if (removed.maxAfter !== removed.maxBefore) {
                     saleNote = `\nМаксимум ЧЕЛ: ${removed.maxBefore} → ${removed.maxAfter}. Потерянная человечность не возвращается.`;
@@ -585,7 +632,10 @@ export class InventoryUI {
         this.saveCharacter(char);
         this.render();
         if (window.shopUI) window.shopUI.render();
-        alert(`${name} продан!${saleNote}`);
+        await dialogAlert(`«${name}» продан за ${price} eb.${saleNote ? `\n${saleNote.trim()}` : ''}`, {
+            title: 'Продажа совершена',
+            kind: 'success'
+        });
     }
 
     saveCharacter(char) {
