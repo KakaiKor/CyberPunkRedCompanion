@@ -383,6 +383,26 @@ body::after {
     color: var(--accent-ink);
     font-family: var(--mono);
     box-shadow: 0 0 30px rgba(var(--accent-rgb), .3);
+    overflow: hidden;
+}
+.hero-avatar img,
+.app-container .cc-avatar img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    border-radius: 0 !important;
+}
+/* Если загружена картинка — тёмная подложка вместо жёлтой, чтобы
+   прозрачные/круглые аватарки не светились жёлтыми углами. */
+.hero-avatar:has(img),
+.app-container .cc-avatar:has(img) {
+    background: var(--surface-2) !important;
+    color: var(--text) !important;
+}
+.hero-avatar:has(img) {
+    border: 1px solid rgba(var(--accent-rgb), .5);
 }
 
 .eyebrow {
@@ -828,11 +848,16 @@ body::after {
 
 #characterCardContainer .character-avatar,
 #characterCardContainer .avatar-fallback {
-    border-radius: 0;
+    border-radius: 0 !important;
     clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
     box-shadow: 0 0 28px rgba(var(--accent-rgb), .22);
     border-color: rgba(var(--accent-rgb), .5) !important;
     background-color: var(--surface-2) !important;
+}
+#characterCardContainer .character-avatar {
+    display: block !important;
+    object-fit: cover;
+    object-position: center;
 }
 
 #characterCardContainer .stat-box,
