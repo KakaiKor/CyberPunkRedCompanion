@@ -2,6 +2,7 @@
 import { getHP } from '../utils.js';
 import { saveCharacter, loadCharacter } from '../storage.js';
 import { detailedCyberware, armors, rangedWeapons, meleeWeapons, gearItems } from '../data.js';
+import { getImplantWeapons, findImplantWeapon } from '../data/implant-weapons.js';
 import { rolesData } from '../data/roles-data.js';
 import { skillDescriptions } from '../data/skills-descriptions.js';   // [TIP]
 import { roleTemplates } from '../data/skills-data.js';       
@@ -309,21 +310,57 @@ const cardHtml = this.buildCharacterCardHTML({ name, alias: cardData.alias || ''
         if (melee) {
             return { type: 'melee', kind: melee.type, dmg: melee.dmg, rof: melee.rof, conceal: melee.conceal === 'да' };
         }
+        // Встроенное оружие киберимплантов (Когти, Потрошители, Вампиры…)
+        if ((cyberware || []).includes(weaponName)) {
+            const implant = findImplantWeapon(weaponName);
+            if (implant) {
+                return { type: 'implant', kind: implant.type, dmg: implant.dmg, rof: implant.rof, conceal: implant.conceal === 'да', notes: implant.notes || '' };
+            }
+        }
         return null;
     };
-    const weaponsHtml = (gear.weapons || []).map((w, idx) => {
-        const details = getWeaponDetails(w);
-        let statsWeapon = '';
+    const weaponChip = (key, value, accent = false) => {
+        if (value === undefined || value === null || value === '') return '';
+        return `<span class="weapon-stat${accent ? ' weapon-stat--accent' : ''}"><span class="weapon-stat-key">${this.escapeHtml(key)}</span>${this.escapeHtml(String(value))}</span>`;
+    };
+    // Обычное оружие из инвентаря + встроенное оружие установленных имплантов
+    const storedWeapons = (gear.weapons || []).filter(Boolean);
+    const implantWeaponNames = getImplantWeapons(cyberware)
+        .map(w => w.name)
+        .filter(name => !storedWeapons.some(w => String(w).toLowerCase() === name.toLowerCase()));
+    const allWeapons = [...storedWeapons, ...implantWeaponNames].map(name => ({
+        name,
+        implant: implantWeaponNames.includes(name)
+    }));
+    const weaponsHtml = allWeapons.map(({ name, implant }, idx) => {
+        const details = getWeaponDetails(name);
+        let statsWeapon;
         if (details) {
             if (details.type === 'ranged') {
-                statsWeapon = `<span class="weapon-stat">${details.skill}</span> <span class="weapon-stat">${details.dmg}</span> <span class="weapon-stat">Маг.: ${details.mag}</span> <span class="weapon-stat">СКОР: ${details.rof}</span> <span class="weapon-stat">Рук.: ${details.hands}</span> <span class="weapon-stat">Скрыт.: ${details.conceal ? 'да' : 'нет'}</span>${details.notes ? `<span class="weapon-stat">${details.notes}</span>` : ''}`;
+                statsWeapon = [
+                    weaponChip('Урон', details.dmg, true),
+                    weaponChip('Навык', details.skill),
+                    weaponChip('Маг.', details.mag),
+                    weaponChip('СКОР', details.rof),
+                    weaponChip('Рук.', details.hands),
+                    weaponChip('Скрыт.', details.conceal ? 'да' : 'нет'),
+                    weaponChip('Заметка', details.notes)
+                ].join('');
             } else {
-                statsWeapon = `<span class="weapon-stat">${details.kind}</span> <span class="weapon-stat">${details.dmg}</span> <span class="weapon-stat">СКОР: ${details.rof}</span> <span class="weapon-stat">Скрыт.: ${details.conceal ? 'да' : 'нет'}</span>`;
+                statsWeapon = [
+                    weaponChip('Урон', details.dmg, true),
+                    weaponChip('Тип', details.kind),
+                    weaponChip('СКОР', details.rof),
+                    weaponChip('Скрыт.', details.conceal ? 'да' : 'нет'),
+                    details.notes ? weaponChip('Заметка', details.notes) : ''
+                ].join('');
             }
         } else {
-            statsWeapon = `<span class="weapon-stat">(данные не найдены)</span>`;
+            statsWeapon = `<span class="weapon-missing">Нет данных в справочнике</span>`;
         }
-        return `<li data-weapon-idx="${idx}" class="weapon-item"><div class="weapon-header"><strong class="weapon-name">${this.escapeHtml(w)}</strong></div><div class="weapon-stats">${statsWeapon}</div></li>`;
+        const isImplantWeapon = implant || (details && details.type === 'implant');
+        const badge = isImplantWeapon ? `<span class="weapon-badge">${icon('cpu', { size: 11 })} Имплант</span>` : '';
+        return `<li data-weapon-idx="${idx}" data-weapon-name="${this.escapeAttr(name)}"${implant ? ' data-implant="1"' : ''} class="weapon-item"><div class="weapon-header"><strong class="weapon-name">${this.escapeHtml(name)}</strong>${badge}</div><div class="weapon-stats">${statsWeapon}</div></li>`;
     }).join('');
 
     const cyberHtml = (cyberware || []).map((c, idx) => `<li data-cyber-idx="${idx}">${icon('cpu', { size: 14 })} ${this.escapeHtml(c)}${this.buildCyberwareTooltip(c)}</li>`).join('');
@@ -1014,7 +1051,10 @@ ${penaltyDisplay}
     }
     const newGear = { weapons: [], cyberware: [], gear: [], armor: { body: '', head: '' } };
     card.querySelectorAll('[data-weapons-list] li').forEach(li => {
-        let text = li.innerText.replace('✖', '').trim();
+        // Встроенное оружие имплантов не сохраняем в инвентарь — оно берётся из char.cyberware
+        if (li.dataset.implant === '1') return;
+        const storedName = li.getAttribute('data-weapon-name');
+        let text = storedName || li.innerText.replace('✖', '').trim();
         if (text.startsWith('🔫')) text = text.substring(1).trim();
         if (text) newGear.weapons.push(text);
     });
@@ -1248,6 +1288,15 @@ if (repDec) {
     escapeHtml(str) {
         if (!str) return '';
         return str.replace(/[&<>]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[m]));
+    }
+
+    escapeAttr(str) {
+        if (!str) return '';
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/"/g, '&quot;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;');
     }
         // [CYBER-TIP] Тултип с описанием киберимпланта
     buildCyberwareTooltip(cyberName) {

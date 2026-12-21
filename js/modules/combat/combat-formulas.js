@@ -1,5 +1,6 @@
 import { loadCharacter } from '../../storage.js';
 import { rangedWeapons, meleeWeapons } from '../../data.js';
+import { getImplantWeapons, findImplantWeapon } from '../../data/implant-weapons.js';
 export class CombatFormulas {
             constructor() {
         // Глобальный доступ для inline-onclick на кнопке 📏 (страховка от потери контекста)
@@ -235,20 +236,28 @@ _escHtml(str) {
         if (!select) return;
 
         const char = loadCharacter();
-        const weapons = (char && char.gear && char.gear.weapons) || [];
+        const storedWeapons = ((char && char.gear && char.gear.weapons) || []).filter(Boolean);
+        // Добавляем встроенное оружие установленных киберимплантов (Когти, Потрошители…)
+        const implantNames = getImplantWeapons(char && char.cyberware)
+            .map(w => w.name)
+            .filter(name => !storedWeapons.some(w => String(w).toLowerCase() === name.toLowerCase()));
+        const weaponOptions = [
+            ...storedWeapons.map(name => ({ name, implant: false })),
+            ...implantNames.map(name => ({ name, implant: true }))
+        ];
 
         // Сохраняем текущее значение
         const current = select.value;
 
-        if (weapons.length === 0) {
+        if (weaponOptions.length === 0) {
             select.innerHTML = '<option value="">— нет оружия в инвентаре —</option>';
             return;
         }
 
         let html = '<option value="">— выберите оружие —</option>';
-        weapons.forEach(name => {
-            const escaped = name.replace(/"/g, '&quot;');
-            html += `<option value="${escaped}">${name}</option>`;
+        weaponOptions.forEach(({ name, implant }) => {
+            const escaped = String(name).replace(/"/g, '&quot;');
+            html += `<option value="${escaped}">${name}${implant ? ' · имплант' : ''}</option>`;
         });
 
         // Опция «все» — если оружия нет в инвентаре
@@ -267,10 +276,13 @@ _escHtml(str) {
         const char = loadCharacter();
         if (!char) return;
 
-        // Ищем оружие в справочниках
+        // Ищем оружие в справочниках, затем среди установленных киберимплантов
         const ranged = rangedWeapons.find(w => w.name === weaponName);
         const melee = meleeWeapons.find(w => w.name === weaponName);
-        const weapon = ranged || melee;
+        const implanted = !ranged && !melee && ((char.cyberware || []).includes(weaponName))
+            ? findImplantWeapon(weaponName)
+            : null;
+        const weapon = ranged || melee || implanted;
 
         if (!weapon) {
             // Не найдено — возможно, добавлено вручную
