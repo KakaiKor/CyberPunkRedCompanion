@@ -322,30 +322,35 @@
                     <div class="card skill-check-card">
                         <div class="skill-check-header">
                             <h3><span data-icon="dice" data-icon-size="18"></span> Проверка навыка</h3>
-                            <button type="button" id="skillCheckResetBtn" class="skill-check-reset-btn" title="Сброс полей"><span data-icon="refresh" data-icon-size="14"></span></button>
+                            <div class="skill-check-header-actions">
+                                <span class="skill-check-shortcut" title="Enter в поле ввода — быстрый бросок d10">Enter — бросок</span>
+                                <button type="button" id="skillCheckResetBtn" class="skill-check-reset-btn" title="Сбросить d10, мод, УДЧ и цель"><span data-icon="refresh" data-icon-size="14"></span></button>
+                            </div>
                         </div>
 
                         <div class="skill-check-main-row">
-                            <select id="skillCheckSkill" class="skill-check-select">
-                                <option value="">— выберите навык —</option>
-                            </select>
-                            <div class="skill-check-total" id="skillCheckTotal">
+                            <div class="skill-check-picker" id="skillCheckPicker">
+                                <input type="text" id="skillCheckSearch" class="skill-check-select skill-check-search" placeholder="— выберите навык —" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="skillCheckOptions" aria-autocomplete="list" aria-label="Навык для проверки">
+                                <span class="skill-check-picker-chevron" aria-hidden="true"></span>
+                                <div class="skill-check-options" id="skillCheckOptions" role="listbox" hidden></div>
+                                <select id="skillCheckSkill" class="skill-check-native-select" tabindex="-1" aria-hidden="true">
+                                    <option value="">— выберите навык —</option>
+                                </select>
+                            </div>
+                            <div class="skill-check-total" id="skillCheckTotal" aria-live="polite">
                                 <span class="skill-check-total-label">ИТОГ</span>
                                 <span class="skill-check-total-value is-empty">—</span>
                             </div>
                         </div>
 
-                        <div class="skill-check-formula" id="skillCheckFormula">
+                        <div class="skill-check-formula" id="skillCheckFormula" aria-live="polite">
                             Выберите навык
                         </div>
 
                         <div class="skill-check-inputs">
                             <label class="skill-check-field">
-                                <span>d10</span>
-                                <div class="skill-check-d10-wrap">
-                                    <input type="number" id="skillCheckD10" min="1" max="10" value="5" step="1">
-                                    <button type="button" id="skillCheckRollBtn" class="skill-check-roll-btn" title="Бросить d10">🎲</button>
-                                </div>
+                                <span>d10 <em>1–10</em></span>
+                                <input type="number" id="skillCheckD10" min="1" max="10" value="5" step="1" inputmode="numeric" title="Результат броска d10 (можно ввести вручную)">
                             </label>
 
                             <label class="skill-check-field">
@@ -354,23 +359,38 @@
                             </label>
 
                             <label class="skill-check-field">
-                                <span>УДЧ (<span id="skillCheckLuckMax">0</span>)</span>
-                                <input type="number" id="skillCheckLuck" min="0" value="0" step="1" title="Трата Удачи: 1 очко = +1 к результату">
+                                <span>УДЧ <em>запас <b id="skillCheckLuckMax">0</b></em></span>
+                                <input type="number" id="skillCheckLuck" min="0" value="0" step="1" inputmode="numeric" title="Трата Удачи: 1 очко = +1 к результату. Списывается в момент броска">
                             </label>
                         </div>
 
-                        <div class="skill-check-difficulties" id="skillCheckDifficulties">
-                            <div class="skill-check-diff-row" data-dv="9"><span class="dv-value">9</span><span class="dv-result">—</span></div>
-                            <div class="skill-check-diff-row" data-dv="13"><span class="dv-value">13</span><span class="dv-result">—</span></div>
-                            <div class="skill-check-diff-row" data-dv="15"><span class="dv-value">15</span><span class="dv-result">—</span></div>
-                            <div class="skill-check-diff-row" data-dv="17"><span class="dv-value">17</span><span class="dv-result">—</span></div>
-                            <div class="skill-check-diff-row" data-dv="21"><span class="dv-value">21</span><span class="dv-result">—</span></div>
-                            <div class="skill-check-diff-row" data-dv="24"><span class="dv-value">24</span><span class="dv-result">—</span></div>
-                            <div class="skill-check-diff-row" data-dv="29"><span class="dv-value">29</span><span class="dv-result">—</span></div>
+                        <div class="skill-check-actions">
+                            <button type="button" id="skillCheckRollBtn" class="skill-check-roll-btn" title="Бросить d10 (Enter)">
+                                <span data-icon="dice" data-icon-size="16"></span>
+                                <span>Бросить d10</span>
+                            </button>
+                            <span class="skill-check-roll-note" id="skillCheckRollNote">Сначала выберите навык</span>
+                        </div>
+
+                        <div class="skill-check-difficulties-block">
+                            <div class="skill-check-block-label">
+                                <span>Сложность</span>
+                                <span class="skill-check-block-hint">кликните, чтобы отметить цель</span>
+                            </div>
+                            <div class="skill-check-difficulties" id="skillCheckDifficulties" role="group" aria-label="Сложности проверки (СЛ)">
+                                <div class="skill-check-diff-row" data-dv="9" role="button" tabindex="0" aria-pressed="false" title="Простая · СЛ 9"><span class="dv-value">9</span><span class="dv-result">—</span></div>
+                                <div class="skill-check-diff-row" data-dv="13" role="button" tabindex="0" aria-pressed="false" title="Обычная · СЛ 13"><span class="dv-value">13</span><span class="dv-result">—</span></div>
+                                <div class="skill-check-diff-row" data-dv="15" role="button" tabindex="0" aria-pressed="false" title="Сложная · СЛ 15"><span class="dv-value">15</span><span class="dv-result">—</span></div>
+                                <div class="skill-check-diff-row" data-dv="17" role="button" tabindex="0" aria-pressed="false" title="Трудная · СЛ 17"><span class="dv-value">17</span><span class="dv-result">—</span></div>
+                                <div class="skill-check-diff-row" data-dv="21" role="button" tabindex="0" aria-pressed="false" title="Очень сложная · СЛ 21"><span class="dv-value">21</span><span class="dv-result">—</span></div>
+                                <div class="skill-check-diff-row" data-dv="24" role="button" tabindex="0" aria-pressed="false" title="Крайне сложная · СЛ 24"><span class="dv-value">24</span><span class="dv-result">—</span></div>
+                                <div class="skill-check-diff-row" data-dv="29" role="button" tabindex="0" aria-pressed="false" title="Почти невозможная · СЛ 29"><span class="dv-value">29</span><span class="dv-result">—</span></div>
+                            </div>
+                            <div class="skill-check-verdict" id="skillCheckVerdict" hidden></div>
                         </div>
 
                         <div class="skill-check-history" id="skillCheckHistory"></div>
-                                        </div>
+                    </div>
                         <!-- ===== ИИ-КОМПАНЬОН ===== -->
                         <div class="ai-companion" id="aiCompanion">
                             <div class="ai-header">
