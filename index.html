@@ -152,6 +152,7 @@
             <div class="sub-tabs">
                 <!-- Вкладка char-wizard удалена, так как конструктор теперь в модалке -->
                 <button class="sub-tab-btn active" data-sub="char-main"><span data-icon="user" data-icon-size="16"></span> Основное</button>
+                <button class="sub-tab-btn" data-sub="char-inventory"><span data-icon="briefcase" data-icon-size="16"></span> Инвентарь</button>
                 <button class="sub-tab-btn" data-sub="char-stats"><span data-icon="activity" data-icon-size="16"></span> ХАР & Навыки</button>
                 <button class="sub-tab-btn" data-sub="char-development"><span data-icon="sparkles" data-icon-size="16"></span> Развитие</button>
                 <button class="sub-tab-btn" data-sub="char-roles"><span data-icon="mask" data-icon-size="16"></span> Роли</button>
@@ -165,6 +166,12 @@
             </div>
             <!-- Скрытый пустой блок (бывший конструктор) – удалён, оставлен для совместимости -->
             <div id="char-wizard" class="sub-pane" style="display: none;"></div>
+
+            <div id="char-inventory" class="sub-pane">
+                <div class="card">
+                    <div id="inventoryContainer"></div>
+                </div>
+            </div>
 
             <!-- Остальные под-панели (Основное, ХАР, Киберимпланты, Идеал-шоп, Идеал конструктор, Роли) -->
             <div id="char-main" class="sub-pane">
@@ -1172,17 +1179,19 @@
         <div id="tab-market" class="main-pane">
             <div class="sub-tabs">
                 <button class="sub-tab-btn active" data-sub="market-shop"><span data-icon="dollar" data-icon-size="16"></span> Магазин</button>
-                <button class="sub-tab-btn" data-sub="market-inventory"><span data-icon="briefcase" data-icon-size="16"></span> Инвентарь</button>
                 <button class="sub-tab-btn" data-sub="market-treasure"><span data-icon="sparkles" data-icon-size="16"></span> Трофеи</button>
             </div>
             <div id="market-shop" class="sub-pane active">
                 <div class="card">
+                    <div class="shop-inventory-shortcut">
+                        <button type="button" class="market-inventory-link" id="marketGoInventoryBtn" data-goto-tab="tab-character" data-goto-sub="char-inventory" title="Открыть инвентарь персонажа">
+                            <span data-icon="briefcase" data-icon-size="14"></span>
+                            <span>Мой инвентарь</span>
+                            <span class="market-inventory-link-sub">Позиции, баланс и продажа</span>
+                            <span data-icon="chevronRight" data-icon-size="14"></span>
+                        </button>
+                    </div>
                     <div id="shopContainer"></div>
-                </div>
-            </div>
-            <div id="market-inventory" class="sub-pane">
-                <div class="card">
-                    <div id="inventoryContainer"></div>
                 </div>
             </div>
             <div id="market-treasure" class="sub-pane">
