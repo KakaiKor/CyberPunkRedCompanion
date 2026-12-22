@@ -858,7 +858,7 @@ export class InventoryUI {
             <div class="inventory-container">
                 <div class="inventory-header">
                     <div class="inventory-heading">
-                        <span class="inventory-eyebrow">${icon('mapPin', { size: 12, className: 'icon' })} Рынок Найт-Сити</span>
+                        <span class="inventory-eyebrow">${icon('user', { size: 12, className: 'icon' })} Персонаж · Снаряжение</span>
                         <h3>${icon('briefcase', { size: 24, className: 'icon' })} Инвентарь</h3>
                     </div>
                     <div class="shop-money">
@@ -1035,6 +1035,7 @@ export class InventoryUI {
                 return;
             }
             if (e.target.closest?.('[data-inv-go-shop]')) {
+                document.querySelector('.main-tabs .tab-btn[data-tab="tab-market"]')?.click();
                 document.querySelector('.sub-tab-btn[data-sub="market-shop"]')?.click();
                 return;
             }

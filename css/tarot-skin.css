@@ -6995,3 +6995,84 @@ html.cpr-dialog-open body {
     }
 }
 
+/* ============================================================
+   ЯРЛЫК «МОЙ ИНВЕНТАРЬ» В МАГАЗИНЕ
+   ============================================================ */
+#market-shop .shop-inventory-shortcut {
+    display: flex;
+    justify-content: flex-end;
+    margin: 0 0 14px;
+}
+#market-shop .market-inventory-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: auto;
+    margin: 0;
+    padding: 9px 13px;
+    border: 1px solid rgba(var(--accent-rgb), .32);
+    border-radius: 0;
+    background:
+        linear-gradient(135deg, rgba(var(--accent-rgb), .1), transparent 75%),
+        rgba(255, 255, 255, .02);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: .07em;
+    line-height: 1.2;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: none;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%);
+    transition: background .18s, border-color .18s, color .18s;
+}
+#market-shop .market-inventory-link .cpr-icon {
+    color: var(--accent);
+    flex-shrink: 0;
+    transition: color .18s;
+}
+#market-shop .market-inventory-link-sub {
+    font-family: var(--sans);
+    font-size: 11px;
+    font-weight: 400;
+    letter-spacing: .02em;
+    text-transform: none;
+    color: var(--faint);
+    transition: color .18s;
+}
+#market-shop .market-inventory-link:hover,
+#market-shop .market-inventory-link:focus-visible {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--accent-ink);
+    outline: none;
+}
+#market-shop .market-inventory-link:hover .cpr-icon,
+#market-shop .market-inventory-link:focus-visible .cpr-icon,
+#market-shop .market-inventory-link:hover .market-inventory-link-sub,
+#market-shop .market-inventory-link:focus-visible .market-inventory-link-sub {
+    color: var(--accent-ink);
+}
+@media (max-width: 600px) {
+    #market-shop .shop-inventory-shortcut {
+        justify-content: stretch;
+    }
+    #market-shop .market-inventory-link {
+        width: 100%;
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        padding: 10px 12px;
+    }
+    #market-shop .market-inventory-link-sub {
+        flex: 1 1 100%;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    #market-shop .market-inventory-link,
+    #market-shop .market-inventory-link .cpr-icon,
+    #market-shop .market-inventory-link-sub {
+        transition: none;
+    }
+}
+

@@ -2,6 +2,7 @@ export class TabManager {
     constructor() {
         this.initMainTabs();
         this.initSubTabs();
+        this.initShortcuts();
     }
     initMainTabs() {
         const btns = document.querySelectorAll('.main-tabs .tab-btn');
@@ -37,7 +38,18 @@ export class TabManager {
                 if (targetId === 'market-shop' && window.shopUI && typeof window.shopUI.render === 'function') {
                     window.shopUI.render();
                 }
+                if (targetId === 'char-inventory' && window.inventoryUI && typeof window.inventoryUI.render === 'function') {
+                    window.inventoryUI.render();
+                }
             }));
         });
+    }
+    initShortcuts() {
+        document.querySelectorAll('[data-goto-tab]').forEach(btn => btn.addEventListener('click', () => {
+            const tabId = btn.dataset.gotoTab;
+            const subId = btn.dataset.gotoSub;
+            document.querySelector(`.main-tabs .tab-btn[data-tab="${tabId}"]`)?.click();
+            if (subId) document.querySelector(`.sub-tab-btn[data-sub="${subId}"]`)?.click();
+        }));
     }
 }
