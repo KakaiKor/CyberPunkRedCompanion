@@ -9,7 +9,19 @@ const STAT_NAMES = {
     WILL: 'ВОЛЯ', LUCK: 'УДЧ', MOVE: 'СКО', BODY: 'ТЕЛО', EMP: 'ЭМП'
 };
 
-const DIFFICULTIES = [9, 13, 15, 17, 21, 24, 29];
+const DIFFICULTY_INFO = {
+    9: 'Простая',
+    13: 'Обычная',
+    15: 'Сложная',
+    17: 'Трудная',
+    21: 'Очень сложная',
+    24: 'Крайне сложная',
+    29: 'Почти невозможная'
+};
+
+const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+}[ch]));
 
 // Группировка навыков по категориям (та же, что в wizard-step-skills.js)
 const SKILL_CATEGORIES = {
@@ -29,6 +41,13 @@ export class SkillCheckCalculator {
         this.history = [];      // последние 5 бросков
         this.maxHistory = 5;
         this._suppressLuckRecalc = false;
+        this._open = false;
+        this._activeIndex = -1;
+        this._optionEls = [];
+        this.skillItems = [];
+        this.targetDv = null;
+        this.currentTotal = null;
+        this.currentBase = null;
 
         this.selectEl = document.getElementById('skillCheckSkill');
         this.formulaEl = document.getElementById('skillCheckFormula');
@@ -39,9 +58,14 @@ export class SkillCheckCalculator {
         this.totalEl = document.getElementById('skillCheckTotal');
         this.totalValueEl = this.totalEl?.querySelector('.skill-check-total-value');
         this.diffContainer = document.getElementById('skillCheckDifficulties');
+        this.verdictEl = document.getElementById('skillCheckVerdict');
         this.rollBtn = document.getElementById('skillCheckRollBtn');
+        this.rollNoteEl = document.getElementById('skillCheckRollNote');
         this.resetBtn = document.getElementById('skillCheckResetBtn');
         this.historyEl = document.getElementById('skillCheckHistory');
+        this.pickerEl = document.getElementById('skillCheckPicker');
+        this.searchEl = document.getElementById('skillCheckSearch');
+        this.optionsEl = document.getElementById('skillCheckOptions');
 
         if (!this.selectEl) return;   // калькулятор не на странице — молча выходим
 
@@ -52,6 +76,8 @@ export class SkillCheckCalculator {
 
         // Реакция на обновление персонажа (импорт, повышение навыков и т.п.)
         window.addEventListener('characterUpdated', () => {
+            if (this._open) this.closePicker(false);
+            this.populateSkills();
             this.refreshLuckMax();
             this.recalculate();
         });
@@ -63,6 +89,7 @@ export class SkillCheckCalculator {
         const role = char.role || 'Соло';
         const template = roleTemplates[role] || {};
         const skills = char.skills || {};
+        const previous = this.selectEl.value;
 
         // Собираем: категория → [навыки]
         const map = {};
@@ -80,24 +107,142 @@ export class SkillCheckCalculator {
             if (!placed) map['Образование'].push(skill);
         }
 
-        // Рендер optgroup'ами
+        // Рендер optgroup'ами + плоская модель для поискового пикера
         let html = '<option value="">— выберите навык —</option>';
+        const items = [];
         for (const [cat, list] of Object.entries(map)) {
             if (!list.length) continue;
-            html += `<optgroup label="${cat}">`;
+            html += `<optgroup label="${esc(cat)}">`;
             for (const skill of list) {
                 const priority = template[skill.name];
-                const star = priority === 6 ? ' ★★' : priority === 4 ? ' ★' : '';
+                const stars = priority === 6 ? '★★' : priority === 4 ? '★' : '';
                 const lvl = skills[skill.name] ?? (skill.base ? 2 : 0);
-                html += `<option value="${skill.name}">${skill.name}${star} · ${skill.stat} · ур. ${lvl}</option>`;
+                const statKey = this.statToKey(skill.stat);
+                items.push({
+                    value: skill.name,
+                    name: skill.name,
+                    category: cat,
+                    stat: skill.stat,
+                    statLabel: STAT_NAMES[statKey] || skill.stat,
+                    level: lvl,
+                    stars
+                });
+                html += `<option value="${esc(skill.name)}">${esc(skill.name)}${stars ? ` ${stars}` : ''} · ${esc(skill.stat)} · ур. ${lvl}</option>`;
             }
             html += '</optgroup>';
         }
         this.selectEl.innerHTML = html;
+        if (previous && items.some(item => item.value === previous)) {
+            this.selectEl.value = previous;
+        }
+        this.skillItems = items;
+        this.syncPickerDisplay();
+    }
+
+    normStr(value) {
+        return String(value || '').toLowerCase().replace(/ё/g, 'е').trim();
+    }
+
+    // ─── Поисковый пикер навыка ────────────────────────────────
+    syncPickerDisplay() {
+        if (!this.searchEl) return;
+        this.searchEl.value = this.selectEl.value || '';
+    }
+
+    openPicker(query = '') {
+        if (!this.optionsEl || !this.searchEl) return;
+        this._open = true;
+        this.optionsEl.hidden = false;
+        this.searchEl.setAttribute('aria-expanded', 'true');
+        this.pickerEl?.classList.add('is-open');
+        this.renderOptions(query);
+
+        const selectedValue = this.selectEl.value;
+        let idx = this._optionEls.findIndex(el => el.dataset.value === selectedValue);
+        if (idx < 0) idx = this._optionEls.length ? 0 : -1;
+        this.setActiveOption(idx, false);
+    }
+
+    closePicker(restoreDisplay = true) {
+        if (!this.optionsEl || !this.searchEl) return;
+        this._open = false;
+        this.optionsEl.hidden = true;
+        this.searchEl.setAttribute('aria-expanded', 'false');
+        this.pickerEl?.classList.remove('is-open');
+        this._optionEls = [];
+        this._activeIndex = -1;
+        if (restoreDisplay) this.syncPickerDisplay();
+    }
+
+    renderOptions(query = '') {
+        if (!this.optionsEl) return;
+        const q = this.normStr(query);
+        const items = q
+            ? this.skillItems.filter(item => this.normStr(
+                `${item.name} ${item.category} ${item.statLabel} ${item.stat}`
+            ).includes(q))
+            : this.skillItems;
+
+        this._optionEls = [];
+        this._activeIndex = -1;
+
+        if (!items.length) {
+            this.optionsEl.innerHTML = `
+                <div class="skill-option-empty">
+                    <strong>Ничего не найдено</strong>
+                    <span>Попробуйте другое название или категорию</span>
+                </div>`;
+            return;
+        }
+
+        const groups = new Map();
+        for (const item of items) {
+            if (!groups.has(item.category)) groups.set(item.category, []);
+            groups.get(item.category).push(item);
+        }
+
+        let html = '';
+        for (const [category, list] of groups) {
+            html += `<div class="skill-option-group" role="group" aria-label="${esc(category)}">`;
+            html += `<div class="skill-option-group-title">${esc(category)}</div>`;
+            for (const item of list) {
+                const selected = item.value === this.selectEl.value;
+                html += `
+                    <button type="button" class="skill-option${selected ? ' is-selected' : ''}" role="option" aria-selected="${selected}" data-value="${esc(item.value)}">
+                        <span class="skill-option-main">
+                            <span class="skill-option-name">${esc(item.name)}${item.stars ? ` <span class="skill-option-stars">${item.stars}</span>` : ''}</span>
+                            <span class="skill-option-meta">${esc(item.category)} · ${esc(item.statLabel)}</span>
+                        </span>
+                        <span class="skill-option-level" title="Уровень навыка">${item.level}</span>
+                    </button>`;
+            }
+            html += '</div>';
+        }
+        this.optionsEl.innerHTML = html;
+        this._optionEls = [...this.optionsEl.querySelectorAll('.skill-option')];
+    }
+
+    setActiveOption(index, scroll = true) {
+        this._optionEls.forEach(el => el.classList.remove('is-active'));
+        if (index < 0 || !this._optionEls.length) {
+            this._activeIndex = -1;
+            return;
+        }
+        this._activeIndex = ((index % this._optionEls.length) + this._optionEls.length) % this._optionEls.length;
+        const el = this._optionEls[this._activeIndex];
+        el.classList.add('is-active');
+        if (scroll) el.scrollIntoView({ block: 'nearest' });
+    }
+
+    chooseSkill(value) {
+        this.closePicker(false);
+        this.selectEl.value = value;
+        this.syncPickerDisplay();
+        this.selectEl.dispatchEvent(new Event('change', { bubbles: true }));
     }
 
     // ─── Обновить пул УДЧ ──────────────────────────────────────
-        refreshLuckMax() {
+    refreshLuckMax() {
         if (!this.luckMaxEl) return;
         const char = loadCharacter() || {};
         const luckStat = (char.baseStats && char.baseStats.LUCK) || char.LUCK || 6;
@@ -110,65 +255,127 @@ export class SkillCheckCalculator {
             const v = parseInt(this.luckEl.value) || 0;
             if (v > currentLuck) this.luckEl.value = currentLuck;
         }
+        this.updateRollNote();
     }
 
     // ─── Обработчики ───────────────────────────────────────────
     attachEvents() {
-        this.selectEl.addEventListener('change', () => this.recalculate());
-        this.d10El?.addEventListener('input', () => this.recalculate());
+        this.selectEl.addEventListener('change', () => {
+            this.syncPickerDisplay();
+            this.recalculate();
+        });
+
+        // Поисковый пикер
+        this.searchEl?.addEventListener('focus', () => {
+            this.searchEl.select?.();
+            this.openPicker('');
+        });
+        this.searchEl?.addEventListener('click', () => {
+            // Фокус мог уже быть на поле (например, после Escape) — открываем по клику.
+            if (!this._open) this.openPicker('');
+        });
+        this.searchEl?.addEventListener('input', () => {
+            this.openPicker(this.searchEl.value);
+        });
+        this.searchEl?.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                if (!this._open) this.openPicker('');
+                this.setActiveOption(this._activeIndex + 1);
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                if (!this._open) this.openPicker('');
+                this.setActiveOption(this._activeIndex - 1);
+            } else if (e.key === 'Enter') {
+                e.preventDefault();
+                if (!this._open) { this.openPicker(''); return; }
+                if (this._activeIndex >= 0 && this._optionEls[this._activeIndex]) {
+                    this.chooseSkill(this._optionEls[this._activeIndex].dataset.value);
+                }
+            } else if (e.key === 'Escape') {
+                if (this._open) {
+                    e.preventDefault();
+                    this.closePicker(true);
+                }
+            } else if (e.key === 'Tab') {
+                this.closePicker(true);
+            }
+        });
+        this.optionsEl?.addEventListener('mousedown', (e) => {
+            // Не даём инпуту потерять фокус до обработки клика
+            e.preventDefault();
+        });
+        this.optionsEl?.addEventListener('click', (e) => {
+            const option = e.target.closest?.('.skill-option');
+            if (!option) return;
+            this.chooseSkill(option.dataset.value);
+        });
+        this.pickerEl?.addEventListener('focusout', (e) => {
+            if (this._open && !this.pickerEl.contains(e.relatedTarget)) {
+                this.closePicker(true);
+            }
+        });
+        document.addEventListener('click', (e) => {
+            if (this._skipDocClose) return;
+            if (this._open && !this.pickerEl?.contains(e.target)) {
+                this.closePicker(true);
+            }
+        });
+
+        this.d10El?.addEventListener('input', () => {
+            this.sanitizeD10();
+            this.recalculate();
+        });
+        this.d10El?.addEventListener('blur', () => {
+            this.sanitizeD10(true);
+            this.recalculate();
+        });
         this.modEl?.addEventListener('input', () => this.recalculate());
+        this.modEl?.addEventListener('blur', () => {
+            if (this.modEl.value.trim() === '') this.modEl.value = 0;
+            this.recalculate();
+        });
         this.luckEl?.addEventListener('input', () => {
             // Ограничиваем УДЧ сверху
             const max = parseInt(this.luckEl.max) || 0;
-            let v = parseInt(this.luckEl.value) || 0;
+            if (this.luckEl.value.trim() === '') { this.recalculate(); return; }
+            let v = parseInt(this.luckEl.value, 10);
+            if (!Number.isFinite(v)) v = 0;
             if (v < 0) v = 0;
             if (v > max) v = max;
             this.luckEl.value = v;
             this.recalculate();
         });
-
-                this.rollBtn?.addEventListener('click', () => {
-            const d10 = Math.floor(Math.random() * 10) + 1;
-            this.d10El.value = d10;
-
-            // УДЧ, введённая в поле, тратится именно в момент броска.
-            const hasSkill = Boolean(this.selectEl.value);
-            const requested = Math.max(0, parseInt(this.luckEl?.value, 10) || 0);
-            const char = loadCharacter() || {};
-            const maxLuck = (char.baseStats && char.baseStats.LUCK) || char.LUCK || 6;
-            const currentLuck = Math.min(
-                char.currentLuck !== undefined ? Math.max(0, Number(char.currentLuck) || 0) : maxLuck,
-                maxLuck
-            );
-            const spend = hasSkill ? Math.min(requested, currentLuck) : 0;
-            if (hasSkill && this.luckEl && spend !== requested) this.luckEl.value = spend;
-
-            // Считаем итог и пишем бросок в историю до обнуления поля УДЧ.
+        this.luckEl?.addEventListener('blur', () => {
+            if (this.luckEl.value.trim() === '') this.luckEl.value = 0;
             this.recalculate();
-
-            if (spend > 0) {
-                if (this.luckEl) this.luckEl.value = 0;
-                if (window.quickStats && typeof window.quickStats.spendLuck === 'function') {
-                    // Не пересчитываем итог броска после списания пула — он уже показан.
-                    this._suppressLuckRecalc = true;
-                    try { window.quickStats.spendLuck(spend); }
-                    finally { this._suppressLuckRecalc = false; }
-                } else {
-                    char.currentLuck = currentLuck - spend;
-                    saveCharacter(char);
-                    window.dispatchEvent(new Event('luckChanged'));
-                }
-                this.refreshLuckMax();
-            }
-            // [QUICK-STATS] сообщаем системе о броске
-            window.dispatchEvent(new CustomEvent('skillCheckRolled', { detail: { d10, luckSpent: spend } }));
         });
 
-                this.resetBtn?.addEventListener('click', () => {
-            if (this.d10El) this.d10El.value = 5;
-            if (this.modEl) this.modEl.value = 0;
-            if (this.luckEl) this.luckEl.value = 0;
-            this.recalculate();
+        this.rollBtn?.addEventListener('click', () => this.roll());
+
+        [this.d10El, this.modEl, this.luckEl].forEach(input => {
+            input?.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    this.roll();
+                }
+            });
+        });
+
+        this.resetBtn?.addEventListener('click', () => this.resetFields());
+
+        // Клик/клавиатура по чипу сложности — выбрать цель проверки
+        this.diffContainer?.addEventListener('click', (e) => {
+            const row = e.target.closest?.('.skill-check-diff-row');
+            if (!row) return;
+            this.toggleTarget(parseInt(row.dataset.dv, 10));
+        });
+        this.diffContainer?.addEventListener('keydown', (e) => {
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            const row = e.target.closest?.('.skill-check-diff-row');
+            if (!row) return;
+            e.preventDefault();
+            this.toggleTarget(parseInt(row.dataset.dv, 10));
         });
 
         // Реакция на изменение пула УДЧ (клик в баре)
@@ -178,18 +385,137 @@ export class SkillCheckCalculator {
         });
     }
 
+    sanitizeD10(final = false) {
+        if (!this.d10El) return;
+        const raw = this.d10El.value.trim();
+        if (raw === '') {
+            if (final) this.d10El.value = 5;
+            return;
+        }
+        let v = Math.round(Number(raw));
+        if (!Number.isFinite(v)) return;
+        v = Math.min(10, Math.max(1, v));
+        if (String(v) !== raw) this.d10El.value = v;
+    }
+
+    toggleTarget(dv) {
+        if (!Number.isFinite(dv)) return;
+        this.targetDv = this.targetDv === dv ? null : dv;
+        this.recalculate();
+    }
+
+    // ─── Бросок d10 ────────────────────────────────────────────
+    roll() {
+        const skillName = this.selectEl.value;
+        if (!skillName) {
+            this.showRollWarning();
+            return;
+        }
+
+        const d10 = Math.floor(Math.random() * 10) + 1;
+        if (this.d10El) this.d10El.value = d10;
+
+        // УДЧ, введённая в поле, тратится именно в момент броска.
+        const requested = Math.max(0, parseInt(this.luckEl?.value, 10) || 0);
+        const char = loadCharacter() || {};
+        const maxLuck = (char.baseStats && char.baseStats.LUCK) || char.LUCK || 6;
+        const currentLuck = Math.min(
+            char.currentLuck !== undefined ? Math.max(0, Number(char.currentLuck) || 0) : maxLuck,
+            maxLuck
+        );
+        const spend = Math.min(requested, currentLuck);
+        if (this.luckEl && spend !== requested) this.luckEl.value = spend;
+
+        // Считаем итог и записываем бросок в историю до обнуления поля УДЧ.
+        this.recalculate();
+
+        const mod = parseInt(this.modEl?.value, 10) || 0;
+        this.addHistory({
+            skill: skillName,
+            total: this.currentTotal,
+            base: this.currentBase,
+            d10,
+            mod,
+            luck: spend,
+            targetDv: this.targetDv,
+            success: this.targetDv ? (this.currentTotal >= this.targetDv) : null
+        });
+        this.pulseRoll();
+
+        if (spend > 0) {
+            if (this.luckEl) this.luckEl.value = 0;
+            if (window.quickStats && typeof window.quickStats.spendLuck === 'function') {
+                // Не пересчитываем итог броска после списания пула — он уже показан.
+                this._suppressLuckRecalc = true;
+                try { window.quickStats.spendLuck(spend); }
+                finally { this._suppressLuckRecalc = false; }
+            } else {
+                char.currentLuck = currentLuck - spend;
+                saveCharacter(char);
+                window.dispatchEvent(new Event('luckChanged'));
+            }
+            this.refreshLuckMax();
+        }
+        // [QUICK-STATS] сообщаем системе о броске
+        window.dispatchEvent(new CustomEvent('skillCheckRolled', { detail: { d10, luckSpent: spend } }));
+    }
+
+    showRollWarning() {
+        if (this.formulaEl) {
+            this.formulaEl.textContent = 'Сначала выберите навык — затем бросьте d10';
+            this.formulaEl.classList.add('is-warning');
+        }
+        if (this.pickerEl) {
+            this.pickerEl.classList.remove('is-attention');
+            void this.pickerEl.offsetWidth;
+            this.pickerEl.classList.add('is-attention');
+        }
+        // Клик по кнопке броска не должен сразу закрыть только что открытый пикер.
+        this._skipDocClose = true;
+        setTimeout(() => { this._skipDocClose = false; }, 0);
+        this.searchEl?.focus();
+        if (!this._open) this.openPicker('');
+    }
+
+    pulseRoll() {
+        if (!this.totalEl) return;
+        this.totalEl.classList.remove('is-rolled');
+        void this.totalEl.offsetWidth;
+        this.totalEl.classList.add('is-rolled');
+        clearTimeout(this._pulseTimer);
+        this._pulseTimer = setTimeout(() => this.totalEl?.classList.remove('is-rolled'), 700);
+    }
+
+    resetFields() {
+        if (this.d10El) this.d10El.value = 5;
+        if (this.modEl) this.modEl.value = 0;
+        if (this.luckEl) this.luckEl.value = 0;
+        this.targetDv = null;
+        this.totalEl?.classList.remove('is-rolled');
+        this.recalculate();
+    }
+
     // ─── Основной расчёт ───────────────────────────────────────
     recalculate() {
         const skillName = this.selectEl.value;
         const totalValue = this.totalValueEl;
 
+        if (this.formulaEl) this.formulaEl.classList.remove('is-warning');
+
         if (!skillName) {
-            this.formulaEl.textContent = 'Выберите навык, чтобы увидеть формулу';
+            if (this.formulaEl) {
+                this.formulaEl.textContent = 'Выберите навык, чтобы увидеть формулу';
+            }
             if (totalValue) {
                 totalValue.textContent = '—';
                 totalValue.classList.add('is-empty');
             }
+            if (this.totalEl) delete this.totalEl.dataset.state;
+            this.currentTotal = null;
+            this.currentBase = null;
             this.clearDifficulties();
+            this.updateVerdict(null);
+            this.updateRollNote();
             return;
         }
 
@@ -205,29 +531,51 @@ export class SkillCheckCalculator {
         const statValue = baseStats[statKey] || char[statKey] || 6;
         const skillLevel = skills[skillName] ?? (skillData?.base ? 2 : 0);
         const base = statValue + skillLevel;
+        this.currentBase = base;
 
-        // Формула
+        // Формула: база навыка + разбивка броска
         const priority = template[skillName];
         const star = priority === 6 ? ' <span class="formula-priority">★★</span>'
                     : priority === 4 ? ' <span class="formula-priority">★</span>'
                     : '';
         const statLabel = STAT_NAMES[statKey] || statKey;
-        this.formulaEl.innerHTML = `<strong>${statLabel} ${statValue}</strong> + <strong>${skillName} ${skillLevel}</strong> = база <strong>${base}</strong>${star}`;
 
         // Слагаемые
         const d10 = parseInt(this.d10El.value) || 0;
         const mod = parseInt(this.modEl.value) || 0;
         const luck = parseInt(this.luckEl.value) || 0;
         const total = base + d10 + mod + luck;
+        this.currentTotal = total;
+
+        if (this.formulaEl) {
+            this.formulaEl.innerHTML = `
+                <span class="formula-line"><strong>${esc(statLabel)} ${statValue}</strong> + <strong>${esc(skillName)} ${skillLevel}</strong> = база <strong>${base}</strong>${star}</span>
+                <span class="formula-parts">
+                    <span>d10 ${d10}</span>
+                    <span>мод ${mod}</span>
+                    <span>УДЧ ${luck}</span>
+                    <span class="formula-eq">=</span>
+                    <strong>${total}</strong>
+                </span>`;
+        }
 
         // Итог
         if (totalValue) {
             totalValue.textContent = total;
             totalValue.classList.remove('is-empty');
         }
+        if (this.totalEl) {
+            if (this.targetDv) {
+                this.totalEl.dataset.state = total >= this.targetDv ? 'success' : 'fail';
+            } else {
+                delete this.totalEl.dataset.state;
+            }
+        }
 
         // Сложности
         this.renderDifficulties(total);
+        this.updateVerdict(total);
+        this.updateRollNote();
     }
 
     // ─── Отрисовка СЛ ──────────────────────────────────────────
@@ -235,69 +583,111 @@ export class SkillCheckCalculator {
         if (!this.diffContainer) return;
         const rows = this.diffContainer.querySelectorAll('.skill-check-diff-row');
         rows.forEach(row => {
-            const dv = parseInt(row.dataset.dv);
+            const dv = parseInt(row.dataset.dv, 10);
             const resultEl = row.querySelector('.dv-result');
+            const isTarget = this.targetDv === dv;
             row.classList.remove('is-success', 'is-fail', 'is-empty');
-            if (total >= dv) {
+            row.classList.toggle('is-target', isTarget);
+            row.setAttribute('aria-pressed', isTarget ? 'true' : 'false');
+            if (total === null || total === undefined) {
+                row.classList.add('is-empty');
+                if (resultEl) resultEl.textContent = '—';
+            } else if (total >= dv) {
                 row.classList.add('is-success');
-                if (resultEl) resultEl.textContent = '✅';
+                if (resultEl) resultEl.textContent = '✓';
             } else {
                 row.classList.add('is-fail');
-                if (resultEl) resultEl.textContent = '❌';
+                if (resultEl) resultEl.textContent = '✕';
             }
         });
-
-        // Добавляем в историю (только когда пользователь ввёл d10 > 0)
-        const d10 = parseInt(this.d10El.value) || 0;
-        if (d10 > 0) {
-            this.maybeAddToHistory({
-                skill: this.selectEl.value,
-                total,
-                d10,
-                mod: parseInt(this.modEl.value) || 0,
-                luck: parseInt(this.luckEl.value) || 0
-            });
-        }
     }
 
     clearDifficulties() {
         if (!this.diffContainer) return;
         const rows = this.diffContainer.querySelectorAll('.skill-check-diff-row');
         rows.forEach(row => {
+            const dv = parseInt(row.dataset.dv, 10);
+            const isTarget = this.targetDv === dv;
             row.classList.remove('is-success', 'is-fail');
             row.classList.add('is-empty');
+            row.classList.toggle('is-target', isTarget);
+            row.setAttribute('aria-pressed', isTarget ? 'true' : 'false');
             const resultEl = row.querySelector('.dv-result');
             if (resultEl) resultEl.textContent = '—';
         });
     }
 
-    // ─── История ───────────────────────────────────────────────
-    maybeAddToHistory(entry) {
-        // Не спамим одинаковыми записями при каждой перерисовке
-        const last = this.history[0];
-        if (last &&
-            last.skill === entry.skill &&
-            last.total === entry.total &&
-            last.d10 === entry.d10 &&
-            last.mod === entry.mod &&
-            last.luck === entry.luck) {
+    updateVerdict(total) {
+        if (!this.verdictEl) return;
+        if (total === null || total === undefined || !this.targetDv) {
+            this.verdictEl.hidden = true;
+            this.verdictEl.textContent = '';
+            this.verdictEl.className = 'skill-check-verdict';
             return;
         }
+        const target = this.targetDv;
+        const label = DIFFICULTY_INFO[target] || 'Проверка';
+        const ok = total >= target;
+        const margin = total - target;
+        const detail = ok
+            ? (margin > 0 ? `запас +${margin}` : 'ровно в порог')
+            : `не хватает ${Math.abs(margin)}`;
+        this.verdictEl.hidden = false;
+        this.verdictEl.className = `skill-check-verdict is-${ok ? 'success' : 'fail'}`;
+        this.verdictEl.innerHTML = `<strong>${ok ? 'Успех' : 'Провал'}</strong> · СЛ ${target} (${esc(label.toLowerCase())}) — ${detail}`;
+    }
+
+    updateRollNote() {
+        if (!this.rollNoteEl) return;
+        const skillName = this.selectEl?.value;
+        if (!skillName) {
+            this.rollNoteEl.textContent = 'Сначала выберите навык';
+            this.rollNoteEl.classList.remove('is-luck');
+            return;
+        }
+        const pool = parseInt(this.luckMaxEl?.textContent, 10) || 0;
+        const requested = Math.max(0, parseInt(this.luckEl?.value, 10) || 0);
+        if (requested > 0) {
+            this.rollNoteEl.textContent = `При броске спишется ${requested} УДЧ из ${pool}`;
+            this.rollNoteEl.classList.add('is-luck');
+        } else if (pool > 0) {
+            this.rollNoteEl.textContent = `Запас УДЧ: ${pool} — тратится только при броске`;
+            this.rollNoteEl.classList.remove('is-luck');
+        } else {
+            this.rollNoteEl.textContent = 'Запас УДЧ исчерпан';
+            this.rollNoteEl.classList.remove('is-luck');
+        }
+    }
+
+    // ─── История ───────────────────────────────────────────────
+    addHistory(entry) {
         this.history.unshift(entry);
         if (this.history.length > this.maxHistory) this.history.pop();
         this.renderHistory();
     }
 
     renderHistory() {
-        if (!this.historyEl || !this.history.length) return;
+        if (!this.historyEl) return;
+        if (!this.history.length) {
+            this.historyEl.innerHTML = '';
+            return;
+        }
         this.historyEl.innerHTML = `
             <div class="history-title">Последние броски</div>
-            ${this.history.map(h => `
-                <div class="history-item">
-                    <span>${h.skill}</span>
-                    <span class="hi-result">${h.total}</span>
-                </div>
-            `).join('')}
+            ${this.history.map(h => {
+                const state = h.success === true
+                    ? '<span class="hi-state is-success" title="Успех против выбранной СЛ">✓</span>'
+                    : h.success === false
+                        ? '<span class="hi-state is-fail" title="Провал против выбранной СЛ">✕</span>'
+                        : '';
+                const tip = `d10 ${h.d10} + база ${h.base} + мод ${h.mod} + УДЧ ${h.luck} = ${h.total}${h.targetDv ? ` · СЛ ${h.targetDv}` : ''}`;
+                return `
+                    <span class="history-item" title="${esc(tip)}">
+                        <span>${esc(h.skill)}</span>
+                        <span class="hi-result">${h.total}</span>
+                        ${state}
+                    </span>`;
+            }).join('')}
         `;
     }
 
