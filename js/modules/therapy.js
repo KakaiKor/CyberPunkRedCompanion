@@ -8,6 +8,7 @@ import { dialogAlert, dialogConfirm } from './ui/dialog.js';
 
 const ESC_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ESC_MAP[ch]);
+const fmtMoney = (value) => Number(value || 0).toLocaleString('ru-RU');
 
 export function renderHumanityTherapyPanel(char) {
     if (!char) return '';
@@ -18,15 +19,24 @@ export function renderHumanityTherapyPanel(char) {
 
     const button = (mode) => {
         const affordable = money >= mode.cost;
+        const shortfall = Math.max(0, mode.cost - money);
         const classes = [
             'therapy-btn',
             isFull ? 'is-full' : '',
             (!affordable && !isFull) ? 'is-poor' : ''
         ].filter(Boolean).join(' ');
+        const title = isFull
+            ? `${mode.name}: человечность уже на максимуме`
+            : !affordable
+                ? `${mode.name}: нужно ${mode.cost} eb, не хватает ${shortfall} eb`
+                : `${mode.name}: +${mode.dice} ЧЕЛ за ${mode.cost} eb`;
         return `
-            <button type="button" class="${classes}" data-therapy="${mode.id}" title="${esc(`${mode.name}: +${mode.dice} ЧЕЛ за ${mode.cost} eb`)}">
+            <button type="button" class="${classes}" data-therapy="${mode.id}" title="${esc(title)}">
                 <span class="therapy-btn-name">${icon('pill', { size: 14 })} ${esc(mode.short)}</span>
-                <span class="therapy-btn-meta">+${esc(mode.dice)} ЧЕЛ · ${mode.cost} eb</span>
+                <span class="therapy-btn-meta">+${esc(mode.dice)} ЧЕЛ · ${fmtMoney(mode.cost)} eb</span>
+                ${(!affordable && !isFull)
+                    ? `<span class="therapy-btn-shortfall">${icon('lock', { size: 10 })} Не хватает ${fmtMoney(shortfall)} eb</span>`
+                    : ''}
             </button>`;
     };
 

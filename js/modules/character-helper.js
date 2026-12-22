@@ -9,6 +9,7 @@ import { skillDescriptions } from '../data/skills-descriptions.js';   // [TIP]
 import { roleTemplates } from '../data/skills-data.js';       
 import { icon } from './ui/icons.js';
 import { dialogAlert } from './ui/dialog.js';
+import { openDamageDialog, showDamageOutcome } from './combat/damage-dialog.js';
 
 const STAT_NAMES = {
     INT: 'ИНТ',
@@ -1253,27 +1254,29 @@ if (repDec) {
     });
 }
         if (damageBtn) {
-            damageBtn.addEventListener('click', () => {
-                const dmg = prompt('Введите урон:');
-                if (dmg === null) return;
-                const hpSpan = document.querySelector('.current-hp');
-                const maxHpSpan = document.querySelector('.derived-stats div:first-child');
-                if (!hpSpan || !maxHpSpan) return;
-                const match = maxHpSpan.innerText.match(/\d+\s*\/\s*(\d+)/);
-                if (!match) return;
-                const max = parseInt(match[1]);
-                let current = parseInt(hpSpan.innerText);
-                let newHp = Math.max(0, current - parseInt(dmg));
-                hpSpan.innerText = newHp;
-                const severe = Math.ceil(max / 2);
-                if (newHp <= severe && newHp > 0) alert('⚠️ Тяжёлое ранение! Штраф -2 ко всем действиям.');
-                if (newHp <= 0) alert('💀 Смертельное ранение! Требуется спасбросок.');
+            damageBtn.addEventListener('click', async () => {
                 const char = loadCharacter();
-                if (char) {
-                    char.currentHp = newHp;
-                    saveCharacter(char);
+                if (!char) {
+                    await dialogAlert('Сначала загрузите или создайте персонажа.', {
+                        title: 'Персонаж не найден',
+                        kind: 'warning'
+                    });
+                    return;
                 }
+                const body = (char.baseStats && char.baseStats.BODY) || char.BODY || 6;
+                const will = (char.baseStats && char.baseStats.WILL) || char.WILL || 6;
+                const maxHp = char.maxHp || getHP(body, will);
+                const currentHp = char.currentHp !== undefined ? char.currentHp : maxHp;
+
+                const damage = await openDamageDialog({ currentHp, maxHp });
+                if (damage === null) return;
+
+                const newHp = Math.max(0, currentHp - damage);
+                char.maxHp = maxHp;
+                char.currentHp = newHp;
+                saveCharacter(char);
                 window.dispatchEvent(new Event('characterUpdated'));
+                await showDamageOutcome({ previousHp: currentHp, newHp, maxHp });
             });
         }
         if (closeBtn) {

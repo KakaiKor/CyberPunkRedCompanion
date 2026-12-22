@@ -4,6 +4,7 @@
 import { loadCharacter } from '../storage.js';
 import { getHP } from '../utils.js';
 import { computeHumanity } from './humanity-rules.js';
+import { dialogAlert } from './ui/dialog.js';
 import { generalTips, contextTips, pickTip } from '../data/ai-tips.js';
 const NAME = 'ЮКИ';               // ← имя можно поменять тут
 const CYCLE_INTERVAL = 30000;     // автосмена реплики (30 сек)
@@ -1213,7 +1214,7 @@ export class AICompanion {
     rollDeathSave() {
                const char = loadCharacter();
         if (!char) {
-            alert('Сначала создайте персонажа.');
+            void dialogAlert('Сначала создайте персонажа.', { title: 'Персонаж не найден', kind: 'warning' });
             return;
         }
         const body = this.getBodyForDeathSave();
@@ -1267,7 +1268,12 @@ export class AICompanion {
 
         // Если провал — сообщение
         if (!success) {
-            alert('💀 СПАСБРОСОК ПРОВАЛЕН. Персонаж мёртв.');
+            void dialogAlert(
+                autoFail
+                    ? 'Выпала натуральная 10 — автоматический провал.\n\nПерсонаж мёртв.'
+                    : `Результат ${adjusted} против ТЕЛО ${body} — провал.\n\nПерсонаж мёртв.`,
+                { title: 'Спасбросок от смерти провален', kind: 'error', confirmText: 'Понятно' }
+            );
         }
 
         // Накопление штрафа (по правилам Cyberpunk RED — +1 за каждый броcок)

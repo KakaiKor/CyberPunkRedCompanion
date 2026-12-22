@@ -5,7 +5,9 @@
 import { loadCharacter, saveCharacter } from '../storage.js';
 import { getHP } from '../utils.js';
 import { icon } from './ui/icons.js';
+import { dialogAlert } from './ui/dialog.js';
 import { computeHumanity } from './humanity-rules.js';
+import { showDamageOutcome } from './combat/damage-dialog.js';
 
 const SESSION_KEY = 'cpr_session_stats';
 
@@ -137,7 +139,7 @@ export class QuickStats {
             setTimeout(() => {
                 const card = document.querySelector('.character-card');
                 if (!card) {
-                    alert('Сначала создайте персонажа.');
+                    void dialogAlert('Сначала создайте персонажа.', { title: 'Персонаж не найден', kind: 'warning' });
                     return;
                 }
                 // Скроллим к карточке
@@ -217,7 +219,7 @@ export class QuickStats {
     applyHpDelta(delta) {
         const char = loadCharacter();
         if (!char) {
-            alert('Сначала создайте или загрузите персонажа.');
+            void dialogAlert('Сначала создайте или загрузите персонажа.', { title: 'Персонаж не найден', kind: 'warning' });
             return;
         }
 
@@ -248,11 +250,9 @@ export class QuickStats {
             }
         }));
 
-        // Предупреждения по порогам
-        if (newHp <= 0) {
-            alert('Смертельное ранение! Требуется спасбросок.');
-        } else if (newHp <= severe && current > severe) {
-            alert('Тяжёлое ранение! Штраф –2 ко всем действиям.');
+        // Предупреждения по порогам — фирменное окно вместо нативного alert
+        if (delta < 0) {
+            void showDamageOutcome({ previousHp: current, newHp, maxHp });
         }
     }
 

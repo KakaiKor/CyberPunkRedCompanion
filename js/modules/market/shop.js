@@ -533,10 +533,21 @@ export class ShopUI {
     }
 }
 
+const normText = (value) => String(value ?? '').toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').trim();
+
+function parseAmmoStack(name) {
+    const raw = String(name ?? '').trim();
+    const match = raw.match(/^(.*?)\s*x\s*(\d+)\s*$/i);
+    if (!match) return { base: raw, qty: 1 };
+    return { base: match[1].trim(), qty: Math.max(1, parseInt(match[2], 10) || 1) };
+}
+
 export class InventoryUI {
     constructor() {
         this.container = document.getElementById('inventoryContainer');
         if (!this.container) return;
+        this.activeFilter = 'all';
+        this.searchTerm = '';
         this.render();
     }
 
@@ -551,134 +562,588 @@ export class InventoryUI {
         return char;
     }
 
-    getItemCost(name) {
-        const all = [...rangedWeapons, ...meleeWeapons, ...armors, ...gearItems, ...ammoTypes, ...weaponAttachments, ...detailedCyberware];
-        const found = all.find(i => i.name === name);
-        let cost = found ? found.cost : 0;
-        if (typeof cost === 'string') {
-            const match = cost.match(/\d+/);
-            cost = match ? parseInt(match[0]) : 0;
+    // ─── Поиск по справочникам ────────────────────────────────
+    getSourceList(type) {
+        switch (type) {
+            case 'weapon': return [...rangedWeapons, ...meleeWeapons];
+            case 'armor':
+            case 'armorBody':
+            case 'armorHead': return armors;
+            case 'cyberware': return detailedCyberware;
+            case 'item': return gearItems;
+            case 'ammo': return ammoTypes;
+            case 'attachment': return weaponAttachments;
+            default: return [];
         }
-        return Number(cost);
     }
 
+    findRecord(type, name) {
+        const list = this.getSourceList(type);
+        if (!list.length) return null;
+        const lookup = type === 'ammo' ? parseAmmoStack(name).base : String(name ?? '');
+        const exact = list.find(i => i.name === lookup);
+        if (exact) return exact;
+        const norm = normText(lookup);
+        return list.find(i => normText(i.name) === norm) || null;
+    }
+
+    guessType(name) {
+        const lookup = parseAmmoStack(name).base;
+        const norm = normText(lookup);
+        for (const type of ['weapon', 'armor', 'cyberware', 'item', 'ammo', 'attachment']) {
+            if (this.getSourceList(type).some(i => i.name === lookup)) return type;
+        }
+        for (const type of ['weapon', 'armor', 'cyberware', 'item', 'ammo', 'attachment']) {
+            if (this.getSourceList(type).some(i => normText(i.name) === norm)) return type;
+        }
+        return null;
+    }
+
+    getAmmoStack(name) {
+        const { base, qty } = parseAmmoStack(name);
+        const rec = this.findRecord('ammo', name);
+        let unitCost = 0;
+        let perTen = true;
+        if (rec) {
+            const raw = String(rec.cost ?? '');
+            const numMatch = raw.match(/\d+/);
+            const price = numMatch ? parseInt(numMatch[0], 10) : 0;
+            perTen = !/за\s+гранату/i.test(raw);
+            unitCost = perTen ? price / 10 : price;
+        }
+        const totalCost = Math.ceil(unitCost * qty);
+        return {
+            base: rec?.name || base,
+            rawName: String(name ?? ''),
+            qty,
+            perTen,
+            unitCost,
+            totalCost,
+            sellPrice: Math.floor(totalCost * 0.5)
+        };
+    }
+
+    // Полная стоимость позиции (для патронов — всей стопки), без учёта 50%.
+    getItemCost(name, type = null) {
+        if (type === 'ammo') return this.getAmmoStack(name).totalCost;
+        const resolvedType = type || this.guessType(name);
+        const rec = resolvedType ? this.findRecord(resolvedType, name) : null;
+        if (!rec) return 0;
+        let cost = rec.cost;
+        if (typeof cost === 'string') {
+            const match = cost.match(/\d+/);
+            cost = match ? parseInt(match[0], 10) : 0;
+        }
+        return Number(cost) || 0;
+    }
+
+    getSellPrice(type, name, qty = 1) {
+        if (type === 'ammo') return this.getAmmoStack(name).sellPrice;
+        return Math.floor(this.getItemCost(name, type) * 0.5) * Math.max(1, qty);
+    }
+
+    getStackListRef(char, type) {
+        if (!char.gear) char.gear = { weapons: [], armor: { body: '', head: '' }, items: [] };
+        if (!char.gear.armor) char.gear.armor = { body: '', head: '' };
+        if (type === 'weapon') {
+            if (!Array.isArray(char.gear.weapons)) char.gear.weapons = [];
+            return char.gear.weapons;
+        }
+        if (type === 'item') {
+            if (!Array.isArray(char.gear.items)) char.gear.items = [];
+            return char.gear.items;
+        }
+        if (type === 'attachment') {
+            if (!Array.isArray(char.attachments)) char.attachments = [];
+            return char.attachments;
+        }
+        if (type === 'ammo') {
+            if (!Array.isArray(char.ammo)) char.ammo = [];
+            return char.ammo;
+        }
+        return null;
+    }
+
+    // ─── Сборка разделов и позиций ────────────────────────────
+    buildStackEntries(list, type) {
+        const map = new Map();
+        (Array.isArray(list) ? list : []).forEach((rawName, idx) => {
+            const name = String(rawName ?? '');
+            let entry = map.get(name);
+            if (!entry) {
+                entry = { type, name, idx, indices: [], qty: 0 };
+                map.set(name, entry);
+            }
+            entry.indices.push(idx);
+            entry.qty += 1;
+        });
+        return [...map.values()].map(entry => this.enrichEntry(entry));
+    }
+
+    enrichEntry(entry) {
+        const type = entry.type;
+        const name = entry.name;
+        const record = this.findRecord(type, name);
+        const qty = Math.max(1, entry.qty || 1);
+        const result = {
+            ...entry,
+            record,
+            qty,
+            indices: Array.isArray(entry.indices) && entry.indices.length ? entry.indices : [entry.idx]
+        };
+        let meta = '';
+        let desc = '';
+        let iconName = 'briefcase';
+        let title = name;
+        const extraSearch = [];
+
+        if (type === 'weapon') {
+            if (record) {
+                const ranged = Object.prototype.hasOwnProperty.call(record, 'skill');
+                iconName = ranged ? 'crosshair' : 'sword';
+                meta = ranged
+                    ? `${record.skill} · Урон ${record.dmg} · СКОР ${record.rof} · Маг. ${record.mag}`
+                    : `${record.type} · Урон ${record.dmg} · СКОР ${record.rof} · Скрытность: ${record.conceal ?? '—'}`;
+                desc = record.notes || '';
+                extraSearch.push(record.skill, record.type, record.dmg);
+            } else {
+                meta = 'Позиция вне справочника';
+            }
+        } else if (type === 'armorBody' || type === 'armorHead') {
+            iconName = 'shield';
+            result.slotLabel = type === 'armorBody' ? 'Тело' : 'Голова';
+            title = `${result.slotLabel}: ${name}`;
+            if (record) {
+                meta = `ОС ${record.sp ?? '—'} · Штраф ${record.penalty ?? 0}`;
+                desc = record.notes || '';
+                extraSearch.push(result.slotLabel, 'броня');
+            } else {
+                meta = `${result.slotLabel} · позиция вне справочника`;
+            }
+        } else if (type === 'cyberware') {
+            const label = SHOP_GROUP_LABELS[record?.type] || record?.type || '';
+            const groupMeta = SHOP_GROUP_META[label] || SHOP_GROUP_META['Внутренние'];
+            iconName = groupMeta?.icon || 'cpu';
+            const loss = getImplantHumanityLoss(name);
+            const penalty = getImplantMaxPenalty(name);
+            if (record) {
+                meta = `${label || 'Имплант'} · −${loss} ЧЕЛ · макс −${penalty}${record.install ? ` · Установка: ${record.install}` : ''}`;
+                desc = record.effect || '';
+                extraSearch.push(record.type, record.effect, record.install);
+            } else {
+                meta = `−${loss} ЧЕЛ · макс −${penalty}`;
+            }
+        } else if (type === 'item') {
+            iconName = 'briefcase';
+            if (record) {
+                meta = record.category ? `Снаряжение · ${record.category}` : 'Снаряжение';
+                desc = record.effect || record.description || '';
+                extraSearch.push(record.category, record.effect, record.description);
+            } else {
+                meta = 'Снаряжение · позиция вне справочника';
+            }
+        } else if (type === 'ammo') {
+            iconName = 'target';
+            const stack = this.getAmmoStack(name);
+            result.qty = stack.qty;
+            result.baseName = stack.base;
+            result.ammoStack = stack;
+            title = stack.base;
+            if (record) {
+                meta = `${stack.qty} шт. · ${record.effect || 'Боеприпас'}`;
+                desc = stack.perTen
+                    ? `${fmtMoney(Math.ceil(stack.unitCost * 10))} eb за 10 шт.`
+                    : `${fmtMoney(Math.round(stack.unitCost))} eb за шт.`;
+                extraSearch.push(record.effect, stack.base);
+            } else {
+                meta = `${stack.qty} шт. · позиция вне справочника`;
+            }
+        } else if (type === 'attachment') {
+            iconName = 'wrench';
+            meta = 'Приспособление для оружия';
+            if (record) {
+                desc = record.effect || '';
+                extraSearch.push(record.effect);
+            } else {
+                meta = 'Приспособление · позиция вне справочника';
+            }
+        }
+
+        result.icon = iconName;
+        result.title = title;
+        result.meta = meta;
+        result.desc = desc;
+        result.searchText = normText([title, meta, desc, ...extraSearch.filter(Boolean)].join(' '));
+
+        const unitSell = type === 'ammo'
+            ? result.ammoStack.sellPrice
+            : Math.floor(this.getItemCost(name, type) * 0.5);
+        result.unitSell = unitSell;
+        result.totalSell = type === 'ammo' ? unitSell : unitSell * qty;
+        return result;
+    }
+
+    buildSections(char) {
+        const gear = char.gear || {};
+        const armor = gear.armor || {};
+        const cyberware = Array.isArray(char.cyberware) ? char.cyberware : [];
+
+        const armorEntries = [];
+        if (armor.body) armorEntries.push(this.enrichEntry({ type: 'armorBody', name: armor.body, idx: 0, qty: 1 }));
+        if (armor.head) armorEntries.push(this.enrichEntry({ type: 'armorHead', name: armor.head, idx: 0, qty: 1 }));
+
+        const cyberEntries = cyberware.map((name, idx) => {
+            const entry = this.enrichEntry({ type: 'cyberware', name, idx, qty: 1 });
+            const dependents = getInstalledDependents(name, cyberware);
+            entry.dependents = dependents;
+            entry.locked = dependents.length > 0;
+            if (dependents.length) entry.searchText = normText(`${entry.searchText} ${dependents.join(' ')}`);
+            return entry;
+        });
+
+        const ammoEntries = (Array.isArray(char.ammo) ? char.ammo : []).map((name, idx) => {
+            const stack = parseAmmoStack(name);
+            return this.enrichEntry({ type: 'ammo', name, idx, qty: stack.qty });
+        });
+
+        return [
+            { id: 'weapons', filter: 'weapons', title: 'Оружие', icon: 'pistol', entries: this.buildStackEntries(gear.weapons, 'weapon') },
+            { id: 'armor', filter: 'armor', title: 'Броня', icon: 'shield', entries: armorEntries },
+            { id: 'cyberware', filter: 'cyberware', title: 'Киберимпланты', icon: 'cpu', entries: cyberEntries },
+            { id: 'gear', filter: 'gear', title: 'Снаряжение', icon: 'briefcase', entries: this.buildStackEntries(gear.items, 'item') },
+            { id: 'ammo', filter: 'ammo', title: 'Боеприпасы', icon: 'target', entries: ammoEntries },
+            { id: 'attachments', filter: 'attachments', title: 'Приспособления', icon: 'wrench', entries: this.buildStackEntries(char.attachments, 'attachment') }
+        ];
+    }
+
+    getVisibleSections(sections) {
+        const term = normText(this.searchTerm);
+        const filter = this.activeFilter;
+        const visible = [];
+        for (const section of sections) {
+            if (filter !== 'all' && section.filter !== filter) continue;
+            const entries = term ? section.entries.filter(e => e.searchText.includes(term)) : section.entries;
+            if (!entries.length) continue;
+            visible.push({ ...section, entries });
+        }
+        return visible;
+    }
+
+    // ─── Разметка ─────────────────────────────────────────────
     render() {
         const char = this.getCharacter();
-        const weapons = char.gear?.weapons || [];
-        const armorBody = char.gear?.armor?.body || 'нет';
-        const armorHead = char.gear?.armor?.head || 'нет';
-        const items = char.gear?.items || [];
-        const cyberware = char.cyberware || [];
-        const ammo = char.ammo || [];
-        const attachments = char.attachments || [];
+        const sections = this.buildSections(char);
+        const allEntries = sections.flatMap(s => s.entries);
+        const totalPositions = allEntries.length;
+        const totalUnits = allEntries.reduce((sum, e) => sum + (e.qty || 1), 0);
+        const totalValue = allEntries.reduce((sum, e) => sum + (e.totalSell || 0), 0);
+        const hasAny = totalPositions > 0;
+        const visible = this.getVisibleSections(sections);
+        const visibleCount = visible.reduce((sum, s) => sum + s.entries.length, 0);
+        const filterDefs = [
+            { id: 'all', label: 'Всё', icon: 'briefcase' },
+            ...sections.map(s => ({ id: s.filter, label: s.title, icon: s.icon, count: s.entries.length }))
+        ];
 
-        const renderSection = (title, itemsList, type, isArmorBody = false, isArmorHead = false) => {
-            if (itemsList.length === 0 && !isArmorBody && !isArmorHead) return '';
-            let html = `<div class="inventory-section"><h4>${title}</h4><div class="inventory-items">`;
-            if (isArmorBody) {
-                html += `<div class="inventory-item">🛡️ Тело: ${armorBody} ${armorBody !== 'нет' ? `<button class="sell-btn" data-type="armorBody" data-name="${armorBody}">Продать (${Math.floor(this.getItemCost(armorBody) * 0.5)} eb)</button>` : ''}</div>`;
-            }
-            if (isArmorHead) {
-                html += `<div class="inventory-item">⛑️ Голова: ${armorHead} ${armorHead !== 'нет' ? `<button class="sell-btn" data-type="armorHead" data-name="${armorHead}">Продать (${Math.floor(this.getItemCost(armorHead) * 0.5)} eb)</button>` : ''}</div>`;
-            }
-            itemsList.forEach((name, idx) => {
-                const price = Math.floor(this.getItemCost(name) * 0.5);
-                const isCyber = type === 'cyberware';
-                const cyberMeta = isCyber
-                    ? `<span class="inventory-item-meta">−${getImplantHumanityLoss(name)} ЧЕЛ · макс −${getImplantMaxPenalty(name)}</span>`
-                    : '';
-                html += `
-                    <div class="inventory-item">
-                        <span class="inventory-item-label">
-                            <span class="item-name">${esc(name)}</span>
-                            ${cyberMeta}
-                        </span>
-                        <button class="sell-btn" data-type="${type}" data-name="${esc(name)}" data-idx="${idx}">Продать (${price} eb)</button>
-                    </div>
-                `;
-            });
-            html += `</div></div>`;
-            return html;
-        };
+        const filtersHtml = filterDefs.map((filter, idx) => {
+            const count = idx === 0 ? totalPositions : (filter.count || 0);
+            const active = this.activeFilter === filter.id;
+            return `
+                <button type="button" class="inventory-filter${active ? ' active' : ''}" data-inv-filter="${filter.id}" aria-pressed="${active}">
+                    ${icon(filter.icon, { size: 13, className: 'icon' })}<span>${esc(filter.label)}</span><b class="inventory-filter-count">${count}</b>
+                </button>`;
+        }).join('');
 
-        let html = `
+        const html = `
             <div class="inventory-container">
                 <div class="inventory-header">
-                    <h3>🎒 Инвентарь</h3>
-                    <div class="shop-money">💰 Деньги: <strong>${char.money} eb</strong></div>
+                    <div class="inventory-heading">
+                        <span class="inventory-eyebrow">${icon('mapPin', { size: 12, className: 'icon' })} Рынок Найт-Сити</span>
+                        <h3>${icon('briefcase', { size: 24, className: 'icon' })} Инвентарь</h3>
+                    </div>
+                    <div class="shop-money">
+                        <span class="shop-money-label">${icon('coin', { size: 13, className: 'icon' })} Баланс</span>
+                        <strong>${fmtMoney(char.money)} <small>eb</small></strong>
+                    </div>
                 </div>
                 ${renderHumanityTherapyPanel(char)}
-                <div class="inventory-sections">
-                    ${renderSection('🔫 Оружие', weapons, 'weapon')}
-                    ${renderSection('🛡️ Броня', [], null, true, true)}
-                    ${renderSection('🦾 Киберимпланты', cyberware, 'cyberware')}
-                    ${renderSection('🎒 Снаряжение', items, 'item')}
-                    ${renderSection('💣 Боеприпасы', ammo, 'ammo')}
-                    ${renderSection('🔧 Приспособления', attachments, 'attachment')}
+                <div class="inventory-summary">
+                    <div class="inventory-stat">
+                        <span class="inventory-stat-label">Предметов</span>
+                        <strong class="inventory-stat-value">${totalUnits}</strong>
+                    </div>
+                    <div class="inventory-stat">
+                        <span class="inventory-stat-label">Позиций</span>
+                        <strong class="inventory-stat-value">${totalPositions}</strong>
+                    </div>
+                    <div class="inventory-stat inventory-stat--value">
+                        <span class="inventory-stat-label">Ликвидная стоимость</span>
+                        <strong class="inventory-stat-value">${fmtMoney(totalValue)} <small>eb</small></strong>
+                    </div>
                 </div>
+                <div class="inventory-toolbar">
+                    <div class="inventory-filters" role="tablist" aria-label="Разделы инвентаря">${filtersHtml}</div>
+                    <label class="shop-search inventory-search">
+                        <span class="shop-search-icon" aria-hidden="true">${icon('search', { size: 15, className: 'icon' })}</span>
+                        <span class="sr-only">Поиск по инвентарю</span>
+                        <input type="search" id="inventorySearchInput" value="${esc(this.searchTerm)}" placeholder="Поиск по названию, эффекту, категории…" autocomplete="off">
+                    </label>
+                </div>
+                <div class="inventory-results-bar" id="inventoryResultsBar">
+                    ${this.renderResultsBar(visibleCount, totalPositions, sections)}
+                </div>
+                <div id="inventoryList">${this.renderSectionsHtml(visible, hasAny, totalPositions)}</div>
             </div>
         `;
         this.container.innerHTML = html;
         this.attachEvents();
     }
 
-    attachEvents() {
-        attachTherapyPanel(this.container);
-        this.container.querySelectorAll('.sell-btn').forEach(btn => {
-            btn.removeEventListener('click', this._sellHandler);
-            this._sellHandler = async () => {
-                const type = btn.dataset.type;
-                const name = btn.dataset.name;
-                const idx = parseInt(btn.dataset.idx);
-                const price = Math.floor(this.getItemCost(name) * 0.5);
-                if (type === 'cyberware') {
-                    const char = this.getCharacter();
-                    const dependents = getInstalledDependents(name, char.cyberware || []);
-                    if (dependents.length) {
-                        await dialogAlert(
-                            `Нельзя продать «${name}», пока установлены зависящие от него импланты: ${dependents.join(', ')}.\n\nСначала продайте их.`,
-                            { title: 'Нужны зависимые импланты', kind: 'warning' }
-                        );
-                        return;
-                    }
-                }
-                const ok = await dialogConfirm(
-                    type === 'cyberware'
-                        ? `Продать имплант «${name}» за ${price} eb?\n\nПотерянная человечность не вернётся — только пересчитается максимум ЧЕЛ.`
-                        : `Продать «${name}» за ${price} eb?`,
-                    {
-                        title: type === 'cyberware' ? 'Продажа импланта' : 'Подтверждение продажи',
-                        kind: type === 'cyberware' ? 'warning' : 'question',
-                        confirmText: 'Продать',
-                        cancelText: 'Отмена'
-                    }
-                );
-                if (ok) await this.sellItem(type, name, idx);
-            };
-            btn.addEventListener('click', this._sellHandler);
-        });
+    renderResultsBar(visibleCount, totalPositions, sections = null) {
+        const allSections = sections || this.buildSections(this.getCharacter());
+        const current = allSections.find(s => s.filter === this.activeFilter);
+        const filterLabel = this.activeFilter === 'all' ? 'Все разделы' : (current?.title || 'Раздел');
+        const filterIcon = this.activeFilter === 'all' ? 'briefcase' : (current?.icon || 'briefcase');
+        const term = String(this.searchTerm || '').trim();
+        const isFiltered = this.activeFilter !== 'all' || Boolean(term);
+        return `
+            <span class="inventory-results-cat">${icon(filterIcon, { size: 13, className: 'icon' })} ${esc(filterLabel)}${term ? ` · поиск: «${esc(term)}»` : ''}</span>
+            <span class="inventory-results-right">
+                <span class="inventory-results-count">Показано ${visibleCount} из ${totalPositions} поз.</span>
+                ${isFiltered ? `<button type="button" class="inventory-reset-btn" data-inv-reset>${icon('refresh', { size: 11, className: 'icon' })} Сбросить</button>` : ''}
+            </span>`;
     }
 
-    async sellItem(type, name, idx) {
+    renderSectionsHtml(visible, hasAny, totalPositions = 0) {
+        if (!hasAny) {
+            return `
+                <div class="inventory-empty">
+                    <span class="inventory-empty-icon">${icon('briefcase', { size: 26, className: 'icon' })}</span>
+                    <strong>Инвентарь пуст</strong>
+                    <span>Купите оружие, броню, импланты или снаряжение в магазине — покупки появятся здесь.</span>
+                    <button type="button" class="inventory-empty-btn" data-inv-go-shop>${icon('dollar', { size: 13, className: 'icon' })} Перейти в магазин</button>
+                </div>`;
+        }
+        if (!visible.length) {
+            return `
+                <div class="inventory-empty">
+                    <span class="inventory-empty-icon">${icon('search', { size: 26, className: 'icon' })}</span>
+                    <strong>Ничего не найдено</strong>
+                    <span>${totalPositions > 0 ? 'Измените запрос или выберите другой раздел инвентаря.' : 'В инвентаре пока нет предметов.'}</span>
+                    <button type="button" class="inventory-empty-btn" data-inv-reset>${icon('refresh', { size: 13, className: 'icon' })} Сбросить фильтры</button>
+                </div>`;
+        }
+        return `<div class="inventory-sections">${visible.map(section => this.renderSection(section)).join('')}</div>`;
+    }
+
+    renderSection(section) {
+        const units = section.entries.reduce((sum, e) => sum + (e.qty || 1), 0);
+        const value = section.entries.reduce((sum, e) => sum + (e.totalSell || 0), 0);
+        const qtyNote = units !== section.entries.length ? ` · ${units} шт.` : '';
+        return `
+            <section class="inventory-section" data-inv-section="${section.id}">
+                <div class="inventory-section-head">
+                    <span class="inventory-section-icon" aria-hidden="true">${icon(section.icon, { size: 16, className: 'icon' })}</span>
+                    <h4>${esc(section.title)}</h4>
+                    <span class="inventory-section-count">${section.entries.length} поз.${qtyNote}</span>
+                    <span class="inventory-section-value" title="Сумма продажи по разделу">${icon('coin', { size: 12, className: 'icon' })} ${fmtMoney(value)} eb</span>
+                </div>
+                <div class="inventory-items">
+                    ${section.entries.map(entry => this.renderEntry(entry)).join('')}
+                </div>
+            </section>`;
+    }
+
+    renderEntry(entry) {
+        const type = entry.type;
+        const name = entry.name;
+        const title = entry.title || name;
+        const idx = entry.idx;
+        const qty = entry.qty || 1;
+        const canStack = type === 'weapon' || type === 'item' || type === 'attachment';
+        const qtyBadge = qty > 1 ? `<span class="inventory-qty" title="Количество">×${qty}</span>` : '';
+        const locked = Boolean(entry.locked);
+        const oneLabel = canStack && qty > 1
+            ? `Продать 1 (${fmtMoney(entry.unitSell)} eb)`
+            : `Продать (${fmtMoney(entry.totalSell)} eb)`;
+        const oneTitle = locked
+            ? ` title="Сначала продайте: ${esc(entry.dependents.join(', '))}"`
+            : '';
+        const oneBtn = `<button type="button" class="sell-btn${locked ? ' is-locked' : ''}" data-type="${esc(type)}" data-name="${esc(name)}" data-idx="${idx}" data-mode="one"${oneTitle}>${icon(locked ? 'lock' : 'coin', { size: 12, className: 'icon' })}<span>${oneLabel}</span></button>`;
+        const allBtn = canStack && qty > 1
+            ? `<button type="button" class="sell-btn sell-all-btn" data-type="${esc(type)}" data-name="${esc(name)}" data-idx="${idx}" data-mode="all" title="Продать все копии за 50% стоимости">${icon('trash', { size: 12, className: 'icon' })}<span>Продать все (${fmtMoney(entry.totalSell)} eb)</span></button>`
+            : '';
+        const reqWarn = locked
+            ? `<span class="inventory-item-req">${icon('lock', { size: 11, className: 'icon' })} Сначала продайте: ${esc(entry.dependents.join(', '))}</span>`
+            : '';
+        const descHtml = entry.desc
+            ? `<span class="inventory-item-desc" title="${esc(entry.desc)}">${esc(entry.desc)}</span>`
+            : '';
+
+        return `
+            <div class="inventory-item${locked ? ' is-locked' : ''}" data-inv-type="${esc(type)}">
+                <span class="inventory-item-icon" aria-hidden="true">${icon(entry.icon || 'briefcase', { size: 17, className: 'icon' })}</span>
+                <span class="inventory-item-label">
+                    <span class="inventory-item-title">
+                        <span class="item-name">${esc(title)}</span>
+                        ${qtyBadge}
+                    </span>
+                    <span class="inventory-item-meta">${esc(entry.meta)}</span>
+                    ${descHtml}
+                    ${reqWarn}
+                </span>
+                <span class="inventory-item-actions">${oneBtn}${allBtn}</span>
+            </div>`;
+    }
+
+    // Частичное обновление списка при вводе в поиск — поле не теряет фокус.
+    renderList() {
+        const listEl = this.container?.querySelector('#inventoryList');
+        const barEl = this.container?.querySelector('#inventoryResultsBar');
+        if (!listEl) { this.render(); return; }
         const char = this.getCharacter();
-        const price = Math.floor(this.getItemCost(name) * 0.5);
-        char.money += price;
-        char.money = Number(char.money);
+        const sections = this.buildSections(char);
+        const totalPositions = sections.reduce((sum, s) => sum + s.entries.length, 0);
+        const hasAny = totalPositions > 0;
+        const visible = this.getVisibleSections(sections);
+        const visibleCount = visible.reduce((sum, s) => sum + s.entries.length, 0);
+        listEl.innerHTML = this.renderSectionsHtml(visible, hasAny, totalPositions);
+        if (barEl) barEl.innerHTML = this.renderResultsBar(visibleCount, totalPositions, sections);
+    }
+
+    attachEvents() {
+        attachTherapyPanel(this.container);
+
+        const searchInput = this.container.querySelector('#inventorySearchInput');
+        searchInput?.addEventListener('input', (e) => {
+            this.searchTerm = e.target.value;
+            this.renderList();
+        });
+
+        this.container.removeEventListener('click', this._clickHandler);
+        this._clickHandler = async (e) => {
+            const filterBtn = e.target.closest?.('[data-inv-filter]');
+            if (filterBtn) {
+                this.activeFilter = filterBtn.dataset.invFilter || 'all';
+                this.render();
+                return;
+            }
+            if (e.target.closest?.('[data-inv-reset]')) {
+                this.activeFilter = 'all';
+                this.searchTerm = '';
+                this.render();
+                return;
+            }
+            if (e.target.closest?.('[data-inv-go-shop]')) {
+                document.querySelector('.sub-tab-btn[data-sub="market-shop"]')?.click();
+                return;
+            }
+            const btn = e.target.closest?.('.sell-btn');
+            if (!btn) return;
+            await this.handleSellClick(btn);
+        };
+        this.container.addEventListener('click', this._clickHandler);
+    }
+
+    async handleSellClick(btn) {
+        const type = btn.dataset.type;
+        const name = btn.dataset.name;
+        const idx = parseInt(btn.dataset.idx, 10);
+        const mode = btn.dataset.mode === 'all' ? 'all' : 'one';
+        const char = this.getCharacter();
+        const canStack = type === 'weapon' || type === 'item' || type === 'attachment';
+
+        if (type === 'cyberware') {
+            const dependents = getInstalledDependents(name, char.cyberware || []);
+            if (dependents.length) {
+                await dialogAlert(
+                    `Нельзя продать «${name}», пока установлены зависящие от него импланты: ${dependents.join(', ')}.\n\nСначала продайте их.`,
+                    { title: 'Нужны зависимые импланты', kind: 'warning' }
+                );
+                return;
+            }
+        }
+
+        let qty = 1;
+        if (mode === 'all' && canStack) {
+            const list = this.getStackListRef(char, type) || [];
+            qty = list.filter(n => n === name).length;
+            if (qty < 1) return;
+        }
+
+        const price = this.getSellPrice(type, name, qty);
+        let message;
+        if (type === 'cyberware') {
+            message = `Продать имплант «${name}» за ${price} eb?\n\nПотерянная человечность не вернётся — только пересчитается максимум ЧЕЛ.`;
+        } else if (type === 'ammo') {
+            message = `Продать «${name}» (${this.getAmmoStack(name).qty} шт.) за ${price} eb?`;
+        } else if (mode === 'all' && qty > 1) {
+            message = `Продать все «${name}» (${qty} шт.) за ${price} eb?`;
+        } else if (canStack && qty === 1) {
+            const sameCount = (this.getStackListRef(char, type) || []).filter(n => n === name).length;
+            message = sameCount > 1
+                ? `Продать 1 шт. «${name}» за ${price} eb?`
+                : `Продать «${name}» за ${price} eb?`;
+        } else {
+            message = `Продать «${name}» за ${price} eb?`;
+        }
+
+        const ok = await dialogConfirm(message, {
+            title: type === 'cyberware' ? 'Продажа импланта' : (mode === 'all' ? 'Продажа всех копий' : 'Подтверждение продажи'),
+            kind: type === 'cyberware' ? 'warning' : (mode === 'all' ? 'warning' : 'question'),
+            confirmText: 'Продать',
+            cancelText: 'Отмена'
+        });
+        if (ok) await this.sellItem(type, name, idx, { mode, qty });
+    }
+
+    async sellItem(type, name, idx, opts = {}) {
+        const char = this.getCharacter();
+        const mode = opts.mode === 'all' ? 'all' : 'one';
+        const canStack = type === 'weapon' || type === 'item' || type === 'attachment';
+        const list = canStack || type === 'ammo' ? this.getStackListRef(char, type) : null;
+        let qty = 1;
+
+        if (mode === 'all' && canStack) {
+            qty = list.filter(n => n === name).length;
+            if (qty < 1) {
+                await dialogAlert(`«${name}» больше нет в инвентаре.`, { title: 'Продажа не выполнена', kind: 'warning' });
+                this.render();
+                return;
+            }
+        } else if (list) {
+            if (!Number.isInteger(idx) || idx < 0 || idx >= list.length || list[idx] !== name) {
+                await dialogAlert(`Не удалось найти «${name}» в инвентаре. Обновите список.`, { title: 'Продажа не выполнена', kind: 'error' });
+                this.render();
+                return;
+            }
+        }
+
+        if (type === 'cyberware') {
+            const dependents = getInstalledDependents(name, char.cyberware || []);
+            if (dependents.length) {
+                await dialogAlert(
+                    `Нельзя продать «${name}», пока установлены зависящие от него импланты: ${dependents.join(', ')}.\n\nСначала продайте их.`,
+                    { title: 'Нужны зависимые импланты', kind: 'warning' }
+                );
+                return;
+            }
+        }
+
+        const price = this.getSellPrice(type, name, qty);
         let saleNote = '';
         switch (type) {
-            case 'weapon': char.gear.weapons.splice(idx, 1); break;
+            case 'weapon':
+                if (mode === 'all') char.gear.weapons = char.gear.weapons.filter(n => n !== name);
+                else char.gear.weapons.splice(idx, 1);
+                break;
             case 'armorBody': char.gear.armor.body = ''; break;
             case 'armorHead': char.gear.armor.head = ''; break;
-            case 'item': char.gear.items.splice(idx, 1); break;
+            case 'item':
+                if (mode === 'all') char.gear.items = char.gear.items.filter(n => n !== name);
+                else char.gear.items.splice(idx, 1);
+                break;
             case 'cyberware': {
-                const dependents = getInstalledDependents(name, char.cyberware || []);
-                if (dependents.length) {
-                    await dialogAlert(
-                        `Нельзя продать «${name}», пока установлены зависящие от него импланты: ${dependents.join(', ')}.\n\nСначала продайте их.`,
-                        { title: 'Нужны зависимые импланты', kind: 'warning' }
-                    );
-                    return;
-                }
                 const removed = removeCyberwareAt(char, idx);
                 if (!removed) {
                     await dialogAlert('Не удалось продать имплант.', { title: 'Ошибка', kind: 'error' });
@@ -686,20 +1151,32 @@ export class InventoryUI {
                 }
                 // Потерянная человечность не возвращается — только пересчитывается максимум.
                 if (removed.maxAfter !== removed.maxBefore) {
-                    saleNote = `\nМаксимум ЧЕЛ: ${removed.maxBefore} → ${removed.maxAfter}. Потерянная человечность не возвращается.`;
+                    saleNote = `Максимум ЧЕЛ: ${removed.maxBefore} → ${removed.maxAfter}. Потерянная человечность не возвращается.`;
                 }
                 break;
             }
-            case 'ammo': char.ammo.splice(idx, 1); break;
-            case 'attachment': char.attachments.splice(idx, 1); break;
+            case 'ammo':
+                if (mode === 'all') char.ammo = char.ammo.filter(n => n !== name);
+                else char.ammo.splice(idx, 1);
+                break;
+            case 'attachment':
+                if (mode === 'all') char.attachments = char.attachments.filter(n => n !== name);
+                else char.attachments.splice(idx, 1);
+                break;
+            default:
+                await dialogAlert('Неизвестный тип позиции.', { title: 'Ошибка', kind: 'error' });
+                return;
         }
+
+        char.money = Number(char.money || 0) + price;
         this.saveCharacter(char);
         this.render();
         if (window.shopUI) window.shopUI.render();
-        await dialogAlert(`«${name}» продан за ${price} eb.${saleNote ? `\n${saleNote.trim()}` : ''}`, {
-            title: 'Продажа совершена',
-            kind: 'success'
-        });
+        const qtyLabel = qty > 1 ? ` (${qty} шт.)` : '';
+        await dialogAlert(
+            `Продано: «${name}»${qtyLabel} за ${fmtMoney(price)} eb.${saleNote ? `\n${saleNote}` : ''}`,
+            { title: 'Продажа совершена', kind: 'success' }
+        );
     }
 
     saveCharacter(char) {
