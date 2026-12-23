@@ -8984,3 +8984,269 @@ body .skill-check-card .skill-check-diff-row.is-fail .dv-result {
     }
 }
 
+/* ============================================================
+   ПУСТОЕ СОСТОЯНИЕ ПЕРСОНАЖА (персонаж ещё не создан)
+   ============================================================ */
+#tab-character.is-empty > .sub-tabs,
+#tab-character.is-empty > .sub-pane {
+    display: none !important;
+}
+
+.character-empty-state[hidden] {
+    display: none !important;
+}
+
+.character-empty-state {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    width: min(100%, 780px);
+    margin: 8px auto 24px;
+    padding: 44px 28px 34px;
+    border: 1px solid var(--line);
+    background:
+        radial-gradient(120% 120% at 50% 0%, rgba(var(--accent-rgb), .09), transparent 58%),
+        var(--glass-bg);
+    box-shadow: var(--shadow-soft);
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 22px), calc(100% - 22px) 100%, 0 100%);
+    text-align: center;
+    overflow: hidden;
+    isolation: isolate;
+}
+
+.character-empty-state::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: repeating-linear-gradient(
+        180deg,
+        rgba(255, 255, 255, .018) 0,
+        rgba(255, 255, 255, .018) 1px,
+        transparent 1px,
+        transparent 4px
+    );
+    pointer-events: none;
+}
+
+.character-empty-state::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 28px;
+    right: 28px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(var(--accent-rgb), .7), transparent);
+    pointer-events: none;
+}
+
+.character-empty-state .ces-glow {
+    position: absolute;
+    top: -110px;
+    left: 50%;
+    width: 340px;
+    height: 220px;
+    transform: translateX(-50%);
+    background: radial-gradient(closest-side, rgba(var(--accent-rgb), .16), transparent 72%);
+    filter: blur(4px);
+    pointer-events: none;
+    z-index: -1;
+}
+
+.character-empty-state .ces-icon {
+    display: grid;
+    place-items: center;
+    width: 68px;
+    height: 68px;
+    border: 1px solid rgba(var(--accent-rgb), .5);
+    background: linear-gradient(180deg, rgba(var(--accent-rgb), .16), rgba(var(--accent-rgb), .04));
+    color: var(--accent);
+    box-shadow: 0 0 34px -10px rgba(var(--accent-rgb), .55), inset 0 1px 0 rgba(255, 255, 255, .08);
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
+}
+
+.character-empty-state .ces-icon .cpr-icon {
+    width: 30px !important;
+    height: 30px !important;
+}
+
+.character-empty-state .ces-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    margin: 6px 0 0;
+    font-family: var(--mono);
+    font-size: 9.5px;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--faint);
+}
+
+.character-empty-state .ces-eyebrow .dot {
+    width: 6px;
+    height: 6px;
+    background: var(--accent);
+    box-shadow: 0 0 9px rgba(var(--accent-rgb), .75);
+}
+
+.character-empty-state .ces-title {
+    margin: 0;
+    font-family: var(--display);
+    font-size: clamp(26px, 4.4vw, 40px);
+    font-weight: 700;
+    line-height: 1.04;
+    letter-spacing: .035em;
+    text-transform: uppercase;
+    color: var(--text);
+    text-shadow: 0 0 26px rgba(var(--accent-rgb), .18);
+}
+
+.character-empty-state .ces-sub {
+    max-width: 520px;
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.6;
+    color: var(--dim);
+}
+
+.character-empty-state .ces-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 8px;
+}
+
+.character-empty-state .ces-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 42px;
+    padding: 10px 20px;
+    border: 1px solid var(--line-strong);
+    border-radius: 0;
+    background: rgba(255, 255, 255, .035);
+    color: var(--text);
+    font-family: var(--display);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%);
+    transition: border-color .18s, background .18s, color .18s, transform .18s var(--ease), box-shadow .18s;
+}
+
+.character-empty-state .ces-btn .cpr-icon {
+    color: currentColor;
+    flex-shrink: 0;
+}
+
+.character-empty-state .ces-btn:hover,
+.character-empty-state .ces-btn:focus-visible {
+    border-color: rgba(var(--accent-rgb), .65);
+    background: rgba(var(--accent-rgb), .1);
+    color: var(--accent);
+    outline: none;
+    transform: translateY(-1px);
+}
+
+.character-empty-state .ces-btn:active {
+    transform: translateY(0);
+}
+
+.character-empty-state .ces-btn--primary {
+    border-color: rgba(var(--accent-rgb), .65);
+    background: linear-gradient(180deg, rgba(var(--accent-rgb), .95), rgba(var(--accent-rgb), .78));
+    color: var(--accent-ink);
+    box-shadow: 0 14px 34px -18px rgba(var(--accent-rgb), .8);
+}
+
+.character-empty-state .ces-btn--primary:hover,
+.character-empty-state .ces-btn--primary:focus-visible {
+    background: linear-gradient(180deg, var(--accent-2), var(--accent));
+    color: var(--accent-ink);
+    box-shadow: 0 18px 40px -16px rgba(var(--accent-rgb), .9);
+}
+
+.character-empty-state .ces-hints {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 14px;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+    width: min(100%, 520px);
+}
+
+.character-empty-state .ces-hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, .02);
+    font-family: var(--mono);
+    font-size: 8.5px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--faint);
+    white-space: nowrap;
+}
+
+.character-empty-state .ces-hint .cpr-icon {
+    color: var(--accent);
+    flex-shrink: 0;
+}
+
+@media (max-width: 640px) {
+    .character-empty-state {
+        margin: 0 auto 18px;
+        padding: 32px 16px 24px;
+        gap: 10px;
+        clip-path: polygon(0 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%);
+    }
+    .character-empty-state::after {
+        left: 16px;
+        right: 16px;
+    }
+    .character-empty-state .ces-icon {
+        width: 58px;
+        height: 58px;
+    }
+    .character-empty-state .ces-actions {
+        width: 100%;
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .character-empty-state .ces-btn {
+        width: 100%;
+    }
+    .character-empty-state .ces-hints {
+        gap: 6px;
+        margin-top: 10px;
+        padding-top: 14px;
+    }
+    .character-empty-state .ces-hint {
+        white-space: normal;
+        justify-content: center;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .character-empty-state .ces-btn {
+        transition: none;
+    }
+    .character-empty-state .ces-btn:hover,
+    .character-empty-state .ces-btn:focus-visible {
+        transform: none;
+    }
+}
+

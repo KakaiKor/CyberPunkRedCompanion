@@ -159,6 +159,24 @@
                 <button class="sub-tab-btn" data-sub="char-help"><span data-icon="bookOpen" data-icon-size="16"></span> Помощь игроку</button>
             </div>
 
+            <!-- Пустое состояние: персонаж ещё не создан -->
+            <section id="characterEmptyState" class="character-empty-state" aria-labelledby="characterEmptyTitle" hidden>
+                <span class="ces-glow" aria-hidden="true"></span>
+                <span class="ces-icon" aria-hidden="true"><span data-icon="user" data-icon-size="30"></span></span>
+                <p class="ces-eyebrow"><span class="dot" aria-hidden="true"></span> Cyberpunk RED · Персонаж</p>
+                <h2 class="ces-title" id="characterEmptyTitle">Персонаж не создан</h2>
+                <p class="ces-sub">Создайте нового персонажа в конструкторе или импортируйте готовый JSON — после этого откроются характеристики, инвентарь, развитие и остальные разделы.</p>
+                <div class="ces-actions">
+                    <button type="button" class="ces-btn ces-btn--primary" id="emptyCreateCharBtn"><span data-icon="sparkles" data-icon-size="16"></span> Создать персонажа</button>
+                    <button type="button" class="ces-btn" id="emptyImportCharBtn"><span data-icon="download" data-icon-size="16"></span> Импортировать JSON</button>
+                </div>
+                <div class="ces-hints" aria-hidden="true">
+                    <span class="ces-hint"><span data-icon="dice" data-icon-size="13"></span> Броски d10</span>
+                    <span class="ces-hint"><span data-icon="activity" data-icon-size="13"></span> Характеристики</span>
+                    <span class="ces-hint"><span data-icon="briefcase" data-icon-size="13"></span> Инвентарь</span>
+                </div>
+            </section>
+
             <!-- Кнопка открытия модального окна конструктора (скрыта: CTA живёт в hero) -->
             <button id="openWizardModalBtn" class="cyber-btn" hidden><span data-icon="sparkles" data-icon-size="14"></span> Создать персонажа</button>
             <div id="char-development" class="sub-pane">
