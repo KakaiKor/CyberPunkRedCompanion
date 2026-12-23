@@ -8223,15 +8223,18 @@ body .skill-check-card .skill-check-diff-row.is-fail .dv-result {
 }
 
 @media (max-width: 700px) {
-    .cp-vitals .cqs-chip.cqs-rep {
+    .cp-vitals .cqs-chip.cqs-rep,
+    .cp-vitals .cqs-chip.cqs-money {
         padding-right: 58px;
     }
-    .cp-vitals .cqs-rep-actions {
+    .cp-vitals .cqs-rep-actions,
+    .cp-vitals .cqs-money-actions {
         right: 8px;
         bottom: 8px;
         gap: 3px;
     }
-    .cp-vitals .cqs-rep-step {
+    .cp-vitals .cqs-rep-step,
+    .cp-vitals .cqs-money-topup {
         width: 17px;
         height: 17px;
         font-size: 11px;
@@ -8241,9 +8244,388 @@ body .skill-check-card .skill-check-diff-row.is-fail .dv-result {
     }
 }
 
+/* ============================================================
+   ПОПОЛНЕНИЕ ДЕНЕГ: БЫСТРАЯ КНОПКА НА ПЛИТКЕ И В ИНВЕНТАРЕ
+   ============================================================ */
+.cp-vitals .cqs-chip.cqs-money {
+    cursor: pointer;
+    padding-right: 62px;
+}
+.cp-vitals .cqs-money-actions {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    z-index: 2;
+    display: inline-flex;
+    gap: 4px;
+}
+.cp-vitals .cqs-money-topup {
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: transparent;
+    color: var(--dim);
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    transition: color .15s, border-color .15s, background .15s, opacity .15s;
+}
+.cp-vitals .cqs-money-topup:hover {
+    border-color: var(--money);
+    background: rgba(251, 191, 36, .14);
+    color: #fcd34d;
+}
+.cp-vitals .cqs-money-topup:focus-visible {
+    outline: 1px solid var(--accent);
+    outline-offset: 1px;
+}
+
+#inventoryContainer .inventory-money {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+#inventoryContainer .inventory-topup-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 40px;
+    padding: 0 14px;
+    border: 1px solid rgba(251, 191, 36, .42);
+    border-radius: 0;
+    background: rgba(251, 191, 36, .1);
+    color: #fcd34d;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    cursor: pointer;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%);
+    transition: background .18s, color .18s, border-color .18s;
+}
+#inventoryContainer .inventory-topup-btn .cpr-icon {
+    color: currentColor;
+    flex-shrink: 0;
+}
+#inventoryContainer .inventory-topup-btn:hover,
+#inventoryContainer .inventory-topup-btn:focus-visible {
+    border-color: var(--money);
+    background: var(--money);
+    color: var(--accent-ink);
+    outline: none;
+}
+
+/* ============================================================
+   МОДАЛКА ПОПОЛНЕНИЯ БАЛАНСА (ЭДДИ)
+   ============================================================ */
+#moneyDialogLayer {
+    --dlg-color: var(--money);
+    --dlg-rgb: 251, 191, 36;
+}
+#moneyDialogLayer[data-state="error"] {
+    --dlg-color: var(--hp);
+    --dlg-rgb: 255, 92, 119;
+}
+.money-dialog {
+    width: min(100%, 500px);
+}
+.money-dialog .cpr-dialog-body.money-body {
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+}
+.money-dialog .money-balance {
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, .035), transparent 80%),
+        rgba(255, 255, 255, .015);
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%);
+}
+.money-dialog .money-balance-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.money-dialog .money-balance-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--mono);
+    font-size: 9.5px;
+    letter-spacing: .13em;
+    text-transform: uppercase;
+    color: var(--faint);
+}
+.money-dialog .money-balance-label .cpr-icon {
+    color: var(--money);
+}
+.money-dialog .money-balance-value {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--dim);
+    white-space: nowrap;
+}
+.money-dialog .money-balance-value b {
+    font-size: 24px;
+    line-height: 1;
+    font-weight: 700;
+    color: var(--money);
+}
+.money-dialog .money-balance-value small {
+    font-size: 9.5px;
+    letter-spacing: .08em;
+    color: var(--faint);
+}
+.money-dialog .money-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+}
+.money-dialog .money-field-label {
+    font-family: var(--mono);
+    font-size: 9.5px;
+    font-weight: 500;
+    letter-spacing: .13em;
+    text-transform: uppercase;
+    color: var(--faint);
+}
+.money-dialog .money-input-row {
+    display: flex;
+    align-items: stretch;
+    height: 52px;
+    border: 1px solid var(--line-strong);
+    background: rgba(255, 255, 255, .04);
+    transition: border-color .18s, box-shadow .18s;
+}
+.money-dialog .money-input-row:focus-within {
+    border-color: var(--dlg-color);
+    box-shadow: 0 0 0 1px rgba(var(--dlg-rgb), .25), 0 0 26px rgba(var(--dlg-rgb), .12);
+}
+.money-dialog .money-input-prefix,
+.money-dialog .money-input-suffix {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    padding: 0 14px;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: .08em;
+    color: var(--faint);
+    background: rgba(0, 0, 0, .18);
+    user-select: none;
+}
+.money-dialog .money-input-prefix {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--dlg-color);
+    border-right: 1px solid var(--line);
+}
+.money-dialog .money-input-suffix {
+    border-left: 1px solid var(--line);
+}
+.money-dialog .money-input-row input {
+    flex: 1;
+    width: auto !important;
+    min-width: 0;
+    height: 100% !important;
+    margin: 0 !important;
+    padding: 0 12px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    outline: none !important;
+    color: var(--text) !important;
+    font-family: var(--mono);
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1;
+    text-align: center;
+    appearance: textfield;
+    -moz-appearance: textfield;
+}
+.money-dialog .money-input-row input::-webkit-outer-spin-button,
+.money-dialog .money-input-row input::-webkit-inner-spin-button {
+    opacity: .45;
+    height: 28px;
+}
+.money-dialog .money-input-row input::placeholder {
+    color: var(--faint);
+    font-weight: 500;
+}
+.money-dialog .money-presets {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 7px;
+}
+.money-dialog .money-preset {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 36px;
+    padding: 0 8px;
+    border: 1px solid var(--line-strong);
+    border-radius: 0;
+    background: rgba(255, 255, 255, .025);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .04em;
+    cursor: pointer;
+    box-shadow: none;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%);
+    transition: background .18s, border-color .18s, color .18s;
+}
+.money-dialog .money-preset:hover {
+    border-color: var(--dlg-color);
+    background: rgba(var(--dlg-rgb), .09);
+    color: var(--dlg-color);
+}
+.money-dialog .money-preset:focus-visible {
+    outline: 1px solid var(--dlg-color);
+    outline-offset: 2px;
+}
+.money-dialog .money-preset.is-active {
+    border-color: var(--dlg-color);
+    background: var(--dlg-color);
+    color: var(--accent-ink);
+}
+.money-dialog .money-preview {
+    padding: 12px 14px;
+    border: 1px solid rgba(var(--dlg-rgb), .32);
+    background:
+        linear-gradient(135deg, rgba(var(--dlg-rgb), .09), transparent 72%),
+        rgba(255, 255, 255, .015);
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%);
+    transition: border-color .2s, background .2s;
+}
+.money-dialog .money-preview-main {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px 12px;
+    flex-wrap: wrap;
+}
+.money-dialog .money-preview-label {
+    font-family: var(--mono);
+    font-size: 9.5px;
+    letter-spacing: .13em;
+    text-transform: uppercase;
+    color: var(--faint);
+}
+.money-dialog .money-preview-value {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--dim);
+    white-space: nowrap;
+}
+.money-dialog .money-preview-value b {
+    font-size: 24px;
+    line-height: 1;
+    font-weight: 700;
+    color: var(--text);
+}
+.money-dialog .money-preview-value small {
+    font-size: 9.5px;
+    letter-spacing: .08em;
+    color: var(--faint);
+}
+.money-dialog .money-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 8px;
+    padding: 3px 8px;
+    border: 1px solid rgba(var(--dlg-rgb), .42);
+    background: rgba(var(--dlg-rgb), .1);
+    color: var(--dlg-color);
+    font-family: var(--mono);
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    line-height: 1.4;
+}
+.money-dialog .money-status .cpr-icon {
+    color: currentColor;
+    flex-shrink: 0;
+}
+.money-dialog .money-preview-note {
+    margin: 8px 0 0;
+    min-height: 2.9em;
+    font-family: var(--sans);
+    font-size: 11.5px;
+    line-height: 1.45;
+    color: var(--dim);
+    overflow-wrap: anywhere;
+}
+.money-dialog .money-preview[data-state="error"] {
+    background:
+        linear-gradient(135deg, rgba(255, 92, 119, .14), transparent 72%),
+        rgba(255, 255, 255, .015);
+}
+.money-dialog .cpr-dialog-btn--primary:disabled {
+    opacity: .42;
+    cursor: not-allowed;
+    filter: none;
+    transform: none;
+    box-shadow: none;
+}
+.money-dialog .cpr-dialog-btn .cpr-icon {
+    color: currentColor;
+    flex-shrink: 0;
+}
+
+@media (max-width: 720px) {
+    #inventoryContainer .inventory-money {
+        width: 100%;
+        align-items: stretch;
+    }
+    #inventoryContainer .inventory-money .shop-money {
+        flex: 1 1 180px;
+        width: auto;
+    }
+    #inventoryContainer .inventory-topup-btn {
+        min-height: 44px;
+    }
+}
+@media (max-width: 520px) {
+    .money-dialog .money-presets {
+        gap: 6px;
+    }
+    .money-dialog .money-preset {
+        height: 40px;
+        font-size: 10.5px;
+    }
+    .money-dialog .cpr-dialog-btn {
+        flex: 1 1 130px;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .cp-vitals .cqs-rep-step,
+    .cp-vitals .cqs-money-topup,
     .dmg-dialog .dmg-mode-btn,
+    .money-dialog .money-preset,
+    .money-dialog .money-input-row,
+    .money-dialog .money-preview,
+    #inventoryContainer .inventory-topup-btn,
     .therapy-panel.cqs-target-pulse {
         transition: none;
         animation: none;

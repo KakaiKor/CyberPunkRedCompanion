@@ -6,6 +6,7 @@ import { dialogAlert, dialogConfirm, dialogPrompt } from '../ui/dialog.js';
 import { installCyberware, removeCyberwareAt, getImplantRecord, getImplantHumanityLoss, getImplantMaxPenalty } from '../humanity-rules.js';
 import { getRequirements, getMissingRequirements, getInstalledDependents } from '../../data/cyberware-requirements.js';
 import { renderHumanityTherapyPanel, attachTherapyPanel } from '../therapy.js';
+import { topUpMoney } from './money-dialog.js';
 
 const ESC_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, ch => ESC_MAP[ch]);
@@ -861,9 +862,12 @@ export class InventoryUI {
                         <span class="inventory-eyebrow">${icon('user', { size: 12, className: 'icon' })} Персонаж · Снаряжение</span>
                         <h3>${icon('briefcase', { size: 24, className: 'icon' })} Инвентарь</h3>
                     </div>
-                    <div class="shop-money">
-                        <span class="shop-money-label">${icon('coin', { size: 13, className: 'icon' })} Баланс</span>
-                        <strong>${fmtMoney(char.money)} <small>eb</small></strong>
+                    <div class="inventory-money">
+                        <div class="shop-money">
+                            <span class="shop-money-label">${icon('coin', { size: 13, className: 'icon' })} Баланс</span>
+                            <strong>${fmtMoney(char.money)} <small>eb</small></strong>
+                        </div>
+                        <button type="button" class="inventory-topup-btn" data-money-topup title="Пополнить баланс эдди">${icon('plus', { size: 13, className: 'icon' })} Пополнить</button>
                     </div>
                 </div>
                 ${renderHumanityTherapyPanel(char)}
@@ -1022,6 +1026,10 @@ export class InventoryUI {
 
         this.container.removeEventListener('click', this._clickHandler);
         this._clickHandler = async (e) => {
+            if (e.target.closest?.('[data-money-topup]')) {
+                await topUpMoney();
+                return;
+            }
             const filterBtn = e.target.closest?.('[data-inv-filter]');
             if (filterBtn) {
                 this.activeFilter = filterBtn.dataset.invFilter || 'all';

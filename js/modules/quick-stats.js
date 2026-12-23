@@ -8,6 +8,7 @@ import { icon } from './ui/icons.js';
 import { dialogAlert } from './ui/dialog.js';
 import { computeHumanity } from './humanity-rules.js';
 import { showDamageOutcome, openHpDialog } from './combat/damage-dialog.js';
+import { topUpMoney } from './market/money-dialog.js';
 
 const SESSION_KEY = 'cpr_session_stats';
 
@@ -29,6 +30,7 @@ export class QuickStats {
         this.repStepBtns = this.reputationChipEl
             ? [...this.reputationChipEl.querySelectorAll('[data-rep-delta]')]
             : [];
+        this.moneyTopUpBtn = this.moneyChipEl?.querySelector('[data-money-topup]') || null;
 
         // УДЧ — 6-й чипс (Шаг 3.2: вместо отдельного char-luck-bar)
         this.luckChipEl   = document.getElementById('cqsLuckChip');
@@ -135,7 +137,21 @@ export class QuickStats {
         // Плитки vitals: каждая ведёт к своему действию/разделу
         this.hpChipEl?.addEventListener('click', () => this.openHpTileDialog());
         this.humanityChipEl?.addEventListener('click', () => this.openTherapy());
-        this.moneyChipEl?.addEventListener('click', () => this.openInventory());
+        this.moneyChipEl?.addEventListener('click', (e) => {
+            if (e.target.closest('[data-money-topup]')) return;
+            this.openInventory();
+        });
+        this.moneyChipEl?.addEventListener('keydown', (e) => {
+            if (e.target !== this.moneyChipEl) return;
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                this.openInventory();
+            }
+        });
+        this.moneyTopUpBtn?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            void topUpMoney();
+        });
         this.ipChipEl?.addEventListener('click', () => this.openDevelopment());
 
         // Репутация: клик по плитке открывает реакцию NPC, кнопки ± меняют значение
@@ -470,6 +486,9 @@ export class QuickStats {
         if (this.moneyEl) {
             const money = (char.money !== undefined && !isNaN(char.money)) ? char.money : 0;
             this.moneyEl.textContent = `${money}`;
+            if (this.moneyChipEl) {
+                this.moneyChipEl.setAttribute('aria-label', `Деньги: ${money} eb. Открыть инвентарь`);
+            }
         }
 
         // ── Репутация ──
@@ -534,6 +553,9 @@ export class QuickStats {
         this.repStepBtns.forEach((btn) => { btn.disabled = false; });
         if (this.reputationChipEl) {
             this.reputationChipEl.setAttribute('aria-label', 'Репутация. Открыть реакцию NPC');
+        }
+        if (this.moneyChipEl) {
+            this.moneyChipEl.setAttribute('aria-label', 'Деньги. Открыть инвентарь');
         }
 
         // Прогресс-бары (Шаг 3.3)

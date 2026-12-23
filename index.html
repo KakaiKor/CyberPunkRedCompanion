@@ -204,10 +204,13 @@
                             <span class="cqs-icon"><span data-icon="brain" data-icon-size="14"></span></span>
                             <span class="cqs-value" id="cqsHumanity">—</span>
                         </button>
-                        <button type="button" class="cqs-chip cqs-money" data-stat="money" title="Деньги: открыть инвентарь" aria-label="Деньги: открыть инвентарь">
+                        <div class="cqs-chip cqs-money" data-stat="money" role="button" tabindex="0" title="Деньги: открыть инвентарь · + пополнить" aria-label="Деньги. Открыть инвентарь">
                             <span class="cqs-icon"><span data-icon="dollar" data-icon-size="14"></span></span>
                             <span class="cqs-value" id="cqsMoney">—</span>
-                        </button>
+                            <span class="cqs-money-actions">
+                                <button type="button" class="cqs-money-topup" data-money-topup title="Пополнить деньги" aria-label="Пополнить деньги">+</button>
+                            </span>
+                        </div>
                         <div class="cqs-chip cqs-rep" data-stat="reputation" role="button" tabindex="0" title="Репутация: открыть реакцию NPC" aria-label="Репутация. Открыть реакцию NPC">
                             <span class="cqs-icon"><span data-icon="megaphone" data-icon-size="14"></span></span>
                             <span class="cqs-value" id="cqsReputation">—</span>
