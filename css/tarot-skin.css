@@ -8618,6 +8618,358 @@ body .skill-check-card .skill-check-diff-row.is-fail .dv-result {
     }
 }
 
+/* ============================================================
+   МОДАЛКА РЕАКЦИИ NPC (d10 + репутация)
+   ============================================================ */
+#reactionModal {
+    --dlg-color: var(--accent);
+    --dlg-rgb: var(--accent-rgb);
+}
+#reactionModal[data-state="negative"] {
+    --dlg-color: var(--hp);
+    --dlg-rgb: 255, 92, 119;
+}
+#reactionModal[data-state="positive"] {
+    --dlg-color: var(--ip);
+    --dlg-rgb: 61, 220, 151;
+}
+#reactionModal[data-state="neutral"] {
+    --dlg-color: var(--warn);
+    --dlg-rgb: 251, 191, 36;
+}
+.reaction-dialog {
+    width: min(100%, 560px);
+}
+.reaction-dialog .cpr-dialog-body.reaction-body {
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+}
+.reaction-dialog .reaction-rep {
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, .035), transparent 80%),
+        rgba(255, 255, 255, .015);
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%);
+}
+.reaction-dialog .reaction-rep-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.reaction-dialog .reaction-rep-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--mono);
+    font-size: 9.5px;
+    letter-spacing: .13em;
+    text-transform: uppercase;
+    color: var(--faint);
+}
+.reaction-dialog .reaction-rep-label .cpr-icon {
+    color: var(--dlg-color);
+}
+.reaction-dialog .reaction-rep-value {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 7px;
+    font-family: var(--mono);
+    white-space: nowrap;
+}
+.reaction-dialog .reaction-rep-value b {
+    font-size: 26px;
+    line-height: 1;
+    font-weight: 700;
+    color: var(--dlg-color);
+}
+.reaction-dialog .reaction-rep-value small {
+    font-size: 9px;
+    letter-spacing: .08em;
+    color: var(--faint);
+}
+.reaction-dialog .reaction-rep-track {
+    position: relative;
+    display: flex;
+    height: 6px;
+    margin-top: 12px;
+    background: rgba(255, 255, 255, .06);
+    border: 1px solid var(--line);
+}
+.reaction-dialog .reaction-rep-zone {
+    height: 100%;
+}
+.reaction-dialog .reaction-rep-zone--neg {
+    width: 33.333%;
+    background: linear-gradient(90deg, rgba(255, 92, 119, .55), rgba(255, 92, 119, .16));
+    border-right: 1px solid var(--line-strong);
+}
+.reaction-dialog .reaction-rep-zone--pos {
+    flex: 1;
+    background: linear-gradient(90deg, rgba(61, 220, 151, .16), rgba(61, 220, 151, .5));
+}
+.reaction-dialog .reaction-rep-marker {
+    position: absolute;
+    top: 50%;
+    width: 12px;
+    height: 12px;
+    transform: translate(-50%, -50%);
+    border: 2px solid var(--dlg-color);
+    border-radius: 50%;
+    background: var(--bg);
+    box-shadow: 0 0 12px rgba(var(--dlg-rgb), .65);
+}
+.reaction-dialog .reaction-rep-scale {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 6px;
+    font-family: var(--mono);
+    font-size: 8.5px;
+    letter-spacing: .08em;
+    color: var(--faint);
+}
+.reaction-dialog .reaction-rep-hint {
+    display: flex;
+    align-items: flex-start;
+    gap: 5px;
+    margin: 9px 0 0;
+    font-family: var(--sans);
+    font-size: 11.5px;
+    line-height: 1.45;
+    color: var(--dim);
+    overflow-wrap: anywhere;
+}
+.reaction-dialog .reaction-rep-hint .cpr-icon {
+    margin-top: 1px;
+    color: var(--dlg-color);
+    flex-shrink: 0;
+}
+.reaction-dialog .reaction-result {
+    min-height: 126px;
+}
+.reaction-dialog .reaction-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 126px;
+    padding: 20px 16px;
+    border: 1px dashed var(--line-strong);
+    background: rgba(255, 255, 255, .018);
+    text-align: center;
+}
+.reaction-dialog .reaction-empty-icon {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    margin-bottom: 2px;
+    border: 1px solid rgba(var(--dlg-rgb), .45);
+    background: rgba(var(--dlg-rgb), .1);
+    color: var(--dlg-color);
+    clip-path: polygon(0 0, 100% 0, 100% 72%, 72% 100%, 0 100%);
+}
+.reaction-dialog .reaction-empty strong {
+    font-family: var(--display);
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--text);
+}
+.reaction-dialog .reaction-empty > span:last-child {
+    max-width: 320px;
+    font-size: 11.5px;
+    line-height: 1.45;
+    color: var(--dim);
+}
+.reaction-dialog .reaction-card {
+    margin: 0;
+    padding: 14px;
+    border: 1px solid rgba(var(--dlg-rgb), .38);
+    border-left: 2px solid var(--dlg-color);
+    border-radius: 0;
+    background:
+        linear-gradient(135deg, rgba(var(--dlg-rgb), .13), transparent 68%),
+        rgba(255, 255, 255, .02);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05);
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%);
+    transition: border-color .2s, background .2s;
+}
+.reaction-dialog .reaction-result-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--line);
+}
+.reaction-dialog .reaction-result-icon {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    border: 1px solid rgba(var(--dlg-rgb), .45);
+    background: rgba(var(--dlg-rgb), .12);
+    color: var(--dlg-color);
+    clip-path: polygon(0 0, 100% 0, 100% 72%, 72% 100%, 0 100%);
+}
+.reaction-dialog .reaction-result-heading {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    flex-direction: column;
+    gap: 2px;
+}
+.reaction-dialog .reaction-result-eyebrow {
+    font-family: var(--mono);
+    font-size: 8.5px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--faint);
+}
+.reaction-dialog .reaction-result-title {
+    font-family: var(--display);
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--text);
+    overflow-wrap: anywhere;
+}
+.reaction-dialog .reaction-result-badge {
+    flex-shrink: 0;
+    padding: 4px 8px;
+    border: 1px solid rgba(var(--dlg-rgb), .45);
+    background: rgba(var(--dlg-rgb), .1);
+    color: var(--dlg-color);
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: .06em;
+    white-space: nowrap;
+}
+.reaction-dialog .reaction-result-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+}
+.reaction-dialog .reaction-result-stat {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    background: rgba(0, 0, 0, .2);
+}
+.reaction-dialog .reaction-result-stat-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    font-family: var(--mono);
+    font-size: 8.5px;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    color: var(--faint);
+}
+.reaction-dialog .reaction-result-stat-label .cpr-icon {
+    color: var(--dlg-color);
+    flex-shrink: 0;
+}
+.reaction-dialog .reaction-result-stat b {
+    flex-shrink: 0;
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+}
+.reaction-dialog .reaction-result-message {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-top: 10px;
+    padding: 10px 12px;
+    border: 1px solid rgba(var(--dlg-rgb), .28);
+    background: rgba(var(--dlg-rgb), .08);
+}
+.reaction-dialog .reaction-result-message-icon {
+    flex-shrink: 0;
+    margin-top: 1px;
+    color: var(--dlg-color);
+}
+.reaction-dialog .reaction-result-message p {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--text);
+    overflow-wrap: anywhere;
+}
+.reaction-dialog .reaction-result-verdict {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+    padding: 9px 11px;
+    border: 1px solid rgba(var(--dlg-rgb), .3);
+    background: rgba(0, 0, 0, .22);
+}
+.reaction-dialog .reaction-result-verdict-label {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: .11em;
+    text-transform: uppercase;
+    color: var(--faint);
+}
+.reaction-dialog .reaction-result-verdict-value {
+    font-family: var(--display);
+    font-size: 13.5px;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: .03em;
+    color: var(--dlg-color);
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+.reaction-dialog .cpr-dialog-btn .cpr-icon {
+    color: currentColor;
+    flex-shrink: 0;
+}
+.reaction-dialog #rollReactionBtn {
+    min-width: 166px;
+}
+
+@media (max-width: 560px) {
+    .reaction-dialog .reaction-result-stats {
+        grid-template-columns: 1fr;
+    }
+    .reaction-dialog .reaction-result-badge {
+        font-size: 9.5px;
+        padding: 3px 6px;
+    }
+    .reaction-dialog #rollReactionBtn {
+        min-width: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .reaction-dialog .reaction-card,
+    .reaction-dialog .cpr-dialog-btn {
+        transition: none;
+        animation: none;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .cp-vitals .cqs-rep-step,
     .cp-vitals .cqs-money-topup,

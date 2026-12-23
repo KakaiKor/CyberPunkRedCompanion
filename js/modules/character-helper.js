@@ -10,6 +10,7 @@ import { roleTemplates } from '../data/skills-data.js';
 import { icon } from './ui/icons.js';
 import { dialogAlert } from './ui/dialog.js';
 import { openDamageDialog, showDamageOutcome } from './combat/damage-dialog.js';
+import { openReactionDialog, rollNpcReaction } from './combat/reaction-dialog.js';
 
 const STAT_NAMES = {
     INT: 'ИНТ',
@@ -1425,117 +1426,10 @@ if (repDec) {
         if (resultDiv) resultDiv.innerHTML = resultHtml;
     }
     showReactionModal() {
-        const char = loadCharacter();
-        if (!char) {
-            alert('Сначала загрузите или создайте персонажа.');
-            return;
-        }
-        const rep = char.reputation !== undefined ? char.reputation : 0;
-        const repSpan = document.getElementById('reputationValue');
-        if (repSpan) repSpan.innerText = rep;
-        const resultDiv = document.getElementById('reactionResult');
-        if (resultDiv) resultDiv.innerHTML = '';
-        const modal = document.getElementById('reactionModal');
-        if (modal) modal.style.display = 'flex';
+        return openReactionDialog();
     }
 
     checkNPCReaction() {
-    const char = loadCharacter();
-    if (!char) return;
-    const rep = char.reputation !== undefined ? char.reputation : 0;
-    const d10 = Math.floor(Math.random() * 10) + 1;
-    const isKnown = rep > 0 && d10 < rep;
-
-    // Определяем цветовую тему и иконку на основе репутации
-    let themeClass = 'rep-neutral';
-    let repIcon = '👤';
-    if (rep < 0) {
-        themeClass = 'rep-negative';
-        repIcon = '⚠️';
-    } else if (rep > 0 && isKnown) {
-        themeClass = 'rep-positive';
-        repIcon = '⭐';
-    } else if (rep > 0 && !isKnown) {
-        themeClass = 'rep-neutral';
-        repIcon = '🔍';
+        return rollNpcReaction();
     }
-
-    // Формируем результат
-    let resultHtml = `
-        <div class="reaction-card ${themeClass}">
-            <div class="reaction-header">
-                <span class="reaction-icon">${repIcon}</span>
-                <span class="reaction-title">Реакция NPC</span>
-                <span class="rep-badge">${rep}</span>
-            </div>
-            <div class="reaction-stats">
-                <div class="stat-line">🎲 Бросок d10: <strong>${d10}</strong></div>
-                <div class="stat-line">📢 Ваша репутация: <strong>${rep}</strong></div>
-            </div>
-    `;
-
-    if (rep < 0) {
-        resultHtml += `
-            <div class="reaction-message negative">
-                ⚠️ О вас ходят позорные слухи! NPC знает о вашем предательстве или трусости.
-            </div>
-        `;
-        const reactionRoll = Math.floor(Math.random() * 10) + 1;
-        let reactionText = '';
-        if (reactionRoll <= 3) reactionText = '😒 Презрение / насмешки';
-        else if (reactionRoll <= 6) reactionText = '😨 Осторожность / страх';
-        else reactionText = '👎 Враждебность / желание наказать';
-        resultHtml += `<div class="reaction-detail">Реакция: ${reactionText}</div>`;
-    } 
-    else if (rep === 0) {
-        resultHtml += `
-            <div class="reaction-message neutral">
-                ❌ NPC не знает о вас. Вы для него обычный прохожий.
-            </div>
-        `;
-        const reactionRoll = Math.floor(Math.random() * 10) + 1;
-        let reactionText = '';
-        if (reactionRoll <= 4) reactionText = '🙂 Безразлично';
-        else if (reactionRoll <= 7) reactionText = '😐 Нейтрально';
-        else reactionText = '😕 Небольшое недоверие';
-        resultHtml += `<div class="reaction-detail">Реакция: ${reactionText}</div>`;
-    }
-    else if (rep > 0 && isKnown) {
-        resultHtml += `
-            <div class="reaction-message positive">
-                ✅ NPC знает о вас! Он слышал о ваших подвигах.
-            </div>
-        `;
-        let reactionText = '';
-        const reactionRoll = Math.floor(Math.random() * 10) + 1;
-        if (rep >= 8) {
-            if (reactionRoll <= 3) reactionText = '🙏 Благоговение / восхищение';
-            else if (reactionRoll <= 6) reactionText = '🤝 Желание помочь / услужить';
-            else reactionText = '😨 Страх и уважение';
-        } else if (rep >= 4) {
-            if (reactionRoll <= 4) reactionText = '🙂 Дружелюбно / готов поболтать';
-            else if (reactionRoll <= 7) reactionText = '😊 Заинтересованность в сотрудничестве';
-            else reactionText = '😎 Восхищение';
-        } else {
-            if (reactionRoll <= 5) reactionText = '😐 Нейтрально / слегка заинтересован';
-            else reactionText = '😉 Небольшая симпатия';
-        }
-        resultHtml += `<div class="reaction-detail">Реакция: ${reactionText}</div>`;
-    }
-    else if (rep > 0 && !isKnown) {
-        resultHtml += `
-            <div class="reaction-message neutral">
-                ❌ NPC не слышал о вас. Ваша репутация пока не достигла его ушей.
-            </div>
-        `;
-        const reactionRoll = Math.floor(Math.random() * 10) + 1;
-        let reactionText = '';
-        if (reactionRoll <= 5) reactionText = '🙂 Обычное безразличие';
-        else reactionText = '😐 Нейтрально';
-        resultHtml += `<div class="reaction-detail">Реакция: ${reactionText}</div>`;
-    }
-
-    resultHtml += `</div>`;
-    document.getElementById('reactionResult').innerHTML = resultHtml;
-}
 }
