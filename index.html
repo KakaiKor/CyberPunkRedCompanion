@@ -185,6 +185,9 @@
                         <div class="hero-sub" id="heroSub">Нажми «Создать персонажа», чтобы начать</div>
                     </div>
                     <div class="hero-actions page-actions">
+                        <button type="button" class="cyber-btn ghost icon-only" id="exportCharJsonBtn" title="Экспорт персонажа (JSON)" aria-label="Экспорт персонажа в JSON"><span data-icon="upload" data-icon-size="15"></span></button>
+                        <button type="button" class="cyber-btn ghost icon-only" id="importCharJsonBtn" title="Импорт персонажа (JSON)" aria-label="Импорт персонажа из JSON"><span data-icon="download" data-icon-size="15"></span></button>
+                        <input type="file" id="importCharJsonInput" accept=".json" hidden>
                         <button type="button" class="cyber-btn ghost" id="heroEditBtn"><span data-icon="pencil" data-icon-size="15"></span> Редактировать</button>
                         <button type="button" class="cyber-btn primary" id="heroNewBtn"><span data-icon="sparkles" data-icon-size="15"></span> Создать персонажа</button>
                     </div>
@@ -225,24 +228,17 @@
 
                 <div class="card-grid">
                     <div class="dash-col-left">
-                    <div class="card">
-                        <h3>⚡ Состояние</h3>
-                        <label>Имя: <input type="text" id="charName" placeholder="Джонни Сильверхенд"></label>
-                        <label>Роль: <select id="genRole">
-                                <option>Рокербой</option>
-                                <option>Соло</option>
-                                <option>Нетраннер</option>
-                                <option>Техник</option>
-                                <option>Медтех</option>
-                                <option>Медиа</option>
-                                <option>Законник</option>
-                                <option>Менеджер</option>
-                                <option>Фиксер</option>
-                                <option>Кочевник</option>
-                            </select></label>
+                    <div class="card state-card">
+                        <div class="state-card-head">
+                            <h3><span data-icon="activity" data-icon-size="16"></span> Состояние</h3>
+                            <div class="state-card-session" id="charSessionStats">
+                                <span title="Время с начала сессии"><span data-icon="activity" data-icon-size="12"></span> <span id="sessionTime">0ч 00мин</span></span>
+                                <span title="Количество бросков за сессию"><span data-icon="dice" data-icon-size="12"></span> Бросков: <span id="sessionRolls">0</span></span>
+                            </div>
+                        </div>
 
                         <!-- ===== ПРОГРЕСС-БАРЫ ПЗ И ЧЕЛ ===== -->
-                        <div class="char-status-bars" id="charStatusBars">
+                        <div class="char-status-bars state-bars" id="charStatusBars">
                             <div class="csb-item">
                                 <div class="csb-row">
                                     <span class="csb-label"><span data-icon="heart" data-icon-size="12"></span> Здоровье</span>
@@ -264,56 +260,50 @@
                         </div>
 
                         <!-- ===== БЫСТРЫЕ ДЕЙСТВИЯ С ПЗ ===== -->
-                        <div class="char-quick-actions">
+                        <div class="char-quick-actions state-quick-actions">
                             <button type="button" class="qa-btn qa-dmg" data-hp-delta="-5" title="Получить 5 урона">−5</button>
                             <button type="button" class="qa-btn qa-dmg" data-hp-delta="-1" title="Получить 1 урон">−1</button>
                             <button type="button" class="qa-btn qa-heal" data-hp-delta="+1" title="Восстановить 1 ПЗ">+1</button>
                             <button type="button" class="qa-btn qa-heal-lg" id="qaHealFull" title="Полное лечение на ТЕЛО ПЗ"><span data-icon="pill" data-icon-size="14"></span> Лечение</button>
                         </div>
 
-                        <!-- ===== КНОПКИ КАРТОЧКИ ===== -->
-                        <div class="button-group char-card-controls">
-                            <button type="button" id="syncCardBtn" class="cyber-btn small" title="Обновить карточку внизу"><span data-icon="refresh" data-icon-size="14"></span> Синхронизировать</button>
-                            <button type="button" id="editCardBtn" class="cyber-btn small" title="Перейти к редактированию карточки"><span data-icon="pencil" data-icon-size="14"></span> Редактировать</button>
+                        <!-- Служебные поля совместимости: имя и роль редактируются в карточке -->
+                        <div class="state-compat" aria-hidden="true">
+                            <input type="text" id="charName" tabindex="-1" autocomplete="off">
+                            <select id="genRole" tabindex="-1">
+                                <option>Рокербой</option>
+                                <option>Соло</option>
+                                <option>Нетраннер</option>
+                                <option>Техник</option>
+                                <option>Медтех</option>
+                                <option>Медиа</option>
+                                <option>Законник</option>
+                                <option>Менеджер</option>
+                                <option>Фиксер</option>
+                                <option>Кочевник</option>
+                            </select>
+                            <button type="button" id="syncCardBtn" tabindex="-1"></button>
+                            <button type="button" id="editCardBtn" tabindex="-1"></button>
                         </div>
 
-                        <!-- ===== ЭКСПОРТ / ИМПОРТ ===== -->
-                        <div class="button-group" style="margin-top: 10px;">
-                            <button id="exportCharJsonBtn" class="cyber-btn"><span data-icon="upload" data-icon-size="14"></span> Экспорт (JSON)</button>
-                            <button id="importCharJsonBtn" class="cyber-btn"><span data-icon="download" data-icon-size="14"></span> Импорт (JSON)</button>
-                            <input type="file" id="importCharJsonInput" accept=".json" style="display:none">
-                        </div>
-
-                        <!-- ===== СЧЁТЧИК СЕССИИ ===== -->
-                        <div class="char-session-stats" id="charSessionStats">
-                            <span title="Время с начала сессии"><span data-icon="activity" data-icon-size="12"></span> <span id="sessionTime">0ч 00мин</span></span>
-                            <span title="Количество бросков за сессию"><span data-icon="dice" data-icon-size="12"></span> Бросков: <span id="sessionRolls">0</span></span>
-                        </div>
-                    </div>
-
-                    <!-- ===== ПЕРСОНАЖ (сводка) ===== -->
-                    <div class="card character-summary">
-                        <h3><span data-icon="user" data-icon-size="16"></span> Персонаж</h3>
-
-                        <div class="cc-top">
-                            <div class="cc-avatar" id="ccAvatar">?</div>
-                            <div class="cc-info">
-                                <div class="cc-name" id="ccName">Персонаж не создан</div>
-                                <div class="cc-role" id="ccRole">—</div>
+                        <!-- ===== ХАРАКТЕРИСТИКИ ===== -->
+                        <div class="state-stats-block">
+                            <div class="state-subhead">
+                                <span><span data-icon="activity" data-icon-size="14"></span> Характеристики</span>
+                                <span class="state-subhead-hint">базовые</span>
                             </div>
-                        </div>
-
-                        <div class="cc-stats-grid" id="ccStatsGrid">
-                            <div class="cc-stat-row" data-stat="INT"><span class="cc-stat-key">ИНТ</span><span class="cc-stat-val">—</span></div>
-                            <div class="cc-stat-row" data-stat="REF"><span class="cc-stat-key">РЕФ</span><span class="cc-stat-val">—</span></div>
-                            <div class="cc-stat-row" data-stat="DEX"><span class="cc-stat-key">ЛВК</span><span class="cc-stat-val">—</span></div>
-                            <div class="cc-stat-row" data-stat="TECH"><span class="cc-stat-key">ТЕХ</span><span class="cc-stat-val">—</span></div>
-                            <div class="cc-stat-row" data-stat="COOL"><span class="cc-stat-key">КРУТ</span><span class="cc-stat-val">—</span></div>
-                            <div class="cc-stat-row" data-stat="WILL"><span class="cc-stat-key">ВОЛЯ</span><span class="cc-stat-val">—</span></div>
-                            <div class="cc-stat-row" data-stat="LUCK"><span class="cc-stat-key">УДЧ</span><span class="cc-stat-val">—</span></div>
-                            <div class="cc-stat-row" data-stat="MOVE"><span class="cc-stat-key">СКО</span><span class="cc-stat-val">—</span></div>
-                            <div class="cc-stat-row" data-stat="BODY"><span class="cc-stat-key">ТЕЛО</span><span class="cc-stat-val">—</span></div>
-                            <div class="cc-stat-row" data-stat="EMP"><span class="cc-stat-key">ЭМП</span><span class="cc-stat-val">—</span></div>
+                            <div class="cc-stats-grid" id="ccStatsGrid">
+                                <div class="cc-stat-row" data-stat="INT"><span class="cc-stat-key">ИНТ</span><span class="cc-stat-val">—</span></div>
+                                <div class="cc-stat-row" data-stat="REF"><span class="cc-stat-key">РЕФ</span><span class="cc-stat-val">—</span></div>
+                                <div class="cc-stat-row" data-stat="DEX"><span class="cc-stat-key">ЛВК</span><span class="cc-stat-val">—</span></div>
+                                <div class="cc-stat-row" data-stat="TECH"><span class="cc-stat-key">ТЕХ</span><span class="cc-stat-val">—</span></div>
+                                <div class="cc-stat-row" data-stat="COOL"><span class="cc-stat-key">КРУТ</span><span class="cc-stat-val">—</span></div>
+                                <div class="cc-stat-row" data-stat="WILL"><span class="cc-stat-key">ВОЛЯ</span><span class="cc-stat-val">—</span></div>
+                                <div class="cc-stat-row" data-stat="LUCK"><span class="cc-stat-key">УДЧ</span><span class="cc-stat-val">—</span></div>
+                                <div class="cc-stat-row" data-stat="MOVE"><span class="cc-stat-key">СКО</span><span class="cc-stat-val">—</span></div>
+                                <div class="cc-stat-row" data-stat="BODY"><span class="cc-stat-key">ТЕЛО</span><span class="cc-stat-val">—</span></div>
+                                <div class="cc-stat-row" data-stat="EMP"><span class="cc-stat-key">ЭМП</span><span class="cc-stat-val">—</span></div>
+                            </div>
                         </div>
                     </div>
                     </div><!-- /dash-col-left -->
@@ -447,43 +437,47 @@
                         <div class="ai-tip-text" id="aiTipText">Загрузка…</div>
                     </div>
 
-                    <!-- ===== ИНИЦИАТИВА ===== -->
-                    <div class="ai-initiative" id="aiInitiative">
-                        <div class="ai-init-header">
-                            <span><span data-icon="zap" data-icon-size="14"></span> Инициатива</span>
-                               <span class="ai-init-formula" id="aiInitFormula">—</span>
-                        </div>
-                        <div class="ai-init-body">
-                            <button type="button" class="ai-init-btn" id="aiInitBtn"><span data-icon="dice" data-icon-size="14"></span> Бросить</button>
-                            <div class="ai-init-result" id="aiInitResult">—</div>
-                        </div>
-                    </div>
+                    <!-- ===== ИНСТРУМЕНТЫ (компактные раскрывающиеся строки) ===== -->
+                    <div class="ai-tools" aria-label="Инструменты ЮКИ">
+                        <details class="ai-tool" id="aiInitiative">
+                            <summary class="ai-tool-summary">
+                                <span class="ai-tool-title"><span data-icon="zap" data-icon-size="14"></span> Инициатива</span>
+                                <span class="ai-tool-meta ai-init-formula" id="aiInitFormula">—</span>
+                            </summary>
+                            <div class="ai-tool-body ai-init-body">
+                                <button type="button" class="ai-init-btn" id="aiInitBtn"><span data-icon="dice" data-icon-size="14"></span> Бросить</button>
+                                <div class="ai-init-result" id="aiInitResult">—</div>
+                            </div>
+                        </details>
 
-                    <!-- ===== ЛОГ СЕССИИ ===== -->
-                    <div class="ai-log" id="aiLog">
-                        <div class="ai-log-header">
-                            <span><span data-icon="clipboardList" data-icon-size="14"></span> Лог сессии</span>
-                            <button type="button" class="ai-log-clear" id="aiLogClearBtn" title="Очистить"><span data-icon="trash" data-icon-size="14"></span></button>
-                        </div>
-                        <div class="ai-log-list" id="aiLogList">
-                            <div class="ai-log-empty">Пока пусто</div>
-                        </div>
-                    </div>
-                                        <!-- ===== СПАСБРОСОК ОТ СМЕРТИ ===== -->
-                    <div class="ai-death-save" id="aiDeathSave">
-                        <div class="ai-ds-header">
-                            <span>💀 Спасбросок от смерти<span class="skill-info-icon" aria-label="Как работает спасбросок">i<span class="skill-tooltip">
-                                <span class="tip-section"><span class="tip-label">Что это</span><span class="tip-text">Бросок в начале каждого хода, пока ты в смертельном ранении (0 ПЗ или меньше).</span></span>
-                                <span class="tip-section"><span class="tip-label">Как применять</span><span class="tip-text">1d10 + штраф строго меньше ТЕЛО — выжил. Если выпало 10 — автопровал, смерть.</span></span>
-                                <span class="tip-section"><span class="tip-label">Важно</span><span class="tip-text">Каждый бросок даёт +1 к штрафу. Сбрасывается только стабилизацией (медтех/первая помощь).</span></span>
-                            </span></span></span>
-                            <span class="ai-ds-formula" id="aiDsFormula">ТЕЛО 6 · штраф +0</span>
-                        </div>
-                        <div class="ai-ds-body">
-                            <button type="button" class="ai-ds-btn" id="aiDsBtn"><span data-icon="dice" data-icon-size="14"></span> Спасбросок</button>
-                            <div class="ai-ds-result" id="aiDsResult">—</div>
-                            <button type="button" class="ai-ds-reset" id="aiDsResetBtn" title="Сбросить штраф (стабилизация)">↺</button>
-                        </div>
+                        <details class="ai-tool" id="aiDeathSave">
+                            <summary class="ai-tool-summary">
+                                <span class="ai-tool-title">💀 Спасбросок от смерти<span class="skill-info-icon" aria-label="Как работает спасбросок">i<span class="skill-tooltip">
+                                    <span class="tip-section"><span class="tip-label">Что это</span><span class="tip-text">Бросок в начале каждого хода, пока ты в смертельном ранении (0 ПЗ или меньше).</span></span>
+                                    <span class="tip-section"><span class="tip-label">Как применять</span><span class="tip-text">1d10 + штраф строго меньше ТЕЛО — выжил. Если выпало 10 — автопровал, смерть.</span></span>
+                                    <span class="tip-section"><span class="tip-label">Важно</span><span class="tip-text">Каждый бросок даёт +1 к штрафу. Сбрасывается только стабилизацией (медтех/первая помощь).</span></span>
+                                </span></span></span>
+                                <span class="ai-tool-meta ai-ds-formula" id="aiDsFormula">ТЕЛО 6 · штраф +0</span>
+                            </summary>
+                            <div class="ai-tool-body ai-ds-body">
+                                <button type="button" class="ai-ds-btn" id="aiDsBtn"><span data-icon="dice" data-icon-size="14"></span> Спасбросок</button>
+                                <div class="ai-ds-result" id="aiDsResult">—</div>
+                                <button type="button" class="ai-ds-reset" id="aiDsResetBtn" title="Сбросить штраф (стабилизация)">↺</button>
+                            </div>
+                        </details>
+
+                        <details class="ai-tool" id="aiLog">
+                            <summary class="ai-tool-summary">
+                                <span class="ai-tool-title"><span data-icon="clipboardList" data-icon-size="14"></span> Лог сессии</span>
+                                <span class="ai-tool-meta">журнал</span>
+                            </summary>
+                            <div class="ai-tool-body">
+                                <div class="ai-log-list" id="aiLogList">
+                                    <div class="ai-log-empty">Пока пусто</div>
+                                </div>
+                                <button type="button" class="ai-log-clear" id="aiLogClearBtn" title="Очистить лог"><span data-icon="trash" data-icon-size="14"></span> Очистить</button>
+                            </div>
+                        </details>
                     </div>
                     <div class="ai-hint">Клик по блоку — другая реплика</div>
                         </div>
