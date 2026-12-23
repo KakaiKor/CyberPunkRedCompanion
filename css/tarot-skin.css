@@ -8048,3 +8048,26 @@ body .skill-check-card .skill-check-diff-row.is-fail .dv-result {
     }
 }
 
+/* ============================================================
+   ПОДРОБНАЯ КАРТОЧКА В ЛЕВОЙ КОЛОНКЕ
+   Заполняет пустоту под «Состоянием» и убирает лишний отступ.
+   ============================================================ */
+#char-main .dash-col-left > #characterCardContainer {
+    margin-top: 0 !important;
+}
+
+/* В более узкой левой колонке карточка перестраивается в одну колонку */
+@media (max-width: 1300px) {
+    #char-main .dash-col-left #characterCardContainer .character-card-body {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    #char-main .dash-col-left #characterCardContainer .cc-col {
+        display: contents;
+    }
+    #char-main .dash-col-left #characterCardContainer .cc-stats-section { order: 1; }
+    #char-main .dash-col-left #characterCardContainer .cc-derived-section { order: 2; }
+    #char-main .dash-col-left #characterCardContainer .cc-skills-section { order: 3; }
+    #char-main .dash-col-left #characterCardContainer .char-section[data-section="notes"] { order: 4; }
+    #char-main .dash-col-left #characterCardContainer .equipment-grid { order: 5; }
+}
+
