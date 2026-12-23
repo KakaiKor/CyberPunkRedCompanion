@@ -9250,3 +9250,106 @@ body .skill-check-card .skill-check-diff-row.is-fail .dv-result {
     }
 }
 
+/* ============================================================
+   ПРОВЕРКА НАВЫКА: БЫСТРЫЕ НАВЫКИ ПЕРСОНАЖА
+   ============================================================ */
+.skill-check-card .skill-check-quick {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 10px;
+}
+.skill-check-card .skill-check-quick[hidden] {
+    display: none;
+}
+.skill-check-card .skill-quick-label {
+    flex-shrink: 0;
+    margin-right: 2px;
+    color: var(--faint);
+    font-family: var(--mono);
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+.skill-check-card .skill-quick-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    min-height: 28px;
+    padding: 4px 5px 4px 9px;
+    border: 1px solid var(--line);
+    border-radius: 0;
+    background: rgba(255, 255, 255, .025);
+    color: var(--dim);
+    font-family: var(--sans);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.2;
+    cursor: pointer;
+    transition: border-color .16s, background .16s, color .16s, box-shadow .16s;
+}
+.skill-check-card .skill-quick-chip:hover,
+.skill-check-card .skill-quick-chip:focus-visible {
+    border-color: rgba(var(--accent-rgb), .55);
+    background: rgba(var(--accent-rgb), .08);
+    color: var(--accent-2);
+    outline: none;
+}
+.skill-check-card .skill-quick-chip.is-active {
+    border-color: var(--accent);
+    background: rgba(var(--accent-rgb), .13);
+    color: var(--accent-2);
+    box-shadow: 0 0 0 1px rgba(var(--accent-rgb), .35);
+}
+.skill-check-card .skill-quick-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.skill-check-card .skill-quick-level {
+    display: inline-grid;
+    place-items: center;
+    flex-shrink: 0;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 4px;
+    border: 1px solid var(--line);
+    background: rgba(0, 0, 0, .25);
+    color: var(--faint);
+    font-family: var(--mono);
+    font-size: 9.5px;
+    font-weight: 700;
+    line-height: 1;
+}
+.skill-check-card .skill-quick-chip.is-active .skill-quick-level {
+    border-color: rgba(var(--accent-rgb), .45);
+    background: rgba(var(--accent-rgb), .16);
+    color: var(--accent);
+}
+
+@media (max-width: 560px) {
+    .skill-check-card .skill-check-quick {
+        gap: 5px;
+    }
+    .skill-check-card .skill-quick-label {
+        flex: 1 1 100%;
+    }
+    .skill-check-card .skill-quick-chip {
+        flex: 1 1 calc(50% - 5px);
+        justify-content: space-between;
+    }
+    .skill-check-card .skill-quick-name {
+        white-space: normal;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .skill-check-card .skill-quick-chip {
+        transition: none;
+    }
+}
+

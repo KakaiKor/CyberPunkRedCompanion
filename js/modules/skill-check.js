@@ -23,6 +23,10 @@ const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 }[ch]));
 
+const PREFS_KEY = 'cpr_skill_check_prefs_v1';
+const HISTORY_KEY = 'cpr_skill_check_history_v1';
+const QUICK_SKILLS_MAX = 6;
+
 // Группировка навыков по категориям (та же, что в wizard-step-skills.js)
 const SKILL_CATEGORIES = {
     "Восприятие": ["Восприятие", "Скрытность", "Выслеживание", "Сопротивление пыткам/наркотикам", "Концентрация", "Танец", "Чтение по губам", "Скрытие/обнаружение объекта"],
@@ -45,6 +49,7 @@ export class SkillCheckCalculator {
         this._activeIndex = -1;
         this._optionEls = [];
         this.skillItems = [];
+        this._prefs = this.loadPrefs();
         this.targetDv = null;
         this.currentTotal = null;
         this.currentBase = null;
@@ -66,12 +71,17 @@ export class SkillCheckCalculator {
         this.pickerEl = document.getElementById('skillCheckPicker');
         this.searchEl = document.getElementById('skillCheckSearch');
         this.optionsEl = document.getElementById('skillCheckOptions');
+        this.quickEl = document.getElementById('skillCheckQuick');
 
         if (!this.selectEl) return;   // калькулятор не на странице — молча выходим
+
+        const savedDv = Number(this._prefs?.targetDv);
+        this.targetDv = Object.prototype.hasOwnProperty.call(DIFFICULTY_INFO, savedDv) ? savedDv : null;
 
         this.populateSkills();
         this.refreshLuckMax();
         this.attachEvents();
+        this.loadHistory();
         this.recalculate();
 
         // Реакция на обновление персонажа (импорт, повышение навыков и т.п.)
@@ -81,6 +91,50 @@ export class SkillCheckCalculator {
             this.refreshLuckMax();
             this.recalculate();
         });
+
+        // Синхронизация с журналом ЮКИ: очистка общего лога сессии очищает и историю проверок.
+        window.addEventListener('sessionLogCleared', () => {
+            this.history = [];
+            this.saveHistory();
+            this.renderHistory();
+        });
+    }
+
+    // ─── Сохранение настроек и истории между сессиями ──────────
+    loadPrefs() {
+        try {
+            const raw = localStorage.getItem(PREFS_KEY);
+            const data = raw ? JSON.parse(raw) : null;
+            return data && typeof data === 'object' ? data : {};
+        } catch (e) {
+            return {};
+        }
+    }
+
+    savePrefs() {
+        try {
+            localStorage.setItem(PREFS_KEY, JSON.stringify({
+                skill: this.selectEl?.value || '',
+                targetDv: this.targetDv ?? null
+            }));
+        } catch (e) { /* ignore */ }
+    }
+
+    loadHistory() {
+        try {
+            const raw = sessionStorage.getItem(HISTORY_KEY);
+            const list = raw ? JSON.parse(raw) : [];
+            this.history = Array.isArray(list) ? list.slice(0, this.maxHistory) : [];
+        } catch (e) {
+            this.history = [];
+        }
+        this.renderHistory();
+    }
+
+    saveHistory() {
+        try {
+            sessionStorage.setItem(HISTORY_KEY, JSON.stringify(this.history));
+        } catch (e) { /* ignore */ }
     }
 
     // ─── Заполнение селекта навыками с группами ─────────────────
@@ -89,7 +143,7 @@ export class SkillCheckCalculator {
         const role = char.role || 'Соло';
         const template = roleTemplates[role] || {};
         const skills = char.skills || {};
-        const previous = this.selectEl.value;
+        const previous = this.selectEl.value || this._prefs?.skill || '';
 
         // Собираем: категория → [навыки]
         const map = {};
@@ -137,6 +191,65 @@ export class SkillCheckCalculator {
         }
         this.skillItems = items;
         this.syncPickerDisplay();
+        this.renderQuickSkills();
+    }
+
+    // ─── Быстрые навыки персонажа (до 6 чипов) ─────────────────
+    renderQuickSkills() {
+        if (!this.quickEl) return;
+        const char = loadCharacter() || {};
+        const skills = char.skills || {};
+        const role = char.role || 'Соло';
+        const template = roleTemplates[role] || {};
+        const selected = this.selectEl?.value || '';
+
+        const list = [];
+        for (const skill of allSkills) {
+            const level = Math.max(0, Number(skills[skill.name]) || 0);
+            if (level <= 0) continue;
+            list.push({
+                name: skill.name,
+                level,
+                priority: Number(template[skill.name]) || 0
+            });
+        }
+        list.sort((a, b) =>
+            b.level - a.level ||
+            b.priority - a.priority ||
+            a.name.localeCompare(b.name, 'ru')
+        );
+        const quick = list.slice(0, QUICK_SKILLS_MAX);
+
+        if (!quick.length) {
+            this.quickEl.innerHTML = '';
+            this.quickEl.hidden = true;
+            return;
+        }
+
+        this.quickEl.hidden = false;
+        this.quickEl.innerHTML = `
+            <span class="skill-quick-label">Быстрые</span>
+            ${quick.map(item => {
+                const active = item.name === selected;
+                return `
+                    <button type="button" class="skill-quick-chip${active ? ' is-active' : ''}"
+                            data-skill="${esc(item.name)}"
+                            aria-pressed="${active ? 'true' : 'false'}"
+                            title="${esc(item.name)} · уровень ${item.level}">
+                        <span class="skill-quick-name">${esc(item.name)}</span>
+                        <span class="skill-quick-level">${item.level}</span>
+                    </button>`;
+            }).join('')}`;
+    }
+
+    updateQuickSkillsState() {
+        if (!this.quickEl) return;
+        const selected = this.selectEl?.value || '';
+        this.quickEl.querySelectorAll('.skill-quick-chip').forEach(chip => {
+            const active = chip.dataset.skill === selected;
+            chip.classList.toggle('is-active', active);
+            chip.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
     }
 
     normStr(value) {
@@ -262,7 +375,19 @@ export class SkillCheckCalculator {
     attachEvents() {
         this.selectEl.addEventListener('change', () => {
             this.syncPickerDisplay();
+            this.updateQuickSkillsState();
+            this.savePrefs();
             this.recalculate();
+        });
+
+        // Быстрые навыки: клик по чипу сразу выбирает навык
+        this.quickEl?.addEventListener('click', (e) => {
+            const chip = e.target.closest?.('.skill-quick-chip');
+            if (!chip) return;
+            const value = chip.dataset.skill;
+            if (value && value !== this.selectEl.value) {
+                this.chooseSkill(value);
+            }
         });
 
         // Поисковый пикер
@@ -401,6 +526,7 @@ export class SkillCheckCalculator {
     toggleTarget(dv) {
         if (!Number.isFinite(dv)) return;
         this.targetDv = this.targetDv === dv ? null : dv;
+        this.savePrefs();
         this.recalculate();
     }
 
@@ -456,8 +582,21 @@ export class SkillCheckCalculator {
             }
             this.refreshLuckMax();
         }
-        // [QUICK-STATS] сообщаем системе о броске
-        window.dispatchEvent(new CustomEvent('skillCheckRolled', { detail: { d10, luckSpent: spend } }));
+        // [QUICK-STATS] сообщаем системе о броске (и в журнал ЮКИ)
+        window.dispatchEvent(new CustomEvent('skillCheckRolled', {
+            detail: {
+                kind: 'skill',
+                skill: skillName,
+                total: this.currentTotal,
+                base: this.currentBase,
+                d10,
+                mod,
+                luck: spend,
+                targetDv: this.targetDv,
+                success: this.targetDv ? (this.currentTotal >= this.targetDv) : null,
+                luckSpent: spend
+            }
+        }));
     }
 
     showRollWarning() {
@@ -492,6 +631,7 @@ export class SkillCheckCalculator {
         if (this.luckEl) this.luckEl.value = 0;
         this.targetDv = null;
         this.totalEl?.classList.remove('is-rolled');
+        this.savePrefs();
         this.recalculate();
     }
 
@@ -661,8 +801,9 @@ export class SkillCheckCalculator {
 
     // ─── История ───────────────────────────────────────────────
     addHistory(entry) {
-        this.history.unshift(entry);
+        this.history.unshift({ ...entry, time: Date.now() });
         if (this.history.length > this.maxHistory) this.history.pop();
+        this.saveHistory();
         this.renderHistory();
     }
 

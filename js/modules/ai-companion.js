@@ -692,8 +692,11 @@ export class AICompanion {
                     'Больно? Ещё бы.'
                 ]), 'warning');
             } else {
-                // Проверка навыка (из skill-check.js) — старый формат
-                this.addLog(`${detail.skill} → ${detail.total}${mark}`, cls);
+                // Проверка навыка (из skill-check.js) — тот же бросок, что и в истории проверок
+                const slText = detail.targetDv !== undefined && detail.targetDv !== null
+                    ? ` vs СЛ ${detail.targetDv}`
+                    : '';
+                this.addLog(`🎲 ${detail.skill} → ${detail.total}${slText}${mark}`, cls);
             }
         });
 
@@ -1161,6 +1164,7 @@ export class AICompanion {
         this.logEntries = [];
         this.saveLog();
         this.renderLog();
+        window.dispatchEvent(new Event('sessionLogCleared'));
     }
 
     renderLog() {
