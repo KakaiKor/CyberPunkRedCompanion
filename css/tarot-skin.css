@@ -9353,3 +9353,38 @@ body .skill-check-card .skill-check-diff-row.is-fail .dv-result {
     }
 }
 
+/* ============================================================
+   ПРОВЕРКА НАВЫКА: ПОРТАЛ ВЫПАДАЮЩЕГО СПИСКА НАВЫКОВ
+   Список живёт вне карточки, чтобы её clip-path не обрезал его.
+   ============================================================ */
+.skill-check-card.skill-check-options-portal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 1200;
+    width: 240px;
+    height: 0;
+    padding: 0 !important;
+    margin: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    pointer-events: none;
+}
+.skill-check-card.skill-check-options-portal[hidden] {
+    display: none;
+}
+.skill-check-card.skill-check-options-portal .skill-check-options {
+    position: static;
+    top: auto;
+    left: auto;
+    right: auto;
+    max-height: none;
+    pointer-events: auto;
+}
+@media (max-width: 700px) {
+    .skill-check-card.skill-check-options-portal .skill-check-options {
+        max-height: none;
+    }
+}
+

@@ -75,6 +75,16 @@ export class SkillCheckCalculator {
 
         if (!this.selectEl) return;   // калькулятор не на странице — молча выходим
 
+        // Список навыков выносим в портал на body: карточка обрезает контент
+        // по clip-path (augmented-ui), и выпадающий список в ней не помещался.
+        if (this.optionsEl) {
+            this.optionsHost = document.createElement('div');
+            this.optionsHost.className = 'skill-check-card skill-check-options-portal';
+            this.optionsHost.hidden = true;
+            this.optionsHost.appendChild(this.optionsEl);
+            document.body.appendChild(this.optionsHost);
+        }
+
         const savedDv = Number(this._prefs?.targetDv);
         this.targetDv = Object.prototype.hasOwnProperty.call(DIFFICULTY_INFO, savedDv) ? savedDv : null;
 
@@ -262,13 +272,44 @@ export class SkillCheckCalculator {
         this.searchEl.value = this.selectEl.value || '';
     }
 
+    positionOptions() {
+        if (!this.optionsHost || !this.searchEl || !this.optionsEl) return;
+        const rect = this.searchEl.getBoundingClientRect();
+        const margin = 8;
+        const gap = 6;
+        const viewportW = window.innerWidth;
+        const viewportH = window.innerHeight;
+        const width = Math.max(160, Math.min(rect.width, viewportW - margin * 2));
+        let left = rect.left;
+        if (left + width > viewportW - margin) left = Math.max(margin, viewportW - margin - width);
+
+        const spaceBelow = viewportH - rect.bottom - gap - margin;
+        const spaceAbove = rect.top - gap - margin;
+        const openUp = spaceBelow < 180 && spaceAbove > spaceBelow;
+        const maxHeight = Math.max(140, Math.min(310, openUp ? spaceAbove : spaceBelow));
+
+        this.optionsHost.style.left = `${Math.round(left)}px`;
+        this.optionsHost.style.width = `${Math.round(width)}px`;
+        this.optionsHost.style.maxHeight = 'none';
+        if (openUp) {
+            this.optionsHost.style.top = `${Math.round(rect.top - gap)}px`;
+            this.optionsHost.style.transform = 'translateY(-100%)';
+        } else {
+            this.optionsHost.style.top = `${Math.round(rect.bottom + gap)}px`;
+            this.optionsHost.style.transform = 'none';
+        }
+        this.optionsEl.style.maxHeight = `${Math.round(maxHeight)}px`;
+    }
+
     openPicker(query = '') {
         if (!this.optionsEl || !this.searchEl) return;
         this._open = true;
+        if (this.optionsHost) this.optionsHost.hidden = false;
         this.optionsEl.hidden = false;
         this.searchEl.setAttribute('aria-expanded', 'true');
         this.pickerEl?.classList.add('is-open');
         this.renderOptions(query);
+        this.positionOptions();
 
         const selectedValue = this.selectEl.value;
         let idx = this._optionEls.findIndex(el => el.dataset.value === selectedValue);
@@ -280,6 +321,7 @@ export class SkillCheckCalculator {
         if (!this.optionsEl || !this.searchEl) return;
         this._open = false;
         this.optionsEl.hidden = true;
+        if (this.optionsHost) this.optionsHost.hidden = true;
         this.searchEl.setAttribute('aria-expanded', 'false');
         this.pickerEl?.classList.remove('is-open');
         this._optionEls = [];
@@ -436,16 +478,23 @@ export class SkillCheckCalculator {
             this.chooseSkill(option.dataset.value);
         });
         this.pickerEl?.addEventListener('focusout', (e) => {
-            if (this._open && !this.pickerEl.contains(e.relatedTarget)) {
-                this.closePicker(true);
-            }
+            if (!this._open) return;
+            if (this.pickerEl.contains(e.relatedTarget) || this.optionsEl?.contains(e.relatedTarget)) return;
+            this.closePicker(true);
         });
         document.addEventListener('click', (e) => {
             if (this._skipDocClose) return;
-            if (this._open && !this.pickerEl?.contains(e.target)) {
+            if (this._open && !this.pickerEl?.contains(e.target) && !this.optionsEl?.contains(e.target)) {
                 this.closePicker(true);
             }
         });
+        const reposition = (e) => {
+            if (!this._open) return;
+            if (e && e.type === 'scroll' && this.optionsEl?.contains(e.target)) return;
+            this.positionOptions();
+        };
+        window.addEventListener('resize', reposition);
+        window.addEventListener('scroll', reposition, true);
 
         this.d10El?.addEventListener('input', () => {
             this.sanitizeD10();
