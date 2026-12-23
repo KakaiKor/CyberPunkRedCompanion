@@ -8071,3 +8071,182 @@ body .skill-check-card .skill-check-diff-row.is-fail .dv-result {
     #char-main .dash-col-left #characterCardContainer .equipment-grid { order: 5; }
 }
 
+/* ============================================================
+   ИНТЕРАКТИВНЫЕ ПЛИТКИ VITALS
+   ПЗ → модалка урона/лечения · Человечность → терапия ·
+   Деньги → инвентарь · IP → развитие · Репутация → реакция NPC
+   ============================================================ */
+.cp-vitals button.cqs-chip {
+    appearance: none;
+    -webkit-appearance: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.cp-vitals button.cqs-chip:active {
+    transform: translateY(0) scale(.99);
+}
+.cp-vitals .cqs-chip:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+/* Репутация: плитка кликабельна, а ± меняют значение, не открывая модалку */
+.cp-vitals .cqs-chip.cqs-rep {
+    cursor: pointer;
+    padding-right: 62px;
+}
+.cp-vitals .cqs-rep-actions {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    z-index: 2;
+    display: inline-flex;
+    gap: 4px;
+}
+.cp-vitals .cqs-rep-step {
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: transparent;
+    color: var(--dim);
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    transition: color .15s, border-color .15s, background .15s, opacity .15s;
+}
+.cp-vitals .cqs-rep-step[data-rep-delta="-1"]:hover:not(:disabled) {
+    border-color: var(--hp);
+    background: rgba(255, 92, 119, .12);
+    color: var(--hp);
+}
+.cp-vitals .cqs-rep-step[data-rep-delta="1"]:hover:not(:disabled) {
+    border-color: var(--ok);
+    background: rgba(61, 220, 151, .12);
+    color: var(--ok);
+}
+.cp-vitals .cqs-rep-step:focus-visible {
+    outline: 1px solid var(--accent);
+    outline-offset: 1px;
+}
+.cp-vitals .cqs-rep-step:disabled {
+    opacity: .28;
+    cursor: not-allowed;
+}
+
+/* ============================================================
+   МОДАЛКА ПЗ: ПЕРЕКЛЮЧАТЕЛЬ УРОН / ЛЕЧЕНИЕ
+   ============================================================ */
+.dmg-dialog .dmg-mode-switch {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+}
+.dmg-dialog .dmg-mode-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 38px;
+    margin: 0;
+    padding: 0 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: 0;
+    background: rgba(255, 255, 255, .025);
+    color: var(--dim);
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: none;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%);
+    transition: background .18s, border-color .18s, color .18s;
+}
+.dmg-dialog .dmg-mode-btn .cpr-icon {
+    color: currentColor;
+    flex-shrink: 0;
+}
+.dmg-dialog .dmg-mode-btn:hover {
+    border-color: var(--dlg-color);
+    background: rgba(var(--dlg-rgb), .08);
+    color: var(--text);
+}
+.dmg-dialog .dmg-mode-btn:focus-visible {
+    outline: 1px solid var(--dlg-color);
+    outline-offset: 2px;
+}
+.dmg-dialog .dmg-mode-btn.is-active {
+    border-color: var(--dlg-color);
+    background: rgba(var(--dlg-rgb), .14);
+    color: var(--dlg-color);
+}
+#damageDialogLayer[data-mode="heal"],
+#damageDialogLayer[data-state="heal"],
+#damageDialogLayer[data-state="full"] {
+    --dlg-color: var(--ok);
+    --dlg-rgb: 61, 220, 151;
+}
+.dmg-dialog[data-mode="heal"] .dmg-input-prefix,
+.dmg-dialog[data-mode="heal"] .dmg-vitals-label .cpr-icon {
+    color: var(--ok);
+}
+
+/* ============================================================
+   ПЕРЕХОДЫ ИЗ ПЛИТОК: ЯКОРЯ И ПОДСВЕТКА ЦЕЛИ
+   ============================================================ */
+#char-inventory .inventory-header,
+#developmentContainer {
+    scroll-margin-top: 92px;
+}
+.therapy-panel.cqs-target-pulse {
+    animation: cqsTargetPulse 1.8s ease;
+}
+@keyframes cqsTargetPulse {
+    0%, 100% {
+        border-color: var(--line);
+        border-left-color: var(--accent);
+    }
+    25%, 60% {
+        border-color: var(--accent);
+        border-left-color: var(--accent);
+    }
+}
+
+@media (max-width: 700px) {
+    .cp-vitals .cqs-chip.cqs-rep {
+        padding-right: 58px;
+    }
+    .cp-vitals .cqs-rep-actions {
+        right: 8px;
+        bottom: 8px;
+        gap: 3px;
+    }
+    .cp-vitals .cqs-rep-step {
+        width: 17px;
+        height: 17px;
+        font-size: 11px;
+    }
+    .dmg-dialog .dmg-mode-btn {
+        height: 40px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cp-vitals .cqs-rep-step,
+    .dmg-dialog .dmg-mode-btn,
+    .therapy-panel.cqs-target-pulse {
+        transition: none;
+        animation: none;
+    }
+}
+

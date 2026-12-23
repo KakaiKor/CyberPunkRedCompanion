@@ -7,7 +7,7 @@ import { getHP } from '../utils.js';
 import { icon } from './ui/icons.js';
 import { dialogAlert } from './ui/dialog.js';
 import { computeHumanity } from './humanity-rules.js';
-import { showDamageOutcome } from './combat/damage-dialog.js';
+import { showDamageOutcome, openHpDialog } from './combat/damage-dialog.js';
 
 const SESSION_KEY = 'cpr_session_stats';
 
@@ -19,6 +19,16 @@ export class QuickStats {
         this.moneyEl = document.getElementById('cqsMoney');
         this.reputationEl = document.getElementById('cqsReputation');
         this.ipEl = document.getElementById('cqsIp');
+
+        // Плитки-действия
+        this.hpChipEl = this.hpEl?.closest('.cqs-chip');
+        this.humanityChipEl = this.humanityEl?.closest('.cqs-chip');
+        this.moneyChipEl = this.moneyEl?.closest('.cqs-chip');
+        this.reputationChipEl = this.reputationEl?.closest('.cqs-chip');
+        this.ipChipEl = this.ipEl?.closest('.cqs-chip');
+        this.repStepBtns = this.reputationChipEl
+            ? [...this.reputationChipEl.querySelectorAll('[data-rep-delta]')]
+            : [];
 
         // УДЧ — 6-й чипс (Шаг 3.2: вместо отдельного char-luck-bar)
         this.luckChipEl   = document.getElementById('cqsLuckChip');
@@ -122,6 +132,32 @@ export class QuickStats {
             this.applyHpDelta(body);
         });
 
+        // Плитки vitals: каждая ведёт к своему действию/разделу
+        this.hpChipEl?.addEventListener('click', () => this.openHpTileDialog());
+        this.humanityChipEl?.addEventListener('click', () => this.openTherapy());
+        this.moneyChipEl?.addEventListener('click', () => this.openInventory());
+        this.ipChipEl?.addEventListener('click', () => this.openDevelopment());
+
+        // Репутация: клик по плитке открывает реакцию NPC, кнопки ± меняют значение
+        this.reputationChipEl?.addEventListener('click', (e) => {
+            if (e.target.closest('[data-rep-delta]')) return;
+            this.openNpcReaction();
+        });
+        this.reputationChipEl?.addEventListener('keydown', (e) => {
+            if (e.target !== this.reputationChipEl) return;
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                this.openNpcReaction();
+            }
+        });
+        this.repStepBtns.forEach((btn) => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const delta = parseInt(btn.dataset.repDelta, 10) || 0;
+                this.adjustReputation(delta);
+            });
+        });
+
         // Синхронизация карточки
         this.syncBtn?.addEventListener('click', () => {
             if (window.characterHelper) {
@@ -163,6 +199,122 @@ export class QuickStats {
             e.stopPropagation();
             this.resetLuck();
         });
+    }
+
+    // ─── Действия плиток vitals ────────────────────────────────
+    requireCharacter() {
+        const char = loadCharacter();
+        if (!char) {
+            void dialogAlert('Сначала создайте или загрузите персонажа.', {
+                title: 'Персонаж не найден',
+                kind: 'warning'
+            });
+            return null;
+        }
+        return char;
+    }
+
+    getHpData(char) {
+        const body = (char.baseStats && char.baseStats.BODY) || char.BODY || 6;
+        const will = (char.baseStats && char.baseStats.WILL) || char.WILL || 6;
+        const maxHp = char.maxHp || getHP(body, will);
+        const currentHp = char.currentHp !== undefined ? char.currentHp : maxHp;
+        return { currentHp, maxHp };
+    }
+
+    prefersReducedMotion() {
+        return !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    }
+
+    navigateTo(tabId, subId) {
+        document.querySelector(`.main-tabs .tab-btn[data-tab="${tabId}"]`)?.click();
+        const pane = document.getElementById(tabId);
+        if (subId) {
+            pane?.querySelector(`.sub-tab-btn[data-sub="${subId}"]`)?.click();
+        }
+    }
+
+    scrollTargetIntoView(target, block = 'start') {
+        if (!target) {
+            window.scrollTo({ top: 0, behavior: this.prefersReducedMotion() ? 'auto' : 'smooth' });
+            return;
+        }
+        target.scrollIntoView({
+            behavior: this.prefersReducedMotion() ? 'auto' : 'smooth',
+            block
+        });
+    }
+
+    pulseTarget(target) {
+        if (!target) return;
+        target.classList.remove('cqs-target-pulse');
+        void target.offsetWidth;
+        target.classList.add('cqs-target-pulse');
+        const clear = () => target.classList.remove('cqs-target-pulse');
+        target.addEventListener('animationend', clear, { once: true });
+        setTimeout(clear, 2200);
+    }
+
+    async openHpTileDialog() {
+        const char = this.requireCharacter();
+        if (!char) return;
+        const { currentHp, maxHp } = this.getHpData(char);
+        const result = await openHpDialog({ currentHp, maxHp, initialMode: 'damage', allowHeal: true });
+        if (!result) return;
+        const delta = result.mode === 'heal' ? result.amount : -result.amount;
+        this.applyHpDelta(delta);
+    }
+
+    openTherapy() {
+        if (!this.requireCharacter()) return;
+        this.navigateTo('tab-character', 'char-inventory');
+        // Инвентарь перерисовывается по клику на под-вкладку — ищем панель после рендера.
+        setTimeout(() => {
+            const panel = document.querySelector('#inventoryContainer [data-therapy-panel]')
+                || document.querySelector('#shopContainer [data-therapy-panel]');
+            this.scrollTargetIntoView(panel, 'center');
+            this.pulseTarget(panel);
+        }, 60);
+    }
+
+    openInventory() {
+        if (!this.requireCharacter()) return;
+        this.navigateTo('tab-character', 'char-inventory');
+        setTimeout(() => {
+            const header = document.querySelector('#char-inventory .inventory-header');
+            this.scrollTargetIntoView(header || document.getElementById('char-inventory'), 'start');
+        }, 60);
+    }
+
+    openDevelopment() {
+        if (!this.requireCharacter()) return;
+        this.navigateTo('tab-character', 'char-development');
+        setTimeout(() => {
+            const container = document.getElementById('developmentContainer');
+            if (container && !container.children.length && typeof window.renderDevelopmentTab === 'function') {
+                window.renderDevelopmentTab();
+            }
+            this.scrollTargetIntoView(container, 'start');
+        }, 60);
+    }
+
+    openNpcReaction() {
+        if (!this.requireCharacter()) return;
+        if (window.characterHelper && typeof window.characterHelper.showReactionModal === 'function') {
+            window.characterHelper.showReactionModal();
+        }
+    }
+
+    adjustReputation(delta) {
+        const char = this.requireCharacter();
+        if (!char) return;
+        const current = Number.isFinite(Number(char.reputation)) ? Number(char.reputation) : 0;
+        const next = Math.max(-5, Math.min(10, current + delta));
+        if (next === current) return;
+        char.reputation = next;
+        saveCharacter(char);
+        // characterUpdated обновит плитку, карточку и ЮКИ
+        window.dispatchEvent(new Event('characterUpdated'));
     }
 
     // ─── Трата УДЧ ─────────────────────────────────────────
@@ -322,7 +474,15 @@ export class QuickStats {
 
         // ── Репутация ──
         if (this.reputationEl) {
-            this.reputationEl.textContent = `${char.reputation ?? 0}`;
+            const rep = Number.isFinite(Number(char.reputation)) ? Number(char.reputation) : 0;
+            this.reputationEl.textContent = `${rep}`;
+            if (this.reputationChipEl) {
+                this.reputationChipEl.setAttribute('aria-label', `Репутация ${rep}. Открыть реакцию NPC`);
+            }
+            this.repStepBtns.forEach((btn) => {
+                const delta = parseInt(btn.dataset.repDelta, 10) || 0;
+                btn.disabled = delta > 0 ? rep >= 10 : rep <= -5;
+            });
         }
 
         // ── IP ──
@@ -370,6 +530,10 @@ export class QuickStats {
         if (this.luckEl) this.luckEl.textContent = '—';
         if (this.luckChipEl) {
             this.luckChipEl.classList.remove('luck-low', 'luck-mid', 'cqs-critical');
+        }
+        this.repStepBtns.forEach((btn) => { btn.disabled = false; });
+        if (this.reputationChipEl) {
+            this.reputationChipEl.setAttribute('aria-label', 'Репутация. Открыть реакцию NPC');
         }
 
         // Прогресс-бары (Шаг 3.3)

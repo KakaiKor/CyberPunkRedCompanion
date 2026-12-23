@@ -196,26 +196,30 @@
                 <!-- ===== VITALS (6 ключевых показателей) ===== -->
                 <section class="vitals cp-vitals" aria-label="Ключевые показатели персонажа">
                     <div class="char-quick-stats" id="charQuickStats">
-                        <span class="cqs-chip cqs-hp" data-stat="hp" title="Пункты здоровья">
+                        <button type="button" class="cqs-chip cqs-hp" data-stat="hp" title="ПЗ: открыть урон или лечение" aria-label="Пункты здоровья: открыть урон или лечение">
                             <span class="cqs-icon"><span data-icon="heart" data-icon-size="14"></span></span>
                             <span class="cqs-value" id="cqsHp">—</span>
-                        </span>
-                        <span class="cqs-chip cqs-humanity" data-stat="humanity" title="Человечность">
+                        </button>
+                        <button type="button" class="cqs-chip cqs-humanity" data-stat="humanity" title="Человечность: перейти к терапии" aria-label="Человечность: перейти к терапии">
                             <span class="cqs-icon"><span data-icon="brain" data-icon-size="14"></span></span>
                             <span class="cqs-value" id="cqsHumanity">—</span>
-                        </span>
-                        <span class="cqs-chip cqs-money" data-stat="money" title="Деньги">
+                        </button>
+                        <button type="button" class="cqs-chip cqs-money" data-stat="money" title="Деньги: открыть инвентарь" aria-label="Деньги: открыть инвентарь">
                             <span class="cqs-icon"><span data-icon="dollar" data-icon-size="14"></span></span>
                             <span class="cqs-value" id="cqsMoney">—</span>
-                        </span>
-                        <span class="cqs-chip cqs-rep" data-stat="reputation" title="Репутация">
+                        </button>
+                        <div class="cqs-chip cqs-rep" data-stat="reputation" role="button" tabindex="0" title="Репутация: открыть реакцию NPC" aria-label="Репутация. Открыть реакцию NPC">
                             <span class="cqs-icon"><span data-icon="megaphone" data-icon-size="14"></span></span>
                             <span class="cqs-value" id="cqsReputation">—</span>
-                        </span>
-                        <span class="cqs-chip cqs-ip" data-stat="ip" title="Очки развития">
+                            <span class="cqs-rep-actions">
+                                <button type="button" class="cqs-rep-step" data-rep-delta="-1" title="Понизить репутацию" aria-label="Понизить репутацию">−</button>
+                                <button type="button" class="cqs-rep-step" data-rep-delta="1" title="Повысить репутацию" aria-label="Повысить репутацию">+</button>
+                            </span>
+                        </div>
+                        <button type="button" class="cqs-chip cqs-ip" data-stat="ip" title="IP: перейти в развитие" aria-label="Очки развития: перейти в развитие">
                             <span class="cqs-icon"><span data-icon="sparkles" data-icon-size="14"></span></span>
                             <span class="cqs-value" id="cqsIp">—</span>
-                        </span>
+                        </button>
                         <span class="cqs-chip cqs-luck" data-stat="luck" id="cqsLuckChip"
                               title="УДЧ: клик — потратить 1 · ↺ — восстановить до максимума">
                             <span class="cqs-icon"><span data-icon="dice" data-icon-size="14"></span></span>

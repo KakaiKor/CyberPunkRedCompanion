@@ -5,7 +5,28 @@
 import { icon } from '../ui/icons.js';
 import { dialogAlert } from '../ui/dialog.js';
 
-const PRESETS = [5, 10, 15, 20];
+const MODE_PRESETS = {
+    damage: [5, 10, 15, 20],
+    heal: [1, 5, 10]
+};
+const MODE_UI = {
+    damage: {
+        title: 'Получить урон',
+        icon: 'explosion',
+        fieldLabel: 'Сколько урона получить?',
+        prefix: '−',
+        previewLabel: 'После урона',
+        confirmText: 'Применить урон'
+    },
+    heal: {
+        title: 'Восстановить ПЗ',
+        icon: 'heart',
+        fieldLabel: 'Сколько ПЗ восстановить?',
+        prefix: '+',
+        previewLabel: 'После лечения',
+        confirmText: 'Восстановить ПЗ'
+    }
+};
 
 let active = null;
 let lastFocused = null;
@@ -65,7 +86,41 @@ export function calcDamageState({ currentHp, maxHp, damage }) {
         }
     }
 
-    return { max, current, damage: dmg, severe, nextHp, valid, state, status, note, mortal, severeNow };
+    return { max, current, damage: dmg, amount: dmg, severe, nextHp, valid, state, status, note, mortal, severeNow };
+}
+
+export function calcHealState({ currentHp, maxHp, amount }) {
+    const max = Math.max(1, clampInt(maxHp));
+    const current = Math.max(0, Math.min(max, clampInt(currentHp)));
+    const amt = clampInt(amount);
+    const missing = max - current;
+
+    if (missing <= 0) {
+        return {
+            max, current, amount: amt, nextHp: max, valid: false, state: 'full',
+            status: 'ПЗ на максимуме',
+            note: 'Здоровье уже полностью восстановлено — лечение не требуется.'
+        };
+    }
+    if (amt <= 0) {
+        return {
+            max, current, amount: amt, nextHp: current, valid: false, state: 'idle',
+            status: 'Введите лечение',
+            note: 'Укажите целое число больше нуля или выберите быстрый пресет.'
+        };
+    }
+
+    const nextHp = Math.min(max, current + amt);
+    const restored = nextHp - current;
+    const full = nextHp >= max;
+    return {
+        max, current, amount: amt, nextHp, valid: true,
+        state: full ? 'full' : 'heal',
+        status: full ? 'Полное восстановление' : 'Лечение',
+        note: full
+            ? `ПЗ восстановятся до максимума: +${restored} (${current} → ${max}).`
+            : `Будет восстановлено ${restored} ПЗ (${current} → ${nextHp}).`
+    };
 }
 
 function focusables(root) {
@@ -93,11 +148,11 @@ function closeDamageDialog(result) {
 }
 
 /**
- * Открывает модалку ввода урона.
- * @param {{ currentHp: number, maxHp: number }} options
- * @returns {Promise<number|null>} введённый урон или null при отмене
+ * Открывает модалку работы с ПЗ. По умолчанию доступны и урон, и лечение.
+ * @param {{ currentHp: number, maxHp: number, initialMode?: 'damage'|'heal', allowHeal?: boolean }} options
+ * @returns {Promise<{ mode: 'damage'|'heal', amount: number, state: string }|null>}
  */
-export function openDamageDialog({ currentHp, maxHp }) {
+export function openHpDialog({ currentHp, maxHp, initialMode = 'damage', allowHeal = true }) {
     if (active) closeDamageDialog(null);
 
     const layer = ensureLayer();
@@ -107,21 +162,27 @@ export function openDamageDialog({ currentHp, maxHp }) {
 
     return new Promise((resolve) => {
         const totalSevere = Math.ceil(max / 2);
+        const missingHp = Math.max(0, max - current);
         active = { layer, resolve };
 
         layer.innerHTML = `
             <div class="cpr-dialog-backdrop" data-dmg-backdrop></div>
-            <div class="cpr-dialog dmg-dialog" role="dialog" aria-modal="true" aria-labelledby="dmgDialogTitle" aria-describedby="dmgDialogNote" data-kind="damage" data-state="idle">
+            <div class="cpr-dialog dmg-dialog" role="dialog" aria-modal="true" aria-labelledby="dmgDialogTitle" aria-describedby="dmgDialogNote" data-kind="damage" data-mode="${allowHeal ? initialMode : 'damage'}" data-state="idle">
                 <span class="cpr-dialog-glow" aria-hidden="true"></span>
                 <header class="cpr-dialog-head">
-                    <span class="cpr-dialog-icon" aria-hidden="true">${icon('explosion', { size: 20 })}</span>
+                    <span class="cpr-dialog-icon" aria-hidden="true">${icon(allowHeal && initialMode === 'heal' ? 'heart' : 'explosion', { size: 20 })}</span>
                     <div class="cpr-dialog-heading">
                         <span class="cpr-dialog-eyebrow">${icon('heart', { size: 11 })} Cyberpunk RED · Состояние</span>
-                        <h3 class="cpr-dialog-title" id="dmgDialogTitle">Получить урон</h3>
+                        <h3 class="cpr-dialog-title" id="dmgDialogTitle">${allowHeal && initialMode === 'heal' ? 'Восстановить ПЗ' : 'Получить урон'}</h3>
                     </div>
                     <button type="button" class="cpr-dialog-close" data-dmg-cancel aria-label="Закрыть">${icon('x', { size: 16 })}</button>
                 </header>
                 <div class="cpr-dialog-body dmg-body">
+                    ${allowHeal ? `
+                    <div class="dmg-mode-switch" role="tablist" aria-label="Действие с ПЗ">
+                        <button type="button" class="dmg-mode-btn" role="tab" data-dmg-mode="damage" aria-selected="false">${icon('explosion', { size: 13 })} Урон</button>
+                        <button type="button" class="dmg-mode-btn" role="tab" data-dmg-mode="heal" aria-selected="false">${icon('heart', { size: 13 })} Лечение</button>
+                    </div>` : ''}
                     <div class="dmg-vitals">
                         <div class="dmg-vitals-top">
                             <span class="dmg-vitals-label">${icon('heart', { size: 12 })} ПЗ персонажа</span>
@@ -144,9 +205,7 @@ export function openDamageDialog({ currentHp, maxHp }) {
                             <span class="dmg-input-suffix">ПЗ</span>
                         </div>
                     </label>
-                    <div class="dmg-presets" role="group" aria-label="Быстрый выбор урона">
-                        ${PRESETS.map((n) => `<button type="button" class="dmg-preset" data-dmg-preset="${n}">−${n}</button>`).join('')}
-                    </div>
+                    <div class="dmg-presets" role="group" aria-label="Быстрый выбор"></div>
                     <div class="dmg-preview" data-dmg-preview data-state="idle" aria-live="polite">
                         <div class="dmg-preview-main">
                             <span class="dmg-preview-label">После урона</span>
@@ -172,12 +231,44 @@ export function openDamageDialog({ currentHp, maxHp }) {
         const statusText = layer.querySelector('[data-dmg-status-text]');
         const noteEl = layer.querySelector('[data-dmg-note]');
         const confirmBtn = layer.querySelector('[data-dmg-confirm]');
-        const presetBtns = [...layer.querySelectorAll('[data-dmg-preset]')];
+        const presetsEl = layer.querySelector('.dmg-presets');
+        const titleEl = layer.querySelector('#dmgDialogTitle');
+        const headerIconEl = layer.querySelector('.cpr-dialog-icon');
+        const fieldLabelEl = layer.querySelector('.dmg-field-label');
+        const prefixEl = layer.querySelector('.dmg-input-prefix');
+        const previewLabelEl = layer.querySelector('.dmg-preview-label');
+        const modeBtns = [...layer.querySelectorAll('[data-dmg-mode]')];
 
-        let currentState = calcDamageState({ currentHp: current, maxHp: max, damage: 0 });
+        let currentMode = allowHeal && initialMode === 'heal' ? 'heal' : 'damage';
+        let currentState = null;
 
-        const applyState = (damageValue) => {
-            const state = calcDamageState({ currentHp: current, maxHp: max, damage: damageValue });
+        const buildPresets = () => {
+            if (currentMode === 'heal') {
+                const items = [];
+                for (const n of MODE_PRESETS.heal) {
+                    if (n < missingHp) items.push({ value: n, label: `+${n}`, title: `Восстановить ${n} ПЗ` });
+                }
+                if (missingHp > 0) {
+                    items.push({ value: missingHp, label: 'Макс', title: `Восстановить до максимума (+${missingHp} ПЗ)` });
+                }
+                return items;
+            }
+            return MODE_PRESETS.damage.map((n) => ({ value: n, label: `−${n}`, title: `Получить ${n} урона` }));
+        };
+
+        const renderPresets = () => {
+            const items = buildPresets();
+            presetsEl.innerHTML = items.length
+                ? items.map((item) => `<button type="button" class="dmg-preset" data-dmg-preset="${item.value}" title="${item.title}">${item.label}</button>`).join('')
+                : '';
+            presetsEl.setAttribute('aria-label', currentMode === 'heal' ? 'Быстрый выбор лечения' : 'Быстрый выбор урона');
+        };
+
+        const applyState = (amountValue) => {
+            const amount = Math.max(0, Math.floor(Number(amountValue) || 0));
+            const state = currentMode === 'heal'
+                ? calcHealState({ currentHp: current, maxHp: max, amount })
+                : calcDamageState({ currentHp: current, maxHp: max, damage: amount });
             currentState = state;
             dialog.dataset.state = state.state;
             layer.dataset.state = state.state;
@@ -187,7 +278,12 @@ export function openDamageDialog({ currentHp, maxHp }) {
             if (statusText) statusText.textContent = state.status;
             if (statusDot) {
                 const statusIcon = statusDot.querySelector('.cpr-icon');
-                const iconName = state.state === 'mortal' ? 'skull' : state.state === 'severe' ? 'zap' : state.state === 'ok' ? 'check' : 'activity';
+                let iconName = 'activity';
+                if (currentMode === 'heal') {
+                    iconName = state.state === 'full' ? 'check' : state.state === 'heal' ? 'heart' : 'activity';
+                } else {
+                    iconName = state.state === 'mortal' ? 'skull' : state.state === 'severe' ? 'zap' : state.state === 'ok' ? 'check' : 'activity';
+                }
                 if (statusIcon) {
                     const next = document.createElement('span');
                     next.innerHTML = icon(iconName, { size: 11 });
@@ -196,20 +292,51 @@ export function openDamageDialog({ currentHp, maxHp }) {
             }
             if (noteEl) noteEl.textContent = state.note;
             confirmBtn.disabled = !state.valid;
-            presetBtns.forEach((btn) => {
-                btn.classList.toggle('is-active', state.valid && Number(btn.dataset.dmgPreset) === state.damage);
+            presetsEl.querySelectorAll('[data-dmg-preset]').forEach((btn) => {
+                btn.classList.toggle('is-active', state.valid && Number(btn.dataset.dmgPreset) === state.amount);
             });
         };
 
+        const setMode = (mode, { focusInput = false } = {}) => {
+            if (!allowHeal) mode = 'damage';
+            currentMode = mode === 'heal' ? 'heal' : 'damage';
+            const ui = MODE_UI[currentMode];
+            dialog.dataset.mode = currentMode;
+            layer.dataset.mode = currentMode;
+            modeBtns.forEach((btn) => {
+                const active = btn.dataset.dmgMode === currentMode;
+                btn.classList.toggle('is-active', active);
+                btn.setAttribute('aria-selected', active ? 'true' : 'false');
+            });
+            if (titleEl) titleEl.textContent = ui.title;
+            if (headerIconEl) headerIconEl.innerHTML = icon(ui.icon, { size: 20 });
+            if (fieldLabelEl) fieldLabelEl.textContent = ui.fieldLabel;
+            if (prefixEl) prefixEl.textContent = ui.prefix;
+            if (previewLabelEl) previewLabelEl.textContent = ui.previewLabel;
+            confirmBtn.innerHTML = `${icon(ui.icon, { size: 14 })} ${ui.confirmText}`;
+            input.value = '';
+            input.placeholder = '0';
+            renderPresets();
+            applyState(0);
+            if (focusInput) {
+                requestAnimationFrame(() => {
+                    input.focus({ preventScroll: true });
+                    input.select?.();
+                });
+            }
+        };
+
         const confirm = () => {
-            if (!currentState.valid) return;
-            const value = currentState.damage;
-            closeDamageDialog(value);
+            if (!currentState || !currentState.valid) return;
+            closeDamageDialog({
+                mode: currentMode,
+                amount: currentState.amount,
+                state: currentState.state
+            });
         };
 
         input.addEventListener('input', () => {
             const raw = input.value.trim();
-            presetBtns.forEach((b) => b.classList.remove('is-active'));
             applyState(raw === '' ? 0 : parseInt(raw, 10));
         });
 
@@ -220,13 +347,25 @@ export function openDamageDialog({ currentHp, maxHp }) {
             }
         });
 
-        presetBtns.forEach((btn) => {
-            btn.addEventListener('click', () => {
-                const value = Number(btn.dataset.dmgPreset) || 0;
-                input.value = String(value);
-                applyState(value);
-                input.focus({ preventScroll: true });
-                input.select?.();
+        presetsEl.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-dmg-preset]');
+            if (!btn) return;
+            const value = Number(btn.dataset.dmgPreset) || 0;
+            input.value = String(value);
+            applyState(value);
+            input.focus({ preventScroll: true });
+            input.select?.();
+        });
+
+        modeBtns.forEach((btn, idx) => {
+            btn.addEventListener('click', () => setMode(btn.dataset.dmgMode, { focusInput: true }));
+            btn.addEventListener('keydown', (e) => {
+                if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+                e.preventDefault();
+                const dir = e.key === 'ArrowRight' ? 1 : -1;
+                const nextBtn = modeBtns[(idx + dir + modeBtns.length) % modeBtns.length];
+                setMode(nextBtn.dataset.dmgMode);
+                nextBtn.focus({ preventScroll: true });
             });
         });
 
@@ -262,13 +401,23 @@ export function openDamageDialog({ currentHp, maxHp }) {
         document.addEventListener('keydown', keyHandler, true);
 
         document.documentElement.classList.add('cpr-dialog-open');
+        setMode(currentMode);
         layer.hidden = false;
-        applyState(0);
         requestAnimationFrame(() => {
             input.focus({ preventScroll: true });
             input.select?.();
         });
     });
+}
+
+/**
+ * Открывает модалку ввода урона (совместимый API для карточки персонажа).
+ * @param {{ currentHp: number, maxHp: number }} options
+ * @returns {Promise<number|null>} введённый урон или null при отмене
+ */
+export async function openDamageDialog({ currentHp, maxHp }) {
+    const result = await openHpDialog({ currentHp, maxHp, initialMode: 'damage', allowHeal: false });
+    return result ? result.amount : null;
 }
 
 /**
