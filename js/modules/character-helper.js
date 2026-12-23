@@ -858,6 +858,10 @@ ${penaltyDisplay}
     const nameSpan = card.querySelector('[data-field="name"]');
     const roleSpan = card.querySelector('[data-field="role"]');
     if (!nameSpan || !roleSpan) return;
+    if (!nameSpan.querySelector('input')) {
+        const currentName = (nameSpan.textContent || '').trim();
+        nameSpan.innerHTML = `<input type="text" class="edit-name" value="${this.escapeAttr(currentName)}" maxlength="60" placeholder="Имя персонажа">`;
+    }
     const currentRole = roleSpan.innerText;
     roleSpan.innerHTML = `<select class="edit-select">${this.getRoleOptions(currentRole)}</select>`;
 
@@ -1033,10 +1037,9 @@ ${penaltyDisplay}
 
     // Получаем остальные данные из карточки
     const cardDiv = card.closest('.character-card');
-    let newName = cardDiv?.getAttribute('data-name') || 'Безымянный';
-    if (!newName || newName === 'Безымянный') {
-        newName = card.querySelector('.character-name')?.innerText || 'Безымянный';
-    }
+    const nameInput = card.querySelector('.edit-name');
+    let newName = (nameInput?.value || '').trim();
+    if (!newName) newName = cardDiv?.getAttribute('data-name') || 'Безымянный';
     const roleSelect = card.querySelector('[data-field="role"] select');
     const newRole = roleSelect ? roleSelect.value : "Соло";
 

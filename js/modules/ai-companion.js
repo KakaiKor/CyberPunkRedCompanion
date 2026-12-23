@@ -595,7 +595,8 @@ export class AICompanion {
         attachEvents() {
         // Клик по блоку — новая реплика (но не по кнопкам совета)
         this.root.addEventListener('click', (e) => {
-            if (e.target.closest('.ai-tip-box') || e.target.closest('.ai-tip-btn')) return;
+            // Инструменты и совет не должны менять реплику при клике.
+            if (e.target.closest('.ai-tip-box') || e.target.closest('.ai-tip-btn') || e.target.closest('.ai-tools')) return;
             this.say(pickRandom(QUOTES.click), 'active');
         });
 
@@ -1074,7 +1075,7 @@ export class AICompanion {
         const { ref, bonus } = this.getInitData();
         if (!this.initFormula) return;
         const bonusText = bonus > 0 ? ` + ${bonus}` : '';
-        this.initFormula.textContent = `РЕФ ${ref}${bonusText} + d10 = ${ref + bonus}`;
+        this.initFormula.textContent = `РЕФ ${ref}${bonusText} + d10`;
     }
 
     // Возвращает финальный РЕФ и бонус к инициативе
@@ -1119,6 +1120,10 @@ export class AICompanion {
 
         // В лог
                const bonusText = bonus > 0 ? ` + ${bonus}` : '';
+        // В свёрнутой строке показываем последний бросок, а не базовое значение.
+        if (this.initFormula) {
+            this.initFormula.textContent = `РЕФ ${ref}${bonusText} + d10 ${d10} = ${total}`;
+        }
         this.addLog(`Инициатива → ${total} (РЕФ ${ref}${bonusText} + d10 ${d10})`);
         // ЮКИ комментирует
         if (d10 === 10) this.say('Джекпот! Инициатива на максимуме.', 'active');

@@ -7750,3 +7750,301 @@ body .skill-check-card .skill-check-diff-row.is-fail .dv-result {
     }
 }
 
+/* ============================================================
+   DASHBOARD RECOMPOSITION
+   Единая карточка состояния, компактные действия hero и
+   раскрывающиеся инструменты ЮКИ.
+   ============================================================ */
+
+/* --- Hero: компактные иконки экспорта/импорта --- */
+#char-main .hero-actions .icon-only {
+    flex: 0 0 40px;
+    width: 40px;
+    padding: 0;
+}
+
+/* --- Карточка «Состояние»: бары, действия и характеристики --- */
+#char-main .state-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+#char-main .state-card .state-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 0;
+}
+#char-main .state-card .state-card-head h3 {
+    margin: 0;
+}
+#char-main .state-card-session {
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--faint);
+    letter-spacing: .02em;
+}
+#char-main .state-card-session > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+}
+#char-main .state-card-session svg {
+    width: 12px;
+    height: 12px;
+}
+
+#char-main .state-bars {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin: 0;
+    padding: 12px 14px;
+}
+#char-main .state-bars .csb-bar {
+    height: 7px;
+}
+
+#char-main .state-quick-actions {
+    display: grid;
+    grid-template-columns: 54px 54px 54px minmax(0, 1fr);
+    gap: 8px;
+    margin: 0;
+}
+#char-main .state-quick-actions .qa-btn {
+    min-width: 0;
+    height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 10px;
+}
+#char-main .state-quick-actions .qa-heal-lg {
+    width: 100%;
+}
+
+#char-main .state-stats-block {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border-soft);
+}
+#char-main .state-subhead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--dim);
+}
+#char-main .state-subhead > span:first-child {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+#char-main .state-subhead-hint {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: .06em;
+    color: var(--faint);
+}
+#char-main .state-card .cc-stats-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+#char-main .state-card .cc-stat-row {
+    padding: 9px 8px;
+}
+
+/* Служебные поля совместимости не занимают место и не ловят фокус */
+#char-main .state-compat {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+    pointer-events: none;
+}
+#char-main .state-compat input,
+#char-main .state-compat select,
+#char-main .state-compat button {
+    width: 1px !important;
+    height: 1px !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    opacity: 0;
+}
+
+/* --- Редактирование имени в большой карточке --- */
+.character-card .edit-name {
+    width: 100%;
+    max-width: 260px;
+    padding: 4px 8px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 20px;
+    font-weight: 700;
+}
+
+/* --- ЮКИ: компактные раскрывающиеся инструменты --- */
+#aiCompanion .ai-tools {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 10px;
+    cursor: default;
+}
+#aiCompanion .ai-tool {
+    border: 1px solid var(--border-soft);
+    border-radius: 10px;
+    background: rgba(10, 14, 22, .45);
+    transition: border-color .15s, background .15s;
+}
+#aiCompanion .ai-tool[open] {
+    border-color: var(--border);
+    background: rgba(14, 19, 29, .72);
+}
+#aiCompanion .ai-tool.ds-penalty-active {
+    border-color: rgba(255, 92, 119, .45);
+    background: rgba(255, 60, 95, .08);
+}
+#aiCompanion .ai-tool.ds-penalty-critical {
+    border-color: rgba(255, 60, 95, .7);
+    background: rgba(255, 60, 95, .14);
+}
+#aiCompanion .ai-tool-summary {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 9px 12px;
+    cursor: pointer;
+    user-select: none;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--dim);
+    transition: color .15s, background .15s;
+}
+#aiCompanion .ai-tool-summary::-webkit-details-marker {
+    display: none;
+}
+#aiCompanion .ai-tool-summary::after {
+    content: "";
+    width: 6px;
+    height: 6px;
+    flex-shrink: 0;
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    transform: rotate(-45deg);
+    opacity: .7;
+    transition: transform .18s;
+}
+#aiCompanion .ai-tool[open] .ai-tool-summary::after {
+    transform: rotate(45deg);
+}
+#aiCompanion .ai-tool-summary:hover {
+    color: var(--text);
+    background: rgba(255, 255, 255, .03);
+}
+#aiCompanion .ai-tool-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+}
+#aiCompanion .ai-tool-title svg {
+    width: 14px;
+    height: 14px;
+}
+#aiCompanion .ai-tool-meta {
+    margin-left: auto;
+    min-width: 0;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--faint);
+    white-space: nowrap;
+}
+#aiCompanion .ai-tool-body {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 0 12px 12px;
+    cursor: default;
+}
+#aiCompanion .ai-tool-body .ai-log-list {
+    flex: 1 1 100%;
+    width: 100%;
+    max-height: 150px;
+}
+#aiCompanion .ai-log-clear {
+    width: auto;
+    height: 28px;
+    margin-left: auto;
+    padding: 0 10px;
+    gap: 6px;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+}
+#aiCompanion .ai-tool .skill-info-icon {
+    margin-left: 4px;
+    vertical-align: middle;
+}
+
+@media (max-width: 700px) {
+    #char-main .state-bars {
+        grid-template-columns: 1fr;
+        gap: 10px;
+        padding: 10px 12px;
+    }
+    #char-main .state-quick-actions {
+        grid-template-columns: 46px 46px 46px minmax(0, 1fr);
+        gap: 6px;
+    }
+    #char-main .state-card-session {
+        gap: 10px;
+        font-size: 10px;
+    }
+    #char-main .hero-actions .icon-only {
+        flex: 0 0 36px;
+        width: 36px;
+        height: 36px;
+    }
+    #aiCompanion .ai-tool-meta {
+        font-size: 10px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #aiCompanion .ai-tool,
+    #aiCompanion .ai-tool-summary,
+    #aiCompanion .ai-tool-summary::after {
+        transition: none;
+    }
+}
+
