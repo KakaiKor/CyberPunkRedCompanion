@@ -32,6 +32,7 @@ import { getCharacterWithIP, upgradeSkill, upgradeRoleRank, getUpgradeableSkills
 import { initTooltipPositioning } from './modules/ui/tooltip-positioner.js';
 import { SkillCheckCalculator } from './modules/skill-check.js';
 import { QuickStats } from './modules/quick-stats.js';
+import { CharacterGoals } from './modules/character-goals.js';
 import { initCharacterEmptyState } from './modules/character-empty-state.js';
 import { AICompanion } from './modules/ai-companion.js';
 import { TraumaTracker } from './modules/combat/trauma-tracker.js';
@@ -180,6 +181,7 @@ document.addEventListener('DOMContentLoaded', () => {
     window.gmVisArchUI = new NetArchitectureUI('gmVisArchitectureContainer', true);
     window.skillCheckCalc = new SkillCheckCalculator();
     window.quickStats = new QuickStats();
+    window.characterGoals = new CharacterGoals();
     window.characterEmptyState = initCharacterEmptyState();
     // Привязка кнопки генерации архитектуры (в новой вкладке)
     // Привязка кнопок

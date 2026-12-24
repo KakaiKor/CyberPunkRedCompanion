@@ -253,22 +253,31 @@
 
                 <div class="card-grid">
                     <div class="dash-col-left">
-                    <div class="card state-card">
+                    <div class="card state-card goals-card">
                         <div class="state-card-head">
-                            <h3><span data-icon="activity" data-icon-size="16"></span> Состояние</h3>
+                            <h3><span data-icon="target" data-icon-size="16"></span> Цели</h3>
                             <div class="state-card-session" id="charSessionStats">
                                 <span title="Время с начала сессии"><span data-icon="activity" data-icon-size="12"></span> <span id="sessionTime">0ч 00мин</span></span>
                                 <span title="Количество бросков за сессию"><span data-icon="dice" data-icon-size="12"></span> Бросков: <span id="sessionRolls">0</span></span>
                             </div>
                         </div>
 
-                        <!-- ===== БЫСТРЫЕ ДЕЙСТВИЯ С ПЗ ===== -->
-                        <div class="char-quick-actions state-quick-actions">
-                            <button type="button" class="qa-btn qa-dmg" data-hp-delta="-5" title="Получить 5 урона">−5</button>
-                            <button type="button" class="qa-btn qa-dmg" data-hp-delta="-1" title="Получить 1 урон">−1</button>
-                            <button type="button" class="qa-btn qa-heal" data-hp-delta="+1" title="Восстановить 1 ПЗ">+1</button>
-                            <button type="button" class="qa-btn qa-heal-lg" id="qaHealFull" title="Полное лечение на ТЕЛО ПЗ"><span data-icon="pill" data-icon-size="14"></span> Лечение</button>
+                        <!-- ===== ЦЕЛИ ПЕРСОНАЖА ===== -->
+                        <div class="goals-progress" id="charGoalsProgress" hidden>
+                            <div class="goals-progress-meta">
+                                <span>Выполнено</span>
+                                <span id="charGoalsCount">0 / 0</span>
+                            </div>
+                            <div class="goals-progress-track">
+                                <span class="goals-progress-fill" id="charGoalsBar"></span>
+                            </div>
                         </div>
+                        <ul class="goals-list" id="charGoalsList" aria-label="Цели персонажа"></ul>
+                        <p class="goals-empty" id="charGoalsEmpty">Целей пока нет — добавьте первую.</p>
+                        <form class="goals-add" id="charGoalsForm" autocomplete="off">
+                            <input type="text" class="goals-input" id="charGoalsInput" maxlength="160" placeholder="Новая цель…" aria-label="Новая цель">
+                            <button type="submit" class="goals-add-btn" id="charGoalsAddBtn" title="Добавить цель" aria-label="Добавить цель"><span data-icon="plus" data-icon-size="14"></span></button>
+                        </form>
 
                         <!-- Служебные поля совместимости: имя и роль редактируются в карточке -->
                         <div class="state-compat" aria-hidden="true">

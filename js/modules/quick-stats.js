@@ -1,5 +1,5 @@
 // js/modules/quick-stats.js
-// Мини-статус-бар, пул УДЧ, быстрые действия с ПЗ и счётчик сессии.
+// Мини-статус-бар, пул УДЧ и счётчик сессии.
 // Страница «Персонаж → Основное».
 
 import { loadCharacter, saveCharacter } from '../storage.js';
@@ -36,10 +36,6 @@ export class QuickStats {
         this.luckChipEl   = document.getElementById('cqsLuckChip');
         this.luckEl       = document.getElementById('cqsLuck');
         this.luckResetBtn = document.getElementById('cqsLuckResetBtn');
-
-        // Быстрые действия с ПЗ
-        this.hpDeltaBtns = document.querySelectorAll('.qa-btn[data-hp-delta]');
-        this.healFullBtn = document.getElementById('qaHealFull');
 
         // Кнопки карточки
         this.syncBtn = document.getElementById('syncCardBtn');
@@ -112,22 +108,6 @@ export class QuickStats {
 
     // ─── Обработчики ───────────────────────────────────────────
     attachEvents() {
-        // Быстрые действия с ПЗ
-        this.hpDeltaBtns.forEach(btn => {
-            btn.addEventListener('click', () => {
-                const delta = parseInt(btn.dataset.hpDelta) || 0;
-                this.applyHpDelta(delta);
-            });
-        });
-
-        // Полное лечение
-        this.healFullBtn?.addEventListener('click', () => {
-            const char = loadCharacter();
-            if (!char) return;
-            const body = (char.baseStats && char.baseStats.BODY) || char.BODY || 6;
-            this.applyHpDelta(body);
-        });
-
         // Плитки vitals: каждая ведёт к своему действию/разделу
         this.hpChipEl?.addEventListener('click', () => this.openHpTileDialog());
         this.humanityChipEl?.addEventListener('click', () => this.openTherapy());
