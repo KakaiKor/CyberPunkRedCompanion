@@ -922,20 +922,34 @@
                 </div>
             </div>
         </div>
-        <!-- Панель GM (оставлена без изменений, приведены основные блоки для краткости) -->
+        <!-- Панель Мастера: инструменты, сгруппированные по задачам -->
         <div id="tab-gm" class="main-pane">
-            <div class="sub-tabs">
-                <button class="sub-tab-btn active" data-sub="gm-npc"><span data-icon="users" data-icon-size="16"></span> NPC</button>
-                <button class="sub-tab-btn" data-sub="gm-group"><span data-icon="users" data-icon-size="16"></span> Группа</button>
-                <button class="sub-tab-btn" data-sub="gm-contract-advanced"><span data-icon="clipboard" data-icon-size="16"></span> Контракты</button>
-                <button class="sub-tab-btn" data-sub="gm-scream"><span data-icon="scrollText" data-icon-size="16"></span> Скримлист</button>
-                <button class="sub-tab-btn" data-sub="gm-story-generator"><span data-icon="bookOpen" data-icon-size="16"></span> Генератор сценариев</button>
-                <button class="sub-tab-btn" data-sub="gm-psycho"><span data-icon="brain" data-icon-size="16"></span> Киберпсихоз</button>
-                <button class="sub-tab-btn" data-sub="gm-net"><span data-icon="map" data-icon-size="16"></span> Архитектура сети</button>
-                <button class="sub-tab-btn" data-sub="gm-mooks"><span data-icon="skull" data-icon-size="16"></span> Пушечное мясо</button>
-                <button class="sub-tab-btn" data-sub="gm-encounters"><span data-icon="mapPin" data-icon-size="16"></span> Случайные встречи</button>
-                <button class="sub-tab-btn" data-sub="gm-rumor"><span data-icon="messageSquare" data-icon-size="16"></span> Слухи & Крючки</button>
-                <button class="sub-tab-btn" data-sub="gm-development"><span data-icon="sparkles" data-icon-size="16"></span> Развитие (IP)</button>
+            <div class="sub-tabs gm-sub-tabs" role="tablist" aria-label="Инструменты мастера">
+                <div class="gm-tab-group" role="group" aria-label="Персонажи">
+                    <span class="gm-tab-group-label">Персонажи</span>
+                    <div class="gm-tab-group-items">
+                        <button class="sub-tab-btn active" data-sub="gm-npc"><span data-icon="users" data-icon-size="16"></span> NPC</button>
+                        <button class="sub-tab-btn" data-sub="gm-group"><span data-icon="users" data-icon-size="16"></span> Группа</button>
+                        <button class="sub-tab-btn" data-sub="gm-mooks"><span data-icon="skull" data-icon-size="16"></span> Противники</button>
+                    </div>
+                </div>
+                <div class="gm-tab-group" role="group" aria-label="Сюжет и мир">
+                    <span class="gm-tab-group-label">Сюжет и мир</span>
+                    <div class="gm-tab-group-items">
+                        <button class="sub-tab-btn" data-sub="gm-story-generator"><span data-icon="bookOpen" data-icon-size="16"></span> Сценарии</button>
+                        <button class="sub-tab-btn" data-sub="gm-contract-advanced"><span data-icon="clipboard" data-icon-size="16"></span> Контракты</button>
+                        <button class="sub-tab-btn" data-sub="gm-rumor"><span data-icon="messageSquare" data-icon-size="16"></span> Слухи и крючки</button>
+                        <button class="sub-tab-btn" data-sub="gm-scream"><span data-icon="scrollText" data-icon-size="16"></span> Скримлист</button>
+                        <button class="sub-tab-btn" data-sub="gm-encounters"><span data-icon="mapPin" data-icon-size="16"></span> Случайные встречи</button>
+                    </div>
+                </div>
+                <div class="gm-tab-group" role="group" aria-label="Инструменты">
+                    <span class="gm-tab-group-label">Инструменты</span>
+                    <div class="gm-tab-group-items">
+                        <button class="sub-tab-btn" data-sub="gm-net"><span data-icon="map" data-icon-size="16"></span> Архитектура сети</button>
+                        <button class="sub-tab-btn" data-sub="gm-psycho"><span data-icon="brain" data-icon-size="16"></span> Киберпсихоз</button>
+                    </div>
+                </div>
             </div>
             <div id="gm-story-generator" class="sub-pane">
                 <div class="card">
@@ -978,27 +992,11 @@
                         <button id="saveStoryToCampaignBtn" class="btn-secondary" style="display:none;">💾 Сохранить в
                             кампанию</button>
                     </div>
-                    <div class="control-group">
-                        <label>Тип награды:</label>
-                        <select id="contractRewardType">
-                            <option value="random">🎲 Случайно</option>
-                            <option value="money">💰 Деньги</option>
-                            <option value="cyberware">🦾 Киберимплант</option>
-                            <option value="weapon">🔫 Оружие</option>
-                            <option value="armor">🛡️ Броня</option>
-                            <option value="info">📜 Информация</option>
-                            <option value="service">🤝 Услуга</option>
-                            <option value="reputation">🎭 Репутация</option>
-                            <option value="training">📖 Обучение</option>
-                        </select>
-                    </div>
                     <div id="storyResult" class="story-result-container">
                         <p class="note">Нажмите «Сгенерировать сценарий», чтобы создать новое приключение.</p>
                     </div>
                 </div>
             </div>
-            <!-- Здесь полное содержимое GM-панели, оставлено без изменений (я не стал дублировать весь текст, но в вашем реальном файле он есть) -->
-            <!-- Для краткости я сократил, но вы можете скопировать свой рабочий блок -->
             <div id="gm-npc" class="sub-pane active">
                 <div class="card">
                     <h3>Генератор NPC</h3><button id="generateNpcBtn">🎲 Создать</button>
@@ -1012,12 +1010,6 @@
                                 id="memberMaxHp" type="number"></label><button id="addMemberBtn">➕
                             Добавить</button><button id="clearGroupBtn">🗑️ Очистить</button></div>
                     <div id="groupList"></div>
-                </div>
-            </div>
-            <div id="gm-contract" class="sub-pane">
-                <div class="card">
-                    <h3>Контракт</h3><button id="genContractBtn">🎲 Сгенерировать</button>
-                    <div id="contractResult"></div>
                 </div>
             </div>
             <div id="gm-rumor" class="sub-pane">
@@ -1061,8 +1053,20 @@
                                 <option value="transport">Перевозка груза</option>
                                 <option value="espionage">Шпионаж</option>
                                 <option value="psyop">Психологическая операция</option>
-                            </select></label><button id="generateAdvancedContractBtn">🎲 Сгенерировать
-                            контракт</button><button id="copyContractBtn">📋 Скопировать</button></div>
+                            </select></label>
+                        <label>Тип награды: <select id="contractRewardType">
+                                <option value="random">🎲 Случайно</option>
+                                <option value="money">💰 Деньги</option>
+                                <option value="cyberware">🦾 Киберимплант</option>
+                                <option value="weapon">🔫 Оружие</option>
+                                <option value="armor">🛡️ Броня</option>
+                                <option value="info">📜 Информация</option>
+                                <option value="service">🤝 Услуга</option>
+                                <option value="reputation">🎭 Репутация</option>
+                                <option value="training">📖 Обучение</option>
+                            </select></label>
+                        <button id="generateAdvancedContractBtn">🎲 Сгенерировать контракт</button>
+                        <button id="copyContractBtn">📋 Скопировать</button></div>
                     <div id="advancedContractResult" class="contract-card"></div>
                 </div>
             </div>
@@ -1107,21 +1111,6 @@
                         </div>
                     </div>
                     <div id="gmVisArchitectureContainer" class="architecture-container"></div>
-                    <details class="na-legacy">
-                        <summary><span data-icon="fileText" data-icon-size="14"></span> Быстрая текстовая генерация</summary>
-                        <div class="na-legacy-body">
-                            <label class="na-field">Сложность
-                                <select id="netComplexity">
-                                    <option value="1">Низкая (СЛ6)</option>
-                                    <option value="2">Средняя (СЛ8)</option>
-                                    <option value="3">Высокая (СЛ10)</option>
-                                    <option value="4">Очень высокая (СЛ12)</option>
-                                </select>
-                            </label>
-                            <button id="genNetArchBtn" class="na-btn na-btn--ghost"><span data-icon="dice" data-icon-size="14"></span> Сгенерировать</button>
-                            <div id="netArchResult"></div>
-                        </div>
-                    </details>
                 </div>
             </div>
             <div id="gm-mooks" class="sub-pane">
@@ -1152,36 +1141,6 @@
                                 <option value="hot">Горячая</option>
                             </select></label><button id="generateEncounterBtn">🎲 Сгенерировать</button></div>
                     <div id="encounterResult"></div>
-                </div>
-            </div>
-            <div id="gm-development" class="sub-pane">
-                <div class="card">
-                    <h3>Калькулятор развития (IP)</h3>
-                    <div class="ip-calculator"><label>Тип навыка: <select id="ipSkillType">
-                                <option value="normal">Обычный</option>
-                                <option value="advanced">Сложный (×2)</option>
-                                <option value="role">Ролевой</option>
-                            </select></label><label>Текущий уровень: <input id="currentLevel" min="0" max="10"
-                                value="0"></label><label>Целевой уровень: <input id="targetLevel" min="0" max="10"
-                                value="5"></label><button id="calculateIpBtn">Рассчитать стоимость</button>
-                        <div id="ipResult"></div>
-                    </div>
-                    <div class="card">
-                        <h3>Таблица стоимости навыков</h3>
-                        <div class="table-wrapper">
-                            <table class="cyber-table">
-                                <thead>
-                                    <tr>
-                                        <th>Уровень</th>
-                                        <th>Обычный (IP)</th>
-                                        <th>Сложный ×2 (IP)</th>
-                                        <th>Ролевой (IP)</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="ipTableBody"></tbody>
-                            </table>
-                        </div>
-                    </div>
                 </div>
             </div>
         </div>
@@ -1266,6 +1225,7 @@
                     <button class="modal-close" id="changelogCloseBtn">&times;</button>
                 </div>
                 <div class="modal-body" id="changelogBody">
+
                     <div class="changelog-version">
                         
                         <h3>Версия 0.0.1_beta</h3>

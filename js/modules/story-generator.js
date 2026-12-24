@@ -2,7 +2,6 @@
 import { AdvancedContractGenerator } from './gm/advanced-contract-generator.js';
 import { EncounterGenerator } from './gm/encounter-generator.js';
 import { NPCGenerator } from './gm/npc-generator.js';
-import { PlotBuilder } from './gm/plot-builder.js';
 
 // Импортируем данные битов (те, что мы создали)
 import { STORY_HOOKS } from '../data/story-hooks.js';

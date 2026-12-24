@@ -6,7 +6,7 @@ import { HumanityCalculator } from './modules/humanity.js';
 import { ExpensesCalc } from './modules/expenses.js';
 import { CombatCalculatorUI, DistanceCalculator, InitiativeTracker, GroupInitiative, CombatFormulas } from './modules/combat.js';
 import { initTransport } from './modules/transport.js';
-import { NPCGenerator, GroupTracker, initGM, MookGenerator, EncounterGenerator, AdvancedContractGenerator, generateNetArchitecture, ScreamSheetGenerator  } from './modules/gm.js';
+import { GroupTracker, initGM } from './modules/gm.js';
 import { updateAllTables, filterTables, renderFilteredCyberware } from './modules/gear.js';
 import { renderRoles } from './modules/roles.js';
 import {
@@ -122,37 +122,10 @@ function addCyberware() {
     updateAllTables();
 }
 
-function fillIpTable() {
-    const tbody = document.getElementById('ipTableBody');
-    if (!tbody) return;
-    tbody.innerHTML = '';
-    for (let level = 1; level <= 10; level++) {
-        const normalCost = level * 20;
-        const advancedCost = level * 40;
-        const roleCost = level * 60;
-        const row = `<tr><td>${level}</td><td>${normalCost}</td><td>${advancedCost}</td><td>${roleCost}</td></tr>`;
-        tbody.innerHTML += row;
-    }
-}
-function calculateIp() {
-    const type = document.getElementById('ipSkillType').value;
-    const current = parseInt(document.getElementById('currentLevel').value) || 0;
-    const target = parseInt(document.getElementById('targetLevel').value) || 0;
-    if (target <= current) { document.getElementById('ipResult').innerHTML = '<span style="color:#ff3c5f;">Целевой уровень должен быть выше текущего.</span>'; return; }
-    let cost = 0;
-    for (let lvl = current + 1; lvl <= target; lvl++) {
-        if (type === 'normal') cost += lvl * 20;
-        else if (type === 'advanced') cost += lvl * 40;
-        else cost += lvl * 60;
-    }
-    document.getElementById('ipResult').innerHTML = `<strong>Стоимость повышения с ${current} до ${target}:</strong> ${cost} IP`;
-}
-
 document.addEventListener('DOMContentLoaded', () => {
     hydrateIcons();   // ← добавить эту строку первой
     initTooltipPositioning();
     updateAllTables();
-    fillIpTable();
     window.aiCompanion = new AICompanion();
     new AutoFireUI();
     new TabManager();
@@ -325,10 +298,6 @@ if (gmVisImportBtn && gmVisImportInput) {
         }
     });
 }
-    const genArchBtn = document.getElementById('genNetArchBtn');
-    if (genArchBtn) {
-    genArchBtn.addEventListener('click', () => generateNetArchitecture());
-    }
 
     window.shopUI = new ShopUI();
     window.inventoryUI = new InventoryUI();
@@ -347,7 +316,6 @@ if (gmVisImportBtn && gmVisImportInput) {
     document.getElementById('addMeleeWeaponBtn')?.addEventListener('click', addMeleeWeapon);
     document.getElementById('addArmorBtn')?.addEventListener('click', addArmor);
     document.getElementById('addCyberBtn')?.addEventListener('click', addCyberware);
-    document.getElementById('calculateIpBtn')?.addEventListener('click', calculateIp);
 
 // Привязываем кнопки импорта и сброса в разделе "Нетраннинг → Архитектура сети"
 const importArchBtn = document.getElementById('netrunnerImportArchitectureBtn');
@@ -1765,101 +1733,15 @@ document.getElementById('developmentContainer')?.addEventListener('input', (e) =
     else if (val > max) input.value = max;
 });
 
-    // ========== ГЕНЕРАТОР ИСТОРИЙ (интеграция с GM) ==========
+    // ========== ГЕНЕРАТОР СЦЕНАРИЕВ (интеграция с GM) ==========
     const generateStoryBtn = document.getElementById('generateStoryBtn');
     const storyResult = document.getElementById('storyResult');
     const copyStoryBtn = document.getElementById('copyStoryBtn');
-    const saveToCampaignBtn = document.getElementById('saveToCampaignBtn');
-
-    if (generateStoryBtn && storyResult) {
-        generateStoryBtn.addEventListener('click', () => {
-            const type = document.getElementById('storyType')?.value || 'random';
-            const difficulty = document.getElementById('storyDifficulty')?.value || 'medium';
-            const tone = document.getElementById('storyTone')?.value || 'all';
-            const complexity = document.getElementById('storyComplexity')?.value || 'medium';
-            const zone = document.getElementById('storyZone')?.value || 'moderate';
-            const time = document.getElementById('storyTime')?.value || 'day';
-            const playerCount = parseInt(document.getElementById('storyPlayerCount')?.value) || 4;
-
-            const story = StoryGenerator.generate({
-                type, difficulty, tone, complexity,
-                playerCount, zone, time
-            });
-            storyResult.innerHTML = StoryGenerator.renderToHTML(story);
-            
-            // Сохраняем последнюю историю для копирования/сохранения
-            window._lastStory = story;
-        });
-    }
-
-    if (copyStoryBtn) {
-        copyStoryBtn.addEventListener('click', () => {
-            const text = storyResult?.innerText || '';
-            if (text) {
-                navigator.clipboard.writeText(text).then(() => {
-                    alert('История скопирована в буфер обмена!');
-                }).catch(() => {
-                    // fallback
-                    const range = document.createRange();
-                    range.selectNode(storyResult);
-                    window.getSelection().removeAllRanges();
-                    window.getSelection().addRange(range);
-                    document.execCommand('copy');
-                    alert('История скопирована!');
-                });
-            }
-        });
-    }
-
-    if (saveToCampaignBtn && window._lastStory) {
-        saveToCampaignBtn.addEventListener('click', () => {
-            const story = window._lastStory;
-            if (!story) {
-                alert('Сначала сгенерируйте историю!');
-                return;
-            }
-            
-            // TODO: Интеграция с Story Master
-            // Сохраняем в gm_story_data как черновик кампании
-            try {
-                const existing = JSON.parse(localStorage.getItem('gm_story_data') || '{"campaigns":[]}');
-                const newCampaign = {
-                    id: `campaign_${Date.now()}`,
-                    name: story.title,
-                    description: story.hook.text,
-                    status: 'draft',
-                    createdAt: new Date().toISOString(),
-                    arcs: [{
-                        id: `arc_${Date.now()}`,
-                        name: 'Основная арка',
-                        chapters: [{
-                            id: `chapter_${Date.now()}`,
-                            name: story.hook.type,
-                            scenes: story.beats.map((beat, i) => ({
-                                id: `scene_${Date.now()}_${i}`,
-                                name: `${beat.beatType}: ${beat.type}`,
-                                description: beat.text,
-                                status: 'planned'
-                            }))
-                        }]
-                    }]
-                };
-                existing.campaigns.push(newCampaign);
-                localStorage.setItem('gm_story_data', JSON.stringify(existing));
-                alert('История сохранена в Story Master как черновик кампании!');
-            } catch (e) {
-                alert('Ошибка сохранения: ' + e.message);
-            }
-        });
-    }
-
-    // ========== СОХРАНЕНИЕ В КАМПАНИЮ (Story Master) ==========
     const saveStoryBtn = document.getElementById('saveStoryToCampaignBtn');
     let lastGeneratedStory = null;
 
-    // Обновляем lastGeneratedStory при генерации
-    // (лучше вынести генерацию в функцию)
-    function generateAndDisplayStory() {
+    const generateAndDisplayStory = () => {
+        if (!storyResult) return;
         const type = document.getElementById('storyType')?.value || 'all';
         const tone = document.getElementById('storyTone')?.value || 'all';
         const complexity = document.getElementById('storyComplexity')?.value || 'medium';
@@ -1867,55 +1749,48 @@ document.getElementById('developmentContainer')?.addEventListener('input', (e) =
         lastGeneratedStory = story;
         storyResult.innerHTML = StoryGenerator.renderToHTML(story);
         if (saveStoryBtn) saveStoryBtn.style.display = 'inline-block';
-    }
+    };
 
-    if (generateStoryBtn) {
-        generateStoryBtn.addEventListener('click', generateAndDisplayStory);
-    }
+    generateStoryBtn?.addEventListener('click', generateAndDisplayStory);
 
-    if (saveStoryBtn) {
-        saveStoryBtn.addEventListener('click', () => {
-            if (!lastGeneratedStory) {
-                alert('Сначала сгенерируйте сценарий.');
-                return;
-            }
-
-            // 1. Преобразуем историю в кампанию
-            const campaign = StoryGenerator.toCampaign(lastGeneratedStory);
-            if (!campaign) {
-                alert('Ошибка преобразования истории в кампанию.');
-                return;
-            }
-
-            // 2. Загружаем текущие данные Story Master
-            let data = loadStoryData();
-            if (!data.campaigns) data.campaigns = [];
-
-            // 3. Добавляем кампанию
-            data.campaigns.push(campaign);
-
-            // 4. Сохраняем
-            saveStoryData(data);
-
-            // 5. Обновляем UI Story Master
-            renderCampaignList();
-            refreshCampaignSelects();
-
-            // 6. Переключаемся на вкладку Story Master (если есть)
-            const storyTabBtn = document.querySelector('.tab-btn[data-tab="story"]');
-            if (storyTabBtn) {
-                storyTabBtn.click();
-                // дополнительно можно переключить подвкладку на "Кампании"
-                const campaignsSubBtn = document.querySelector('.sub-tab-btn[data-sub="story-campaigns"]');
-                if (campaignsSubBtn) campaignsSubBtn.click();
-            }
-
-            alert(`Кампания "${campaign.name}" сохранена в Story Master!`);
-            
-            // Скрываем кнопку сохранения, чтобы не сохранять повторно
-            saveStoryBtn.style.display = 'none';
+    copyStoryBtn?.addEventListener('click', () => {
+        const text = storyResult?.innerText || '';
+        if (!text) return;
+        navigator.clipboard.writeText(text).then(() => {
+            alert('Сценарий скопирован в буфер обмена!');
+        }).catch(() => {
+            const range = document.createRange();
+            range.selectNode(storyResult);
+            window.getSelection().removeAllRanges();
+            window.getSelection().addRange(range);
+            document.execCommand('copy');
+            alert('Сценарий скопирован!');
         });
-    }
+    });
+
+    saveStoryBtn?.addEventListener('click', () => {
+        if (!lastGeneratedStory) {
+            alert('Сначала сгенерируйте сценарий.');
+            return;
+        }
+
+        const campaign = StoryGenerator.toCampaign(lastGeneratedStory);
+        if (!campaign) {
+            alert('Ошибка преобразования сценария в кампанию.');
+            return;
+        }
+
+        const data = loadStoryData();
+        if (!data.campaigns) data.campaigns = [];
+        data.campaigns.push(campaign);
+        saveStoryData(data);
+
+        renderCampaignList();
+        refreshCampaignSelects();
+
+        alert(`Кампания "${campaign.name}" сохранена в разделе «Сюжет».`);
+        saveStoryBtn.style.display = 'none';
+    });
 
     // Порядок важен:
     // 1) ModeSwitch — сразу применяет сохранённый режим (из localStorage),
