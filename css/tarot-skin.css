@@ -9627,3 +9627,397 @@ body .skill-check-card .skill-check-diff-row.is-fail .dv-result {
     }
 }
 
+/* ============================================================
+   ТАРО-ГЕНЕРАТОРЫ: NPC и ПРОТИВНИКИ
+   Перекрывают легаси-стили mook.css / npc-gear-and-mooks.css.
+   ============================================================ */
+.gm-gen-toolbar { align-items: flex-end; }
+.gm-num-input {
+    width: 92px;
+    height: 38px;
+    padding: 0 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: 0;
+    background: rgba(255, 255, 255, .04);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 11px;
+    outline: none;
+}
+.gm-num-input:focus { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(var(--accent-rgb), .22); }
+.gm-gen-result { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+#npcResult, #mookResult { min-width: 0; }
+
+.mook-grid.tg-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+    gap: 16px;
+    margin-top: 0;
+}
+
+.tg-roster-bar {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    padding: 10px 14px;
+    border: 1px solid var(--line);
+    background: var(--glass-bg);
+}
+.tg-roster-bar .tg-eyebrow { color: var(--dim); }
+.tg-roster-bar strong { font-family: var(--display); font-size: 18px; font-weight: 700; color: var(--accent); line-height: 1; }
+.tg-muted { font-family: var(--mono); font-size: 9px; letter-spacing: .06em; color: var(--faint); }
+
+.tg-empty {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 14px;
+    padding: 22px;
+    border: 1px dashed var(--line-strong);
+    background: rgba(255, 255, 255, .015);
+}
+.tg-empty-icon {
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    flex-shrink: 0;
+    border: 1px solid var(--line-strong);
+    background: rgba(var(--accent-rgb), .07);
+    color: var(--accent);
+}
+.tg-empty strong {
+    display: block;
+    font-family: var(--display);
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--text);
+}
+.tg-empty p { margin: 4px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--dim); }
+.tg-empty p strong { display: inline; font-family: inherit; font-size: inherit; letter-spacing: 0; text-transform: none; color: var(--accent); }
+
+/* ── Карточка NPC / противника ───────────────────────────── */
+.tg-card.npc-card,
+.tg-card.mook-card {
+    --tg-tone: var(--dim);
+    --tg-rgb: 255, 255, 255;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 0;
+    border: 1px solid var(--line-strong);
+    border-left: 3px solid var(--tg-tone);
+    border-radius: 0;
+    background:
+        linear-gradient(180deg, rgba(var(--tg-rgb), .06), transparent 150px),
+        var(--glass-bg-strong);
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%);
+    transition: border-color .15s ease, transform .15s ease, background .15s ease;
+}
+.tg-card.npc-card:hover,
+.tg-card.mook-card:hover { transform: translateY(-2px); box-shadow: 0 10px 26px rgba(0, 0, 0, .28); }
+.tg-card[data-threat="civilian"] { --tg-tone: #b9c0cc; --tg-rgb: 185, 192, 204; }
+.tg-card[data-threat="mook"] { --tg-tone: #8d99a8; --tg-rgb: 141, 153, 168; }
+.tg-card[data-threat="lieutenant"] { --tg-tone: var(--ip); --tg-rgb: 61, 220, 151; }
+.tg-card[data-threat="miniboss"] { --tg-tone: var(--warn); --tg-rgb: 251, 191, 36; }
+.tg-card[data-threat="boss"] { --tg-tone: #ff9a3c; --tg-rgb: 255, 154, 60; }
+.tg-card[data-threat="legendary"] { --tg-tone: var(--hp); --tg-rgb: 255, 92, 119; border-color: rgba(255, 92, 119, .55); border-left-color: var(--hp); }
+
+.tg-card .tg-card-head {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 14px;
+    margin: 0;
+    padding: 16px 18px 13px;
+    border-bottom: 1px solid var(--line);
+    background: rgba(255, 255, 255, .02);
+}
+.tg-card-id { display: flex; flex-direction: column; gap: 5px; min-width: 0; flex: 1 1 auto; }
+.tg-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--mono);
+    font-size: 8.5px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--faint);
+}
+.tg-eyebrow .cpr-icon { color: var(--tg-tone, var(--accent)); }
+.tg-card .tg-name {
+    margin: 0;
+    font-family: var(--display);
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: .03em;
+    color: var(--text);
+    overflow-wrap: anywhere;
+}
+.tg-card[data-threat="legendary"] .tg-name { color: var(--hp); text-shadow: 0 0 18px rgba(255, 92, 119, .35); }
+.tg-card .tg-badges { display: flex; flex-direction: row; flex-wrap: wrap; gap: 6px; }
+.tg-card .tg-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 8px;
+    border: 1px solid var(--line-strong);
+    border-radius: 0;
+    background: rgba(255, 255, 255, .03);
+    font-family: var(--mono);
+    font-size: 8.5px;
+    font-weight: 500;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--dim);
+}
+.tg-card .tg-badge--threat {
+    border-color: rgba(var(--tg-rgb), .55);
+    background: rgba(var(--tg-rgb), .08);
+    color: var(--tg-tone);
+}
+.tg-card[data-threat="legendary"] .tg-badge--threat { background: rgba(255, 92, 119, .16); color: #ffd7dd; }
+
+.tg-hp-box { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
+.tg-label { font-family: var(--mono); font-size: 8.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--faint); }
+.tg-hp-row { display: flex; flex-direction: row; align-items: baseline; gap: 5px; }
+.tg-card .tg-input {
+    width: 72px;
+    height: 36px;
+    padding: 0 8px;
+    border: 1px solid var(--line-strong);
+    border-radius: 0;
+    background: rgba(0, 0, 0, .25);
+    color: var(--text);
+    font-family: var(--display);
+    font-size: 18px;
+    font-weight: 700;
+    text-align: center;
+    outline: none;
+}
+.tg-card .tg-input:focus { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(var(--accent-rgb), .22); }
+.tg-hp-max { font-family: var(--mono); font-size: 11px; color: var(--dim); white-space: nowrap; }
+
+.tg-card .tg-hpbar {
+    position: relative;
+    height: 8px;
+    margin: 0;
+    border-radius: 0;
+    background: rgba(255, 255, 255, .06);
+    overflow: hidden;
+}
+.tg-card .tg-hpfill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--tg-tone), var(--accent));
+    transition: width .2s ease;
+}
+.tg-card.is-severe .tg-hpfill { background: linear-gradient(90deg, var(--hp), var(--warn)); }
+.tg-hpbar-mark {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: rgba(255, 255, 255, .65);
+    pointer-events: none;
+}
+
+.tg-card .tg-vitals-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
+    gap: 7px;
+    margin: 0;
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--line);
+}
+.tg-card .tg-vital {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    margin: 0;
+    padding: 7px 9px;
+    border: 1px solid var(--line);
+    border-radius: 0;
+    background: rgba(255, 255, 255, .025);
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--faint);
+}
+.tg-card label.tg-vital { cursor: default; }
+.tg-card .tg-vital > span:first-child { display: inline-flex; align-items: center; gap: 4px; }
+.tg-card .tg-vital .cpr-icon { color: var(--tg-tone); }
+.tg-vital-input { display: inline-flex; align-items: center; gap: 4px; }
+.tg-card .tg-vital-input .tg-input {
+    width: 48px;
+    height: 26px;
+    padding: 0 4px;
+    font-size: 14px;
+    font-family: var(--display);
+}
+.tg-card .tg-vital--static strong {
+    font-family: var(--display);
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: .02em;
+    color: var(--text);
+    line-height: 1.15;
+}
+
+.tg-section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--line);
+}
+.tg-section-title {
+    font-family: var(--mono);
+    font-size: 8.5px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--faint);
+}
+.tg-card .tg-stats {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+    margin: 0;
+}
+.tg-card .tg-stat {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+    padding: 5px 4px;
+    border: 1px solid var(--line);
+    border-radius: 0;
+    background: rgba(255, 255, 255, .025);
+    text-align: center;
+}
+.tg-card .tg-stat small { font-family: var(--mono); font-size: 7.5px; letter-spacing: .06em; color: var(--faint); }
+.tg-card .tg-stat strong { font-family: var(--display); font-size: 15px; font-weight: 700; line-height: 1.2; color: var(--text); }
+
+.tg-weapon-list { display: flex; flex-direction: column; gap: 6px; }
+.tg-weapon {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 2px 10px;
+    padding: 7px 9px;
+    border: 1px solid var(--line);
+    border-left: 2px solid rgba(var(--tg-rgb), .7);
+    background: rgba(255, 255, 255, .025);
+}
+.tg-weapon-name { display: inline-flex; align-items: center; gap: 5px; min-width: 0; font-size: 12px; font-weight: 600; color: var(--text); }
+.tg-weapon-name .cpr-icon { flex-shrink: 0; color: var(--tg-tone); }
+.tg-weapon-dmg { font-family: var(--display); font-size: 14px; font-weight: 700; color: var(--accent); white-space: nowrap; }
+.tg-weapon-meta { grid-column: 1 / -1; font-family: var(--mono); font-size: 8.5px; letter-spacing: .04em; color: var(--faint); }
+
+.tg-details { padding: 0 18px; border-bottom: 1px solid var(--line); }
+.tg-details > summary {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 0;
+    cursor: pointer;
+    list-style: none;
+    font-family: var(--mono);
+    font-size: 8.5px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--dim);
+}
+.tg-details > summary::-webkit-details-marker { display: none; }
+.tg-details > summary::after { content: '+'; font-size: 14px; line-height: 1; color: var(--faint); }
+.tg-details[open] > summary::after { content: '−'; }
+.tg-details > summary:hover { color: var(--text); }
+.tg-details > summary:focus-visible { outline: 1px solid var(--accent); outline-offset: -2px; }
+.tg-card .tg-skills { display: flex; flex-direction: row; flex-wrap: wrap; gap: 5px; margin: 0 0 12px; }
+.tg-card .tg-skill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 7px;
+    border: 1px solid var(--line);
+    border-radius: 0;
+    background: rgba(255, 255, 255, .025);
+    font-size: 10px;
+    color: var(--dim);
+}
+.tg-card .tg-skill strong { font-family: var(--mono); font-size: 10px; color: var(--text); }
+.tg-card .tg-skill em { font-style: normal; font-family: var(--mono); font-size: 8px; color: var(--faint); }
+.tg-gear-list { display: flex; flex-direction: column; gap: 7px; padding-bottom: 12px; }
+.tg-gear-line { display: flex; flex-direction: column; gap: 2px; font-size: 11.5px; line-height: 1.45; color: var(--dim); }
+.tg-gear-key { display: inline-flex; align-items: center; gap: 5px; font-family: var(--mono); font-size: 8px; letter-spacing: .12em; text-transform: uppercase; color: var(--faint); }
+.tg-gear-key .cpr-icon { color: var(--tg-tone); }
+
+.tg-card .tg-desc {
+    margin: 0;
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    background: transparent;
+    font-size: 11.5px;
+    font-style: italic;
+    line-height: 1.5;
+    color: var(--dim);
+}
+.tg-card .tg-card-foot {
+    display: flex;
+    flex-direction: row;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
+    margin-top: auto;
+    padding: 12px 18px;
+    border-top: 0;
+    background: rgba(255, 255, 255, .02);
+    text-align: right;
+}
+.tg-card .tg-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: 0;
+    background: rgba(255, 255, 255, .04);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background .15s ease, border-color .15s ease, color .15s ease;
+}
+.tg-card .tg-btn:hover { transform: none; background: rgba(255, 255, 255, .08); }
+.tg-card .tg-btn--danger { border-color: rgba(255, 92, 119, .45); color: var(--hp); }
+.tg-card .tg-btn--danger:hover { background: rgba(255, 92, 119, .14); }
+.tg-card .tg-btn--accent { border-color: rgba(var(--accent-rgb), .5); color: var(--accent); }
+.tg-card .tg-btn--accent:hover { background: rgba(var(--accent-rgb), .12); }
+
+@media (max-width: 700px) {
+    .gm-gen-toolbar { align-items: stretch; }
+    .gm-gen-toolbar .na-field { flex: 1 1 140px; }
+    .gm-gen-toolbar .na-gm-actions { width: 100%; margin-left: 0; }
+    .gm-gen-toolbar .na-btn { flex: 1 1 auto; justify-content: center; }
+    .gm-gen-toolbar .gm-num-input { width: 100%; }
+    .tg-card .tg-card-head { flex-direction: column; }
+    .tg-hp-box { flex-direction: row; align-items: center; gap: 8px; }
+    .tg-card .tg-vitals-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tg-card .tg-badge { font-size: 8px; }
+}
+
+
