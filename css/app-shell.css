@@ -1581,13 +1581,29 @@ label {
 #characterCardContainer .character-card-header {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-end;
     gap: 16px;
     flex-wrap: wrap;
     margin: 0;
-    padding: 20px 22px;
-    background: linear-gradient(180deg, rgba(255, 255, 255, .03), transparent);
-    border-bottom: 1px solid var(--border-soft);
+    padding: 16px 22px 0;
+    background: none;
+    border-bottom: 0;
+}
+#characterCardContainer .cc-edit-identity {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-right: auto;
+    min-width: 0;
+}
+#characterCardContainer .cc-edit-identity .edit-name {
+    max-width: 220px;
+    font-size: 15px;
+}
+#characterCardContainer .cc-edit-identity select {
+    min-height: 34px;
+    padding: 0 10px;
 }
 #characterCardContainer .cc-hero {
     display: flex;
@@ -2029,8 +2045,8 @@ label {
     .pane-head { margin-bottom: 16px; }
     #characterCardContainer .character-card-header {
         flex-direction: column;
-        align-items: flex-start;
-        padding: 18px 16px;
+        align-items: flex-end;
+        padding: 14px 16px 0;
     }
     #characterCardContainer .character-card-body {
         padding: 14px 16px 18px;

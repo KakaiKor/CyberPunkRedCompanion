@@ -815,8 +815,8 @@ body::after {
 }
 
 #characterCardContainer .character-card-header {
-    background: linear-gradient(180deg, rgba(var(--accent-rgb), .06), transparent);
-    border-bottom: 1px solid var(--line);
+    background: none;
+    border-bottom: 0;
 }
 
 #characterCardContainer .character-role,

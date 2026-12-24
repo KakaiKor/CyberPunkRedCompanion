@@ -414,25 +414,7 @@ const cardHtml = this.buildCharacterCardHTML({ name, alias: cardData.alias || ''
         `;
     }
 
-    // Максимум человечности: ЭМП×10 минус 2 за каждый имплант (4 за боргирование).
-    const parsedMaxHumanity = Number(maxHumanity);
-    const humanityLimit = Number.isFinite(parsedMaxHumanity) && parsedMaxHumanity > 0
-        ? parsedMaxHumanity
-        : Math.max(Number(humanity) || 0, (Number(empFrom) || 0) * 10, 1);
-    const humanityPct = Math.min(100, Math.max(0, ((Number(humanity) || 0) / humanityLimit) * 100));
-
     let derivedStatsHtml = `
-<div data-derived="hp">
-    <span class="derived-label">${icon('heart', { size: 14 })} ПЗ</span>
-    <span class="current-hp">${currentHp}</span> / ${maxHp}
-    <span class="hp-threshold">(тяж. ≤ ${severe})</span>
-    <div class="hp-bar-container"><div class="hp-bar" style="width:${Math.min(100, (currentHp / maxHp) * 100)}%;"></div></div>
-</div>
-<div data-derived="humanity">
-    <span class="derived-label">${icon('brain', { size: 14 })} ЧЕЛ</span>
-    ${humanity} / ${humanityLimit}
-    <div class="hp-bar-container"><div class="humanity-bar" style="width:${humanityPct}%;"></div></div>
-</div>
 <div data-derived="deathSave">${icon('skull', { size: 14 })} Спасбросок: ${deathSave}</div>
 <div data-derived="money">${icon('dollar', { size: 14 })} Деньги: <span class="char-money">${isNaN(money) ? 0 : money}</span> eb</div>
 <div data-derived="reputation">${icon('megaphone', { size: 14 })} Репутация: <span class="char-reputation">${reputation ?? 0}</span> 
@@ -469,29 +451,11 @@ ${penaltyDisplay}
         </div>
     `;
 
-    const roleInfo = rolesData.find(r => r.name === role);
-    const roleSkillHtml = `<div class="role-skill-badge"><span class="role-skill-name">${roleInfo ? roleInfo.skill : '—'}</span><span class="role-skill-rank">${roleRank ? ` (ранг ${roleRank})` : ''}</span></div>`;
     const aliasText = (alias && String(alias).trim()) || '';
-    const avatarInitial = (name || '?').trim().charAt(0).toUpperCase() || '?';
-    const avatarHtml = avatar
-        ? `<div class="avatar-container"><img src="${avatar}" class="character-avatar" alt="avatar"></div>`
-        : `<div class="avatar-container avatar-fallback" aria-hidden="true">${this.escapeHtml(avatarInitial)}</div>`;
 
     return `
         <div class="character-card" data-name="${this.escapeHtml(name)}" data-alias="${this.escapeHtml(aliasText)}" data-role="${role}" data-base-stats='${baseStatsAttr}'>
             <div class="character-card-header">
-                <div class="cc-hero">
-                    ${avatarHtml}
-                    <div class="cc-hero-text">
-                        <div class="cc-hero-kicker">Персонаж · ранг ${roleRank || 4}</div>
-                        <div class="character-name" data-field="name">${this.escapeHtml(name)}</div>
-                        ${aliasText ? `<div class="character-alias" data-field="alias">«${this.escapeHtml(aliasText)}»</div>` : ''}
-                        <div class="cc-hero-tags">
-                            <span class="character-role" data-field="role">${role}</span>
-                            ${roleSkillHtml}
-                        </div>
-                    </div>
-                </div>
                 <div class="card-actions">
                     <button class="edit-card-btn" title="Редактировать">✏️</button>
                     <button class="sync-card-btn" title="Синхронизировать с вкладками">🔄</button>
@@ -636,23 +600,13 @@ ${penaltyDisplay}
     console.log('armorPenaltyInfo:', armorPenaltyInfo);
     console.log('baseStats:', baseStats);
 
-    // [DASH] Заполняем hero-блок над карточкой
+    // [DASH] Заполняем hero-блок над карточкой (единственное место с именем/аватаром/ролью)
     this.renderHeroBlock({
         name: char.name || 'Безымянный',
         alias: char.alias || '',
         role: char.role || 'Без роли',
         roleRank: char.roleRank || 4,
         avatar: char.avatar || ''
-    });
-
-    // [DASH] Заполняем карточку «Персонаж» (сводка ХАР)
-    this.renderCharacterSummary({
-        name: char.name || 'Безымянный',
-        alias: char.alias || '',
-        role: char.role || 'Без роли',
-        roleRank: char.roleRank || 4,
-        avatar: char.avatar || '',
-        stats: finalStats
     });
 
     // 6. Вызываем построение карточки с итоговыми данными
@@ -723,52 +677,6 @@ ${penaltyDisplay}
             avatarEl.textContent = letter;
         }
     }
- // [DASH] Заполнение карточки «Персонаж» (сводка ХАР)
-    renderCharacterSummary({ name, alias = '', role, roleRank, avatar, stats }) {
-        const nameEl   = document.getElementById('ccName');
-        const roleEl   = document.getElementById('ccRole');
-        const avatarEl = document.getElementById('ccAvatar');
-        const gridEl   = document.getElementById('ccStatsGrid');
-        if (!gridEl) return;   // блока нет на странице — выходим
-
-        // Имя + прозвище
-        const displayName = (name && String(name).trim()) || 'Безымянный';
-        const displayAlias = (alias && String(alias).trim()) || '';
-        if (nameEl) {
-            nameEl.innerHTML = `${this.escapeHtml(displayName)}${displayAlias ? `<span class="cc-alias">«${this.escapeHtml(displayAlias)}»</span>` : ''}`;
-        }
-
-        // Роль + ролевой навык + ранг
-        const roleInfo = rolesData.find(r => r.name === role);
-        const roleSkill = roleInfo ? roleInfo.skill : null;
-        const rolePart = roleSkill
-            ? `${role || 'Без роли'} · ${roleSkill}`
-            : (role || 'Без роли');
-        const rankText = roleRank ? ` · ранг ${roleRank}` : '';
-        if (roleEl) roleEl.textContent = `${rolePart}${rankText}`;
-
-        // Аватар
-        if (avatarEl) {
-            const src = avatar && String(avatar).trim();
-            if (src && src.startsWith('data:image')) {
-                avatarEl.innerHTML = `<img src="${src}" alt="avatar">`;
-            } else {
-                avatarEl.textContent = displayName.charAt(0).toUpperCase() || '?';
-            }
-        }
-
-        // Сетка 2×5 (порядок как в большой карточке)
-        const order = ['INT', 'REF', 'DEX', 'TECH', 'COOL', 'WILL', 'LUCK', 'MOVE', 'BODY', 'EMP'];
-        let html = '';
-        for (const key of order) {
-            const raw = stats && stats[key];
-            const val = (raw !== undefined && raw !== null) ? raw : '—';
-            const ru  = STAT_NAMES[key] || key;
-            html += `<div class="cc-stat-row" data-stat="${key}"><span class="cc-stat-key">${ru}</span><span class="cc-stat-val">${val}</span></div>`;
-        }
-        gridEl.innerHTML = html;
-    }
-
     exportCharacterToJSON() {
         const char = loadCharacter();
         if (!char) { alert('Нет сохранённого персонажа'); return; }
@@ -856,15 +764,35 @@ ${penaltyDisplay}
         LUCK: char.LUCK || 6, MOVE: char.MOVE || 6, BODY: char.BODY || 6, EMP: char.EMP || 6
     };
 
-    const nameSpan = card.querySelector('[data-field="name"]');
-    const roleSpan = card.querySelector('[data-field="role"]');
-    if (!nameSpan || !roleSpan) return;
-    if (!nameSpan.querySelector('input')) {
-        const currentName = (nameSpan.textContent || '').trim();
-        nameSpan.innerHTML = `<input type="text" class="edit-name" value="${this.escapeAttr(currentName)}" maxlength="60" placeholder="Имя персонажа">`;
+    // Имя и роль в обычном режиме показывает только hero; в режиме редактирования
+    // показываем поля ввода в шапке карточки (без постоянного дублирования).
+    let nameField = card.querySelector('[data-field="name"]');
+    let roleField = card.querySelector('[data-field="role"]');
+    if (!nameField || !roleField) {
+        const header = card.querySelector('.character-card-header');
+        if (header) {
+            let editIdentity = header.querySelector('.cc-edit-identity');
+            if (!editIdentity) {
+                editIdentity = document.createElement('div');
+                editIdentity.className = 'cc-edit-identity';
+                editIdentity.innerHTML = `
+                    <span class="cc-edit-field" data-field="name"></span>
+                    <span class="cc-edit-field" data-field="role"></span>`;
+                header.insertBefore(editIdentity, header.querySelector('.card-actions'));
+            }
+            nameField = editIdentity.querySelector('[data-field="name"]');
+            roleField = editIdentity.querySelector('[data-field="role"]');
+        }
     }
-    const currentRole = roleSpan.innerText;
-    roleSpan.innerHTML = `<select class="edit-select">${this.getRoleOptions(currentRole)}</select>`;
+    if (!nameField || !roleField) return;
+    if (!nameField.querySelector('input')) {
+        const currentName = (char.name || '').trim() || 'Безымянный';
+        nameField.innerHTML = `<input type="text" class="edit-name" value="${this.escapeAttr(currentName)}" maxlength="60" placeholder="Имя персонажа">`;
+    }
+    if (!roleField.querySelector('select')) {
+        const currentRole = char.role || 'Соло';
+        roleField.innerHTML = `<select class="edit-select">${this.getRoleOptions(currentRole)}</select>`;
+    }
 
     // Характеристики – используем baseStats, но отображаем русские названия
     card.querySelectorAll('.stat-item').forEach(item => {
@@ -893,15 +821,17 @@ ${penaltyDisplay}
         }
     });
 
-    // ПЗ
-    const hpDiv = card.querySelector('.derived-stats div:first-child');
-    if (hpDiv) {
-        const match = hpDiv.innerText.match(/ПЗ:\s*(\d+)\s*\/\s*(\d+)/);
-        if (match) {
-            const current = match[1];
-            const max = match[2];
-            hpDiv.innerHTML = `<label>ПЗ: <input type="number" class="edit-hp" value="${current}" min="0" max="${max}" style="width:70px"> / ${max}</label>`;
-        }
+    // ПЗ — строка редактирования появляется только в режиме правки
+    const derived = card.querySelector('.derived-stats');
+    if (derived && !derived.querySelector('.edit-hp')) {
+        const baseBody = (char.baseStats && char.baseStats.BODY) || char.BODY || 6;
+        const baseWill = (char.baseStats && char.baseStats.WILL) || char.WILL || 6;
+        const maxHp = char.maxHp || getHP(baseBody, baseWill);
+        const currentHp = char.currentHp !== undefined ? char.currentHp : maxHp;
+        const hpRow = document.createElement('div');
+        hpRow.dataset.derived = 'hp-edit';
+        hpRow.innerHTML = `<label><span class="derived-label">${icon('heart', { size: 14 })} ПЗ</span> <input type="number" class="edit-hp" value="${currentHp}" min="0" max="${maxHp}" style="width:70px"> / ${maxHp}</label>`;
+        derived.prepend(hpRow);
     }
 
     // Деньги
@@ -1042,7 +972,7 @@ ${penaltyDisplay}
     let newName = (nameInput?.value || '').trim();
     if (!newName) newName = cardDiv?.getAttribute('data-name') || 'Безымянный';
     const roleSelect = card.querySelector('[data-field="role"] select');
-    const newRole = roleSelect ? roleSelect.value : "Соло";
+    const newRole = roleSelect ? roleSelect.value : (existingChar.role || "Соло");
 
     const newSkills = {};
     card.querySelectorAll('.edit-skill').forEach(input => {
@@ -1194,21 +1124,15 @@ ${penaltyDisplay}
         const closeBtn = document.getElementById('closeCardBtn');
         if (healBtn) {
             healBtn.addEventListener('click', () => {
-                const hpSpan = document.querySelector('.current-hp');
-                const maxHpSpan = document.querySelector('.derived-stats div:first-child');
-                if (!hpSpan || !maxHpSpan) return;
-                const match = maxHpSpan.innerText.match(/\d+\s*\/\s*(\d+)/);
-                if (!match) return;
-                const max = parseInt(match[1]);
-                let current = parseInt(hpSpan.innerText);
-                const body = parseInt(document.querySelector('.stats-grid .stat-item[data-stat="BODY"] .stat-value')?.innerText) || 6;
-                const newHp = Math.min(current + body, max);
-                hpSpan.innerText = newHp;
                 const char = loadCharacter();
-                if (char) {
-                    char.currentHp = newHp;
-                    saveCharacter(char);
-                }
+                if (!char) return;
+                const body = (char.baseStats && char.baseStats.BODY) || char.BODY || 6;
+                const will = (char.baseStats && char.baseStats.WILL) || char.WILL || 6;
+                const maxHp = char.maxHp || getHP(body, will);
+                const current = char.currentHp !== undefined ? char.currentHp : maxHp;
+                char.maxHp = maxHp;
+                char.currentHp = Math.min(current + body, maxHp);
+                saveCharacter(char);
                 window.dispatchEvent(new Event('characterUpdated'));
             });
         }

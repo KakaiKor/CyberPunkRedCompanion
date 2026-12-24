@@ -37,12 +37,6 @@ export class QuickStats {
         this.luckEl       = document.getElementById('cqsLuck');
         this.luckResetBtn = document.getElementById('cqsLuckResetBtn');
 
-        // Прогресс-бары ПЗ и ЧЕЛ (Шаг 3.3)
-        this.hpBarTextEl  = document.getElementById('sbHpText');
-        this.hpBarFillEl  = document.getElementById('sbHpFill');
-        this.humBarTextEl = document.getElementById('sbHumText');
-        this.humBarFillEl = document.getElementById('sbHumFill');
-
         // Быстрые действия с ПЗ
         this.hpDeltaBtns = document.querySelectorAll('.qa-btn[data-hp-delta]');
         this.healFullBtn = document.getElementById('qaHealFull');
@@ -447,17 +441,6 @@ export class QuickStats {
             }
         }
 
-        // ── ПЗ: прогресс-бар ──
-        const severeHp = Math.ceil(maxHp / 2);
-        if (this.hpBarTextEl) {
-            this.hpBarTextEl.textContent = `${currentHp} / ${maxHp}`;
-        }
-        if (this.hpBarFillEl) {
-            const pct = maxHp > 0 ? (currentHp / maxHp) * 100 : 0;
-            this.hpBarFillEl.style.width = `${pct}%`;
-            this.hpBarFillEl.classList.toggle('csb-critical', currentHp <= severeHp);
-        }
-
         // ── Человечность: расчёт один раз (единые правила) ──
         const hum = computeHumanity(char);
         const maxHumanity = hum.max;
@@ -470,16 +453,6 @@ export class QuickStats {
             if (chip) {
                 chip.classList.toggle('cqs-critical', currentHumanity <= 0);
             }
-        }
-
-        // ── Человечность: прогресс-бар ──
-        if (this.humBarTextEl) {
-            this.humBarTextEl.textContent = `${currentHumanity} / ${maxHumanity}`;
-        }
-        if (this.humBarFillEl) {
-            const pct = maxHumanity > 0 ? (currentHumanity / maxHumanity) * 100 : 0;
-            this.humBarFillEl.style.width = `${pct}%`;
-            this.humBarFillEl.classList.toggle('csb-critical', currentHumanity <= 0);
         }
 
         // ── Деньги ──
@@ -558,16 +531,5 @@ export class QuickStats {
             this.moneyChipEl.setAttribute('aria-label', 'Деньги. Открыть инвентарь');
         }
 
-        // Прогресс-бары (Шаг 3.3)
-        if (this.hpBarTextEl)  this.hpBarTextEl.textContent = '—';
-        if (this.humBarTextEl) this.humBarTextEl.textContent = '—';
-        if (this.hpBarFillEl) {
-            this.hpBarFillEl.style.width = '0%';
-            this.hpBarFillEl.classList.remove('csb-critical');
-        }
-        if (this.humBarFillEl) {
-            this.humBarFillEl.style.width = '0%';
-            this.humBarFillEl.classList.remove('csb-critical');
-        }
     }
 }
