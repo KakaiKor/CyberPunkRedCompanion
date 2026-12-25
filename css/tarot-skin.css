@@ -10232,10 +10232,52 @@ body .skill-check-card .skill-check-diff-row.is-fail .dv-result {
     text-transform: uppercase;
     color: var(--text);
 }
-.gm-psycho-toolbar { background: rgba(255, 255, 255, .02); }
-.gm-psycho-toolbar .gm-text-input { width: 220px; }
-.gm-psycho-toolbar .gm-num-input { width: 120px; }
+.gm-psycho-toolbar {
+    align-items: center;
+    background: rgba(255, 255, 255, .02);
+}
+.gm-psycho-hint {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    flex: 1 1 320px;
+    margin: 0;
+    font-family: var(--mono);
+    font-size: 9.5px;
+    line-height: 1.55;
+    letter-spacing: .02em;
+    color: var(--dim);
+}
+.gm-psycho-hint [data-icon] {
+    display: inline-flex;
+    flex-shrink: 0;
+    margin-top: 1px;
+    color: var(--accent);
+}
+.gm-psycho-toolbar .na-gm-actions { margin-left: auto; }
 .gm-psycho-result { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.gm-psycho-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 10px;
+    min-width: 0;
+}
+.gm-psycho-list > .gm-psycho-card { height: 100%; }
+.gm-psycho-missing {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 10px 12px;
+    border: 1px dashed var(--line-strong);
+    background: rgba(255, 255, 255, .02);
+    font-family: var(--mono);
+    font-size: 9.5px;
+    line-height: 1.55;
+    color: var(--dim);
+}
+.gm-psycho-missing [data-icon] { flex-shrink: 0; margin-top: 1px; color: var(--warn); }
+.gm-psycho-missing strong { color: var(--text); }
+.gm-psycho-empty { width: 100%; }
 
 .gm-psycho-card {
     --psycho-tone: var(--dim);
@@ -10317,10 +10359,9 @@ body .skill-check-card .skill-check-diff-row.is-fail .dv-result {
     .gm-group-toolbar .na-gm-actions { width: 100%; margin-left: 0; }
     .gm-group-toolbar .gm-text-input,
     .gm-group-toolbar .gm-num-input,
-    .gm-psycho-toolbar .gm-text-input,
-    .gm-psycho-toolbar .gm-num-input { width: 100%; }
     .gm-psycho-toolbar .na-gm-actions { width: 100%; margin-left: 0; }
     .gm-psycho-toolbar .na-btn { flex: 1 1 auto; justify-content: center; }
+    .gm-psycho-list { grid-template-columns: 1fr; }
     .tg-card .gm-member-head { flex-direction: column; }
     .tg-card .gm-member-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .tg-card .gm-member-stats .gm-member-psycho-cell { grid-column: 1 / -1; }

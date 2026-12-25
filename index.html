@@ -1029,7 +1029,7 @@
                         <div class="na-page-copy">
                             <span class="na-eyebrow"><span data-icon="users" data-icon-size="12"></span> Мастер · Персонажи</span>
                             <h3>Трекер группы</h3>
-                            <p class="na-page-note">Следите за ПЗ, штрафами от ранений и критическими травмами персонажей. Здесь же проверяется человечность и стадия киберпсихоза — как для всей группы, так и для отдельного персонажа.</p>
+                            <p class="na-page-note">Следите за ПЗ, штрафами от ранений и критическими травмами персонажей. Укажите ЧЕЛ в карточке участника — стадия киберпсихоза рассчитывается автоматически.</p>
                         </div>
                     </header>
 
@@ -1055,19 +1055,14 @@
                         <header class="gm-psycho-head">
                             <div class="na-page-copy">
                                 <span class="na-eyebrow"><span data-icon="brain" data-icon-size="14"></span> Киберпсихоз</span>
-                                <h4 id="psychoPanelTitle">Проверка человечности</h4>
-                                <p class="na-page-note">Укажите имя и текущую человечность (ЧЕЛ). ЭМП = ЧЕЛ / 10 с округлением вниз; при ЧЕЛ ≤ 0 персонаж сходит с ума.</p>
+                                <h4 id="psychoPanelTitle">Киберпсихоз группы</h4>
+                                <p class="na-page-note">Стадия считается по полю ЧЕЛ в карточке участника: ЭМП = ЧЕЛ / 10 с округлением вниз, при ЧЕЛ ≤ 0 персонаж сходит с ума.</p>
                             </div>
                         </header>
                         <div class="na-gm-toolbar gm-psycho-toolbar">
-                            <label class="na-field">Имя
-                                <input id="psychoName" class="gm-text-input" type="text" value="Персонаж">
-                            </label>
-                            <label class="na-field">ЧЕЛ
-                                <input id="psychoHumanity" class="gm-num-input" type="number" min="0" placeholder="40">
-                            </label>
+                            <p class="gm-psycho-hint"><span data-icon="activity" data-icon-size="14"></span> Отдельно вводить имя и ЧЕЛ не нужно — проверка берёт данные из карточек участников и обновляется сразу при изменении ЧЕЛ.</p>
                             <div class="na-gm-actions">
-                                <button id="calcPsychoBtn" class="na-btn na-btn--accent" type="button"><span data-icon="activity" data-icon-size="14"></span> Проверить</button>
+                                <button id="calcPsychoBtn" class="na-btn na-btn--accent" type="button"><span data-icon="activity" data-icon-size="14"></span> Проверить группу</button>
                             </div>
                         </div>
                         <div id="psychoResult" class="gm-psycho-result"></div>

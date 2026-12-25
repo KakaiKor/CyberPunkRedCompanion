@@ -1,6 +1,6 @@
 // modules/gm/group-tracker.js
 import { icon } from '../ui/icons.js';
-import { getCyberpsychosisStage, renderPsychoStateInline } from './cyberpsychosis.js';
+import { getCyberpsychosisStage, renderPsychoStateInline, renderGroupCyberpsychosis } from './cyberpsychosis.js';
 
 const CRIT_LIST = [
     "Оторванная рука", "Оторванная кисть", "Разрыв лёгкого", "Перелом рёбер", "Перелом руки",
@@ -176,6 +176,7 @@ export class GroupTracker {
                         <p>Добавьте персонажей, чтобы следить за ПЗ, травмами и киберпсихозом.</p>
                     </div>
                 </div>`;
+            renderGroupCyberpsychosis(this.members);
             return;
         }
 
@@ -238,5 +239,7 @@ export class GroupTracker {
                 this.render();
             });
         });
+
+        renderGroupCyberpsychosis(this.members);
     }
 }
