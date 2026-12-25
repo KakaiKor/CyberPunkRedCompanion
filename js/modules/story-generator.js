@@ -2,6 +2,7 @@
 import { AdvancedContractGenerator } from './gm/advanced-contract-generator.js';
 import { EncounterGenerator } from './gm/encounter-generator.js';
 import { NPCGenerator } from './gm/npc-generator.js';
+import { icon } from './ui/icons.js';
 
 // Импортируем данные битов (те, что мы создали)
 import { STORY_HOOKS } from '../data/story-hooks.js';
@@ -518,119 +519,156 @@ static getDetailsForBeat(beatType, tags = []) {
     // ==================== РЕНДЕРИНГ ====================
 
     static renderToHTML(story) {
-        if (!story) return '<p>Ошибка генерации истории.</p>';
-
-        const contract = story.contract;
-        let html = `
-            <div class="story-card">
-                <div class="story-header">
-                    <h3>📖 ${this.escapeHtml(story.title)}</h3>
-                    <div class="story-meta">
-                        <span class="badge">${contract.typeLabel}</span>
-                        <span class="badge diff-${contract.difficulty}">${contract.difficultyLabel}</span>
-                        <span class="badge">${story.meta.tone !== 'all' ? story.meta.tone : 'Любой'}</span>
-                        <span class="badge">💰 ${contract.reward} eb</span>
-                        <span class="badge">⏱️ ${contract.timeLimit}</span>
-                    </div>
-                </div>
-                <div class="story-body">
-                    <!-- Контракт -->
-                    <div class="story-contract">
-                        <div class="contract-summary">
-                            <strong>Заказчик:</strong> ${this.escapeHtml(contract.client)}<br>
-                            <strong>Цель:</strong> ${this.escapeHtml(contract.target)}<br>
-                            <strong>Место:</strong> ${this.escapeHtml(contract.location)}
-                        </div>
-                        <div class="contract-description">${this.escapeHtml(contract.description)}</div>
-                        ${contract.complication ? `<div class="complication">⚠️ <strong>Осложнение:</strong> ${this.escapeHtml(contract.complication)}</div>` : ''}
-                        ${contract.twist ? `<div class="twist">🔄 <strong>Поворот:</strong> ${this.escapeHtml(contract.twist)}</div>` : ''}
-                    </div>
-
-                    <!-- Крюк -->
-                    <div class="story-beat story-hook">
-                        <div class="beat-label">🔹 КРЮК (${story.hook.type})</div>
-                        <div class="beat-text">${this.escapeHtml(story.hook.text)}</div>
-                        ${story.hook.example ? `<div class="beat-example">💡 Пример: ${this.escapeHtml(story.hook.example)}</div>` : ''}
-                    </div>
-        `;
-
-        // Биты
-        story.beats.forEach((beat, index) => {
-    const icon = beat.beatType === 'Развитие' ? '📌' : '⚡';
-    let detailsHtml = '';
-    if (beat.details) {
-        const d = beat.details;
-        const parts = [];
-        if (d.npcs && d.npcs.length) {
-            parts.push(`<span class="beat-detail-item"><span class="detail-icon">👤</span> ${d.npcs.map(n => n.name).join(', ')}</span>`);
-        }
-        if (d.locations && d.locations.length) {
-            parts.push(`<span class="beat-detail-item"><span class="detail-icon">📍</span> ${d.locations.map(l => l.name).join(', ')}</span>`);
-        }
-        if (d.clues && d.clues.length) {
-            parts.push(`<span class="beat-detail-item"><span class="detail-icon">🔍</span> ${d.clues.map(c => c.name).join(', ')}</span>`);
-        }
-        if (d.items && d.items.length) {
-            parts.push(`<span class="beat-detail-item"><span class="detail-icon">📦</span> ${d.items.map(i => i.name).join(', ')}</span>`);
-        }
-        if (d.enemies && d.enemies.length) {
-            parts.push(`<span class="beat-detail-item"><span class="detail-icon">💀</span> ${d.enemies.map(e => e.name).join(', ')}</span>`);
-        }
-        if (parts.length) {
-            detailsHtml = `<div class="beat-details">${parts.join('')}</div>`;
-        }
-    }
-    html += `
-        <div class="story-beat">
-            <div class="beat-label">${icon} БИТ ${index + 1}: ${beat.beatType} (${beat.type})</div>
-            <div class="beat-text">${this.escapeHtml(beat.text)}</div>
-            ${detailsHtml}
-        </div>
-    `;
-});
-        // Кульминация
-        html += `
-                    <div class="story-beat story-climax">
-                        <div class="beat-label">🔥 КУЛЬМИНАЦИЯ (${story.climax.type})</div>
-                        <div class="beat-text">${this.escapeHtml(story.climax.text)}</div>
-                    </div>
-                    <div class="story-beat story-resolution">
-                        <div class="beat-label">🏁 РАЗВЯЗКА (${story.resolution.type})</div>
-                        <div class="beat-text">${this.escapeHtml(story.resolution.text)}</div>
-                    </div>
-        `;
-
-        // NPC
-        if (story.npcs && (story.npcs.enemies.length || story.npcs.allies.length)) {
-            html += `<div class="story-npcs"><div class="beat-label">👥 NPC</div><div class="npc-list">`;
-            if (story.npcs.enemies.length) {
-                html += `<div class="npc-group enemies"><strong>Враги:</strong> ${story.npcs.enemies.map(n => n.name).join(', ')}</div>`;
-            }
-            if (story.npcs.allies.length) {
-                html += `<div class="npc-group allies"><strong>Союзники:</strong> ${story.npcs.allies.map(n => n.name).join(', ')}</div>`;
-            }
-            html += `</div></div>`;
+        if (!story) {
+            return `<div class="tg-empty sw-empty"><div class="tg-empty-icon">${icon('bookOpen', { size: 22 })}</div><div><strong>Ошибка генерации</strong><p>Попробуйте сгенерировать сценарий ещё раз.</p></div></div>`;
         }
 
-        // Встречи
-        if (story.encounters && story.encounters.length) {
-            html += `<div class="story-encounters"><div class="beat-label">🎲 Случайные встречи</div><ul>`;
-            story.encounters.forEach(e => {
-                html += `<li><strong>${e.title}</strong> — ${e.description} <span class="threat-badge">${e.threat}</span></li>`;
+        const esc = (value) => this.escapeHtml(String(value ?? ''));
+        const contract = story.contract || {};
+        const meta = story.meta || {};
+        const complexityLabel = { short: 'Короткий', medium: 'Средний', long: 'Длинный' }[meta.complexity] || 'Средний';
+        const toneLabel = meta.tone && meta.tone !== 'all' ? meta.tone : 'Любой';
+        const generatedAt = meta.generatedAt ? new Date(meta.generatedAt).toLocaleString('ru-RU') : '';
+        const diffTone = { easy: 'ok', medium: 'accent', hard: 'warn', deadly: 'danger' }[contract.difficulty] || 'accent';
+        const detailIcons = { npcs: 'user', locations: 'mapPin', clues: 'search', items: 'briefcase', enemies: 'skull' };
+        const detailLabels = { npcs: 'NPC', locations: 'Место', clues: 'Улика', items: 'Предмет', enemies: 'Угроза' };
+
+        const callouts = [];
+        if (contract.complication) {
+            callouts.push(`<div class="sw-callout sw-callout--warn">${icon('zap', { size: 13 })}<div><span>Осложнение</span><p>${esc(contract.complication)}</p></div></div>`);
+        }
+        if (contract.twist) {
+            callouts.push(`<div class="sw-callout sw-callout--info">${icon('refresh', { size: 13 })}<div><span>Поворот</span><p>${esc(contract.twist)}</p></div></div>`);
+        }
+
+        const beats = [];
+        let step = 0;
+        const pushBeat = (kind, label, text, detailsHtml = '', extra = '') => {
+            step += 1;
+            beats.push(`
+                <li class="sw-beat sw-beat--${kind}">
+                    <span class="sw-beat-num">${String(step).padStart(2, '0')}</span>
+                    <div class="sw-beat-body">
+                        <div class="sw-beat-label">${label}</div>
+                        <div class="sw-beat-text">${text}</div>
+                        ${extra}
+                        ${detailsHtml}
+                    </div>
+                </li>
+            `);
+        };
+
+        if (story.hook) {
+            const example = story.hook.example
+                ? `<div class="sw-beat-example">${icon('lightbulb', { size: 12 })} <span><strong>Пример:</strong> ${esc(story.hook.example)}</span></div>`
+                : '';
+            pushBeat('hook', `${icon('crosshair', { size: 12 })} Крюк · ${esc(story.hook.type)}`, esc(story.hook.text), '', example);
+        }
+
+        (story.beats || []).forEach((beat, index) => {
+            const d = beat.details || {};
+            const parts = [];
+            Object.keys(detailIcons).forEach(key => {
+                const list = d[key];
+                if (Array.isArray(list) && list.length) {
+                    const names = list.map(item => esc(typeof item === 'string' ? item : item.name)).join(', ');
+                    parts.push(`<span class="sw-detail">${icon(detailIcons[key], { size: 11 })} <em>${detailLabels[key]}:</em> ${names}</span>`);
+                }
             });
-            html += `</ul></div>`;
+            const detailsHtml = parts.length ? `<div class="sw-details">${parts.join('')}</div>` : '';
+            const isCliff = beat.beatType === 'Клиффхэнгер';
+            const beatIcon = isCliff ? icon('zap', { size: 12 }) : icon('map', { size: 12 });
+            pushBeat(isCliff ? 'cliff' : 'beat', `${beatIcon} Бит ${index + 1} · ${esc(beat.beatType)} (${esc(beat.type)})`, esc(beat.text), detailsHtml);
+        });
+
+        if (story.climax) {
+            pushBeat('climax', `${icon('explosion', { size: 12 })} Кульминация · ${esc(story.climax.type)}`, esc(story.climax.text));
+        }
+        if (story.resolution) {
+            pushBeat('resolution', `${icon('check', { size: 12 })} Развязка · ${esc(story.resolution.type)}`, esc(story.resolution.text));
         }
 
-        html += `
-                    <div class="story-meta-footer">
-                        <span>🆔 Сгенерировано: ${new Date(story.meta.generatedAt).toLocaleString()}</span>
-                        <span>🎯 Рекомендуемый ранг: ${contract.recommendedRank}</span>
+        const npcs = story.npcs || {};
+        const enemies = Array.isArray(npcs.enemies) ? npcs.enemies : [];
+        const allies = Array.isArray(npcs.allies) ? npcs.allies : [];
+        let npcsHtml = '';
+        if (enemies.length || allies.length) {
+            const chips = (list, cls) => list.map(n => `<span class="sw-chip ${cls}">${icon(cls === 'is-enemy' ? 'skull' : 'user', { size: 11 })} ${esc(n.name)}</span>`).join('');
+            npcsHtml = `
+                <section class="sw-panel">
+                    <h5 class="sw-panel-label">${icon('users', { size: 13 })} NPC сценария</h5>
+                    <div class="sw-chip-groups">
+                        ${enemies.length ? `<div class="sw-chip-group"><span class="sw-chip-label">Враги</span><div class="sw-chips">${chips(enemies, 'is-enemy')}</div></div>` : ''}
+                        ${allies.length ? `<div class="sw-chip-group"><span class="sw-chip-label">Союзники</span><div class="sw-chips">${chips(allies, 'is-ally')}</div></div>` : ''}
                     </div>
-                </div>
-            </div>
-        `;
+                </section>
+            `;
+        }
 
-        return html;
+        const encounters = Array.isArray(story.encounters) ? story.encounters : [];
+        let encountersHtml = '';
+        if (encounters.length) {
+            const rows = encounters.map(e => `
+                <li class="sw-enc-row">
+                    <div class="sw-enc-row-head">
+                        <strong>${esc(e.title)}</strong>
+                        <span class="sw-badge sw-badge--tone">${esc(e.threat)}</span>
+                    </div>
+                    <p>${esc(e.description)}</p>
+                </li>
+            `).join('');
+            encountersHtml = `
+                <section class="sw-panel">
+                    <h5 class="sw-panel-label">${icon('dice', { size: 13 })} Случайные встречи</h5>
+                    <ul class="sw-enc-list">${rows}</ul>
+                </section>
+            `;
+        }
+
+        return `
+            <article class="sw-card sw-story-card" data-tone="${diffTone}">
+                <header class="sw-card-head">
+                    <div class="sw-card-id">
+                        <span class="tg-eyebrow">${icon('bookOpen', { size: 12 })} Бит-чарт · ${esc(complexityLabel)} сценарий</span>
+                        <h4 class="sw-title">${esc(story.title || 'Без названия')}</h4>
+                        <div class="sw-badges">
+                            <span class="sw-badge">${icon('clipboard', { size: 11 })} ${esc(contract.typeLabel || contract.type || 'Контракт')}</span>
+                            <span class="sw-badge sw-badge--tone">${icon('target', { size: 11 })} ${esc(contract.difficultyLabel || contract.difficulty || '')}</span>
+                            <span class="sw-badge">${icon('mask', { size: 11 })} Тон: ${esc(toneLabel)}</span>
+                            <span class="sw-badge">${icon('dollar', { size: 11 })} ${esc(contract.reward)} eb</span>
+                            <span class="sw-badge">${icon('activity', { size: 11 })} ${esc(contract.timeLimit || meta.timeLimit || '')}</span>
+                        </div>
+                    </div>
+                    <div class="sw-rank-box">
+                        <span class="sw-rank-label">Ранг</span>
+                        <strong class="sw-rank-value">${esc(contract.recommendedRank || '—')}</strong>
+                        <span class="sw-rank-cap">рекомендуемый</span>
+                    </div>
+                </header>
+                <div class="sw-card-body sw-story-body">
+                    <section class="sw-panel sw-brief">
+                        <h5 class="sw-panel-label">${icon('briefcase', { size: 13 })} Брифинг</h5>
+                        <dl class="sw-facts">
+                            <div class="sw-fact"><dt>Заказчик</dt><dd>${esc(contract.client)}</dd></div>
+                            <div class="sw-fact"><dt>Цель</dt><dd>${esc(contract.target)}</dd></div>
+                            <div class="sw-fact sw-fact--wide"><dt>Место</dt><dd>${esc(contract.location)}</dd></div>
+                        </dl>
+                        ${contract.description ? `<p class="sw-text">${esc(contract.description)}</p>` : ''}
+                        ${callouts.length ? `<div class="sw-callouts">${callouts.join('')}</div>` : ''}
+                    </section>
+                    <section class="sw-panel sw-arc">
+                        <h5 class="sw-panel-label">${icon('scrollText', { size: 13 })} Сюжетная дуга</h5>
+                        <ol class="sw-timeline">${beats.join('')}</ol>
+                    </section>
+                    ${npcsHtml}
+                    ${encountersHtml}
+                </div>
+                <footer class="sw-card-foot">
+                    <span class="sw-footnote">${icon('activity', { size: 11 })} Сгенерировано: ${esc(generatedAt)}</span>
+                    <span class="sw-footnote">${icon('target', { size: 11 })} Ранг: ${esc(contract.recommendedRank || '—')}</span>
+                </footer>
+            </article>
+        `;
     }
 
     static escapeHtml(str) {

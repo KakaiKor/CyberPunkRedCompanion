@@ -1,4 +1,6 @@
 // modules/advanced-contract-generator.js
+import { icon } from '../ui/icons.js';
+
 export class AdvancedContractGenerator {
     static generate() {
         const difficulty = document.getElementById('contractDifficulty').value;
@@ -286,7 +288,8 @@ export class AdvancedContractGenerator {
     static renderContract(contract) {
         const container = document.getElementById('advancedContractResult');
         if (!container) return;
-        const difficultyClass = `diff-${contract.difficulty}`;
+        const esc = (value) => this.escapeHtml(String(value ?? ''));
+        const tone = { easy: 'ok', medium: 'accent', hard: 'warn', deadly: 'danger' }[contract.difficulty] || 'accent';
         const rewardIcon = {
             money: '💰',
             cyberware: '🦾',
@@ -298,27 +301,55 @@ export class AdvancedContractGenerator {
             training: '📖'
         }[contract.rewardType] || '💰';
 
+        const callouts = [];
+        if (contract.complication) {
+            callouts.push(`<div class="sw-callout sw-callout--warn">${icon('zap', { size: 13 })}<div><span>Осложнение</span><p>${esc(contract.complication)}</p></div></div>`);
+        }
+        if (contract.twist) {
+            callouts.push(`<div class="sw-callout sw-callout--info">${icon('refresh', { size: 13 })}<div><span>Поворот</span><p>${esc(contract.twist)}</p></div></div>`);
+        }
+
         const html = `
-            <div class="contract-card ${difficultyClass}">
-                <div class="contract-header">
-                    <div class="contract-title">${this.escapeHtml(contract.title)}</div>
-                    <div class="contract-type">${this.translateType(contract.type)}</div>
+            <article class="sw-card sw-contract" data-tone="${tone}">
+                <header class="sw-card-head">
+                    <div class="sw-card-id">
+                        <span class="tg-eyebrow">${icon('clipboard', { size: 12 })} Контракт · ${esc(this.translateType(contract.type))}</span>
+                        <h4 class="sw-title">${esc(contract.title)}</h4>
+                        <div class="sw-badges">
+                            <span class="sw-badge sw-badge--tone">${icon('target', { size: 11 })} ${esc(this.translateDifficulty(contract.difficulty))}</span>
+                            <span class="sw-badge">${icon('activity', { size: 11 })} Срок: ${esc(contract.timeLimit)}</span>
+                            <span class="sw-badge">${icon('users', { size: 11 })} Ранг: ${esc(contract.recommendedRank)}</span>
+                        </div>
+                    </div>
+                    <div class="sw-rank-box">
+                        <span class="sw-rank-label">Гонорар</span>
+                        <strong class="sw-rank-value">${esc(contract.reward)}</strong>
+                        <span class="sw-rank-cap">eb базово</span>
+                    </div>
+                </header>
+                <div class="sw-card-body sw-contract-body">
+                    <div class="sw-reward-banner">
+                        <span class="sw-reward-icon">${rewardIcon}</span>
+                        <div>
+                            <span class="sw-reward-label">Награда</span>
+                            <strong class="sw-reward-text">${esc(contract.rewardDescription)}</strong>
+                        </div>
+                    </div>
+                    <p class="sw-text sw-contract-desc">${esc(contract.description)}</p>
+                    <dl class="sw-facts">
+                        <div class="sw-fact"><dt>Заказчик</dt><dd>${esc(contract.client)}</dd></div>
+                        <div class="sw-fact"><dt>Цель</dt><dd>${esc(contract.target)}</dd></div>
+                        <div class="sw-fact sw-fact--wide"><dt>Место</dt><dd>${esc(contract.location)}</dd></div>
+                        <div class="sw-fact"><dt>Срок</dt><dd>${esc(contract.timeLimit)}</dd></div>
+                        <div class="sw-fact"><dt>Рекомендуемый ранг</dt><dd>${esc(contract.recommendedRank)}</dd></div>
+                    </dl>
+                    ${callouts.length ? `<div class="sw-callouts">${callouts.join('')}</div>` : ''}
                 </div>
-                <div class="contract-difficulty-badge">${this.translateDifficulty(contract.difficulty)}</div>
-                <div class="contract-reward" style="font-size:1.2rem; padding:8px 0; border-bottom:1px solid #2a3342; margin-bottom:8px;">
-                    <strong>🏆 Награда:</strong> ${rewardIcon} ${this.escapeHtml(contract.rewardDescription)}
-                </div>
-                <div class="contract-description">${this.escapeHtml(contract.description)}</div>
-                <div class="contract-details">
-                    <div><i class="fas fa-user"></i> <strong>Заказчик:</strong> ${this.escapeHtml(contract.client)}</div>
-                    <div><i class="fas fa-bullseye"></i> <strong>Цель:</strong> ${this.escapeHtml(contract.target)}</div>
-                    <div><i class="fas fa-map-marker-alt"></i> <strong>Место:</strong> ${this.escapeHtml(contract.location)}</div>
-                    <div><i class="fas fa-hourglass-half"></i> <strong>Срок:</strong> ${contract.timeLimit}</div>
-                    <div><i class="fas fa-chart-line"></i> <strong>Рекомендуемый ранг:</strong> ${contract.recommendedRank}</div>
-                    ${contract.complication ? `<div><i class="fas fa-exclamation-triangle"></i> <strong>Осложнение:</strong> ${this.escapeHtml(contract.complication)}</div>` : ''}
-                    ${contract.twist ? `<div><i class="fas fa-sync-alt"></i> <strong>Поворот:</strong> ${this.escapeHtml(contract.twist)}</div>` : ''}
-                </div>
-            </div>
+                <footer class="sw-card-foot">
+                    <span class="sw-footnote">${icon('clipboard', { size: 11 })} ${esc(this.translateType(contract.type))} · ${esc(this.translateDifficulty(contract.difficulty))}</span>
+                    <span class="sw-footnote">${icon('users', { size: 11 })} Ранг: ${esc(contract.recommendedRank)}</span>
+                </footer>
+            </article>
         `;
         container.innerHTML = html;
     }

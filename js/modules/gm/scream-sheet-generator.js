@@ -1,4 +1,6 @@
 // modules/gm/scream-sheet-generator.js
+import { icon } from '../ui/icons.js';
+
 export class ScreamSheetGenerator {
     // ========== БАЗОВЫЕ ДАННЫЕ ДЛЯ ГЕНЕРАЦИИ ==========
     static getSections() {
@@ -88,29 +90,44 @@ export class ScreamSheetGenerator {
             return;
         }
         const article = this.generateRandomArticle();
+        const tone = { 'правда': 'ok', 'полуправда': 'warn', 'ложь': 'danger' }[article.truth] || 'neutral';
+        const truthLabel = { 'правда': 'Проверено', 'полуправда': 'Неподтверждено', 'ложь': 'Фейк' }[article.truth] || article.truth;
+        const truthIcon = { ok: 'check', warn: 'info', danger: 'zap' }[tone] || 'info';
+
         container.innerHTML = `
-            <div class="scream-sheet" id="screamSheetCard">
-                <div class="sheet-header">
-                    <span class="sheet-date">Night City Today • ${article.date}</span>
-                    <span class="sheet-section">${article.section}</span>
-                    <span class="sheet-truth ${article.truth}">⚡ ${article.truth.toUpperCase()}</span>
+            <article class="sw-card sw-scream" data-tone="${tone}">
+                <header class="sw-card-head sw-scream-masthead">
+                    <div class="sw-card-id">
+                        <span class="tg-eyebrow">${icon('scrollText', { size: 12 })} ДатаПул · Скримлист</span>
+                        <h4 class="sw-title sw-scream-brand">Night City Today</h4>
+                        <div class="sw-badges">
+                            <span class="sw-badge">${icon('activity', { size: 11 })} ${this.escapeHtml(article.date)}</span>
+                            <span class="sw-badge">${icon('folder', { size: 11 })} ${this.escapeHtml(article.section)}</span>
+                        </div>
+                    </div>
+                    <span class="sw-badge sw-badge--tone sw-scream-truth">${icon(truthIcon, { size: 11 })} ${this.escapeHtml(truthLabel)}</span>
+                </header>
+                <div class="sw-card-body sw-scream-body">
+                    <h5 class="sw-scream-headline" id="screamSheetCard">${this.escapeHtml(article.headline)}</h5>
+                    <p class="sw-scream-lead">${this.escapeHtml(article.body)}</p>
                 </div>
-                <div class="sheet-headline">${this.escapeHtml(article.headline)}</div>
-                <div class="sheet-body">${this.escapeHtml(article.body)}</div>
-                <div class="sheet-footer">
-                    <span class="sheet-source">Источник: ${article.source}</span>
-                    <button class="copy-sheet-btn">📋 Копировать текст</button>
-                </div>
-            </div>
+                <footer class="sw-card-foot">
+                    <span class="sw-footnote">${icon('scrollText', { size: 11 })} Источник: ${this.escapeHtml(article.source)}</span>
+                    <div class="sw-foot-actions">
+                        <button type="button" class="na-btn na-btn--small na-btn--accent sw-btn copy-sheet-btn">${icon('clipboard', { size: 13 })} Копировать текст</button>
+                    </div>
+                </footer>
+            </article>
         `;
         const copyBtn = container.querySelector('.copy-sheet-btn');
         if (copyBtn) {
             copyBtn.addEventListener('click', () => {
                 const text = `${article.headline}\n\n${article.body}\n\n— ${article.source}, ${article.date}`;
-                navigator.clipboard.writeText(text);
+                navigator.clipboard.writeText(text).catch(() => {});
                 alert('Скримлист скопирован!');
             });
         }
+        return article;
     }
 
     static escapeHtml(str) {

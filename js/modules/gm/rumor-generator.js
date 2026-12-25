@@ -1,4 +1,6 @@
 // modules/gm/rumor-generator.js
+import { icon } from '../ui/icons.js';
+
 export class RumorGenerator {
     static generate() {
         const type = document.getElementById('rumorType')?.value || 'random';
@@ -126,22 +128,53 @@ export class RumorGenerator {
         const container = document.getElementById('rumorResult');
         if (!container) return;
 
-        let truthClass = "";
-        if (rumor.truthLevel.includes("правда")) truthClass = "truth-true";
-        else if (rumor.truthLevel.includes("полуправда")) truthClass = "truth-half";
-        else truthClass = "truth-false";
+        const level = String(rumor.truthLevel || '');
+        let tone = 'danger';
+        let truthLabel = 'Ложь';
+        let truthClass = 'truth-false';
+        let truthNote = level.replace(/^[^(]*\(?/, '').replace(/\)$/, '').trim();
+        if (level.includes('полуправда')) {
+            tone = 'warn';
+            truthLabel = 'Полуправда';
+            truthClass = 'truth-half';
+        } else if (level.includes('правда')) {
+            tone = 'ok';
+            truthLabel = 'Правда';
+            truthClass = 'truth-true';
+        }
+        if (!truthNote) truthNote = level;
+        const typeMeta = {
+            crime: { icon: 'search', label: 'Криминал' },
+            corporate: { icon: 'briefcase', label: 'Корпорации' },
+            legend: { icon: 'scrollText', label: 'Легенды улиц' },
+            tech: { icon: 'cpu', label: 'Технологии' },
+            gang: { icon: 'skull', label: 'Банды' },
+            danger: { icon: 'zap', label: 'Опасности' }
+        }[rumor.type] || { icon: 'messageSquare', label: this.translateType(rumor.type) };
 
         const html = `
-            <div class="rumor-card">
-                <div class="rumor-header">
-                    <span class="rumor-type">${this.translateType(rumor.type)}</span>
-                    <span class="rumor-truth ${truthClass}">🎭 ${rumor.truthLevel}</span>
+            <article class="sw-card sw-rumor" data-tone="${tone}">
+                <header class="sw-card-head">
+                    <div class="sw-card-id">
+                        <span class="tg-eyebrow">${icon('messageSquare', { size: 12 })} Уличный слух · ${this.escapeHtml(typeMeta.label)}</span>
+                        <h4 class="sw-title sw-rumor-title">«${this.escapeHtml(rumor.text)}»</h4>
+                    </div>
+                    <div class="sw-rumor-side">
+                        <span class="sw-badge sw-badge--tone sw-badge--truth ${truthClass}">${icon('mask', { size: 11 })} ${this.escapeHtml(truthLabel)}</span>
+                        <span class="sw-badge">${icon(typeMeta.icon, { size: 11 })} ${this.escapeHtml(typeMeta.label)}</span>
+                    </div>
+                </header>
+                <div class="sw-card-body">
+                    <p class="sw-rumor-truth-note">${icon(tone === 'ok' ? 'check' : tone === 'warn' ? 'info' : 'zap', { size: 12 })} <span><strong>Достоверность:</strong> ${this.escapeHtml(truthNote)}</span></p>
+                    <section class="sw-hook">
+                        <h5 class="sw-panel-label">${icon('lightbulb', { size: 13 })} Сюжетный крючок</h5>
+                        <p>${this.escapeHtml(rumor.hook)}</p>
+                    </section>
                 </div>
-                <div class="rumor-text">📢 «${this.escapeHtml(rumor.text)}»</div>
-                <div class="rumor-hook">
-                    <i class="fas fa-hook"></i> <strong>Сюжетный крючок:</strong> ${this.escapeHtml(rumor.hook)}
-                </div>
-            </div>
+                <footer class="sw-card-foot">
+                    <span class="sw-footnote">${icon('messageSquare', { size: 11 })} Слушайте, о чём шепчутся в барах Найт-Сити</span>
+                </footer>
+            </article>
         `;
         container.innerHTML = html;
     }

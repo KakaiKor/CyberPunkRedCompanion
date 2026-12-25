@@ -951,13 +951,16 @@
                 </div>
             </div>
             <div id="gm-story-generator" class="sub-pane">
-                <div class="card">
-                    <h2>🎲 Генератор сценариев (бит-чарт)</h2>
-                    <p>Создаёт структуру приключения — от крюка до развязки — на основе правил Cyberpunk RED.</p>
-
-                    <div class="generator-controls">
-                        <div class="control-group">
-                            <label>Тип истории:</label>
+                <div class="na-page na-page--gm sw-page">
+                    <header class="na-page-head">
+                        <div class="na-page-copy">
+                            <span class="na-eyebrow"><span data-icon="bookOpen" data-icon-size="12"></span> Мастер · Сюжет и мир</span>
+                            <h3>Генератор сценариев</h3>
+                            <p class="na-page-note">Бит-чарт приключения от крюка до развязки по правилам Cyberpunk RED: контракт, ключевые сцены, NPC и случайные встречи. Готовый сценарий можно скопировать или сохранить в кампанию.</p>
+                        </div>
+                    </header>
+                    <div class="na-gm-toolbar sw-toolbar">
+                        <label class="na-field">Тип истории
                             <select id="storyType">
                                 <option value="all">Любой</option>
                                 <option value="ограбление">Ограбление</option>
@@ -966,9 +969,8 @@
                                 <option value="устранение">Устранение</option>
                                 <option value="контрабанда">Контрабанда</option>
                             </select>
-                        </div>
-                        <div class="control-group">
-                            <label>Тон:</label>
+                        </label>
+                        <label class="na-field">Тон
                             <select id="storyTone">
                                 <option value="all">Любой</option>
                                 <option value="нуар">Нуар</option>
@@ -977,22 +979,28 @@
                                 <option value="корпоративная драма">Корпоративная драма</option>
                                 <option value="уличный">Уличный</option>
                             </select>
-                        </div>
-                        <div class="control-group">
-                            <label>Сложность:</label>
+                        </label>
+                        <label class="na-field">Структура
                             <select id="storyComplexity">
                                 <option value="short">Короткая (2 бита)</option>
                                 <option value="medium" selected>Средняя (4 бита)</option>
                                 <option value="long">Длинная (6 битов)</option>
                             </select>
+                        </label>
+                        <div class="na-gm-actions">
+                            <button id="generateStoryBtn" class="na-btn na-btn--primary" type="button"><span data-icon="dice" data-icon-size="14"></span> Сгенерировать</button>
+                            <button id="copyStoryBtn" class="na-btn na-btn--ghost" type="button"><span data-icon="clipboard" data-icon-size="14"></span> Копировать</button>
+                            <button id="saveStoryToCampaignBtn" class="na-btn na-btn--accent" type="button" style="display:none;"><span data-icon="save" data-icon-size="14"></span> В кампанию</button>
                         </div>
-                        <button id="generateStoryBtn" class="btn-primary">🎲 Сгенерировать сценарий</button>
-                        <button id="copyStoryBtn" class="btn-secondary">📋 Копировать</button>
-                        <button id="saveStoryToCampaignBtn" class="btn-secondary" style="display:none;">💾 Сохранить в
-                            кампанию</button>
                     </div>
-                    <div id="storyResult" class="story-result-container">
-                        <p class="note">Нажмите «Сгенерировать сценарий», чтобы создать новое приключение.</p>
+                    <div id="storyResult" class="sw-result">
+                        <div class="tg-empty sw-empty">
+                            <div class="tg-empty-icon"><span data-icon="bookOpen" data-icon-size="22"></span></div>
+                            <div>
+                                <strong>Сценарий ещё не создан</strong>
+                                <p>Выберите тип, тон и структуру, затем нажмите <strong>«Сгенерировать»</strong> — получите готовый бит-чарт с контрактом, сценами и NPC.</p>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -1070,12 +1078,16 @@
                 </div>
             </div>
             <div id="gm-rumor" class="sub-pane">
-                <div class="card">
-                    <h3>🎭 Генератор слухов и сюжетных крючков</h3>
-                    <p class="note">Слухи — отличный способ дать игрокам намёк на задание или просто оживить город.
-                        Каждый слух может быть правдой, полуправдой или ложью.</p>
-                    <div class="form-row">
-                        <label>Тип слуха:
+                <div class="na-page na-page--gm sw-page">
+                    <header class="na-page-head">
+                        <div class="na-page-copy">
+                            <span class="na-eyebrow"><span data-icon="messageSquare" data-icon-size="12"></span> Мастер · Сюжет и мир</span>
+                            <h3>Слухи и сюжетные крючки</h3>
+                            <p class="na-page-note">Уличный слух для атмосферы или зацепка для задания. Каждый слух может быть правдой, полуправдой или дезинформацией — а сюжетный крючок подскажет, как втянуть в него игроков.</p>
+                        </div>
+                    </header>
+                    <div class="na-gm-toolbar sw-toolbar">
+                        <label class="na-field">Тип слуха
                             <select id="rumorType">
                                 <option value="random">🎲 Случайный</option>
                                 <option value="crime">🕵️ Криминал</option>
@@ -1086,21 +1098,42 @@
                                 <option value="danger">⚠️ Опасности</option>
                             </select>
                         </label>
-                        <button id="generateRumorBtn" class="cyber-btn">🎲 Сгенерировать слух</button>
-                        <button id="copyRumorBtn" class="cyber-btn">📋 Скопировать</button>
+                        <div class="na-gm-actions">
+                            <button id="generateRumorBtn" class="na-btn na-btn--primary" type="button"><span data-icon="dice" data-icon-size="14"></span> Сгенерировать слух</button>
+                            <button id="copyRumorBtn" class="na-btn na-btn--ghost" type="button"><span data-icon="clipboard" data-icon-size="14"></span> Копировать</button>
+                        </div>
                     </div>
-                    <div id="rumorResult" class="rumor-container" style="margin-top: 20px;"></div>
+                    <div id="rumorResult" class="sw-result">
+                        <div class="tg-empty sw-empty">
+                            <div class="tg-empty-icon"><span data-icon="messageSquare" data-icon-size="22"></span></div>
+                            <div>
+                                <strong>Тишина в эфире</strong>
+                                <p>Нажмите <strong>«Сгенерировать слух»</strong>, чтобы услышать, о чём шепчутся бары Найт-Сити.</p>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
             <div id="gm-contract-advanced" class="sub-pane">
-                <div class="card">
-                    <h3>⚙️ Генератор контрактов</h3>
-                    <div class="form-row"><label>Сложность: <select id="contractDifficulty">
+                <div class="na-page na-page--gm sw-page">
+                    <header class="na-page-head">
+                        <div class="na-page-copy">
+                            <span class="na-eyebrow"><span data-icon="clipboard" data-icon-size="12"></span> Мастер · Сюжет и мир</span>
+                            <h3>Генератор контрактов</h3>
+                            <p class="na-page-note">Работа для команды: заказчик, цель, место, срок, награда, осложнение и поворот. Сложность влияет на гонорар, срок и рекомендуемый ранг персонажей.</p>
+                        </div>
+                    </header>
+                    <div class="na-gm-toolbar sw-toolbar">
+                        <label class="na-field">Сложность
+                            <select id="contractDifficulty">
                                 <option value="easy">Лёгкая</option>
                                 <option value="medium" selected>Средняя</option>
                                 <option value="hard">Тяжёлая</option>
                                 <option value="deadly">Смертельная</option>
-                            </select></label><label>Тип задания: <select id="contractType">
+                            </select>
+                        </label>
+                        <label class="na-field">Тип задания
+                            <select id="contractType">
                                 <option value="random">Случайный</option>
                                 <option value="extraction">Извлечение</option>
                                 <option value="elimination">Устранение</option>
@@ -1110,8 +1143,10 @@
                                 <option value="transport">Перевозка груза</option>
                                 <option value="espionage">Шпионаж</option>
                                 <option value="psyop">Психологическая операция</option>
-                            </select></label>
-                        <label>Тип награды: <select id="contractRewardType">
+                            </select>
+                        </label>
+                        <label class="na-field">Тип награды
+                            <select id="contractRewardType">
                                 <option value="random">🎲 Случайно</option>
                                 <option value="money">💰 Деньги</option>
                                 <option value="cyberware">🦾 Киберимплант</option>
@@ -1121,18 +1156,48 @@
                                 <option value="service">🤝 Услуга</option>
                                 <option value="reputation">🎭 Репутация</option>
                                 <option value="training">📖 Обучение</option>
-                            </select></label>
-                        <button id="generateAdvancedContractBtn">🎲 Сгенерировать контракт</button>
-                        <button id="copyContractBtn">📋 Скопировать</button></div>
-                    <div id="advancedContractResult" class="contract-card"></div>
+                            </select>
+                        </label>
+                        <div class="na-gm-actions">
+                            <button id="generateAdvancedContractBtn" class="na-btn na-btn--primary" type="button"><span data-icon="dice" data-icon-size="14"></span> Сгенерировать контракт</button>
+                            <button id="copyContractBtn" class="na-btn na-btn--ghost" type="button"><span data-icon="clipboard" data-icon-size="14"></span> Копировать</button>
+                        </div>
+                    </div>
+                    <div id="advancedContractResult" class="sw-result">
+                        <div class="tg-empty sw-empty">
+                            <div class="tg-empty-icon"><span data-icon="clipboard" data-icon-size="22"></span></div>
+                            <div>
+                                <strong>Контракт ещё не создан</strong>
+                                <p>Настройте сложность, тип задания и награду, затем нажмите <strong>«Сгенерировать контракт»</strong>.</p>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
             <div id="gm-scream" class="sub-pane">
-                <div class="card">
-                    <h3>📰 Скримлист — Night City Today</h3>
-                    <p class="note">Газетная вырезка (или новость из ДатаПула) для быстрого погружения в атмосферу.</p>
-                    <button id="generateScreamSheetBtn" class="cyber-btn">🎲 Случайный выпуск</button>
-                    <div id="screamSheetResult" class="scream-container" style="margin-top: 15px;"></div>
+                <div class="na-page na-page--gm sw-page">
+                    <header class="na-page-head">
+                        <div class="na-page-copy">
+                            <span class="na-eyebrow"><span data-icon="scrollText" data-icon-size="12"></span> Мастер · Сюжет и мир</span>
+                            <h3>Скримлист — Night City Today</h3>
+                            <p class="na-page-note">Свежий выпуск городской газеты для атмосферы или новость из ДатаПула. Метка достоверности подсказывает, можно ли использовать материал как факт в вашей истории.</p>
+                        </div>
+                    </header>
+                    <div class="na-gm-toolbar sw-toolbar">
+                        <div class="sw-toolbar-note"><span data-icon="scrollText" data-icon-size="14"></span> Каждый выпуск — новая рубрика, дата и уровень достоверности.</div>
+                        <div class="na-gm-actions">
+                            <button id="generateScreamSheetBtn" class="na-btn na-btn--primary" type="button"><span data-icon="dice" data-icon-size="14"></span> Случайный выпуск</button>
+                        </div>
+                    </div>
+                    <div id="screamSheetResult" class="sw-result">
+                        <div class="tg-empty sw-empty">
+                            <div class="tg-empty-icon"><span data-icon="scrollText" data-icon-size="22"></span></div>
+                            <div>
+                                <strong>Свежий номер ещё не вышел</strong>
+                                <p>Нажмите <strong>«Случайный выпуск»</strong>, чтобы получить новую статью из Найт-Сити.</p>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
             <div id="gm-net" class="sub-pane">
@@ -1203,19 +1268,46 @@
                 </div>
             </div>
             <div id="gm-encounters" class="sub-pane">
-                <div class="card">
-                    <h3>Случайные встречи</h3>
-                    <div class="form-row"><label>Время: <select id="encounterTime">
+                <div class="na-page na-page--gm sw-page">
+                    <header class="na-page-head">
+                        <div class="na-page-copy">
+                            <span class="na-eyebrow"><span data-icon="mapPin" data-icon-size="12"></span> Мастер · Сюжет и мир</span>
+                            <h3>Случайные встречи</h3>
+                            <p class="na-page-note">Кто или что встретится персонажам на улицах Найт-Сити. Время суток и зона города меняют состав встречи, а число игроков — размер отряда и угрозу.</p>
+                        </div>
+                    </header>
+                    <div class="na-gm-toolbar sw-toolbar">
+                        <label class="na-field">Время
+                            <select id="encounterTime">
                                 <option value="day">День</option>
                                 <option value="evening">Вечер</option>
                                 <option value="night">Ночь</option>
-                            </select></label><label>Зона: <select id="encounterZone">
+                            </select>
+                        </label>
+                        <label class="na-field">Зона
+                            <select id="encounterZone">
                                 <option value="corporate">Корпоративная</option>
                                 <option value="moderate">Умеренная</option>
                                 <option value="combat">Боевая</option>
                                 <option value="hot">Горячая</option>
-                            </select></label><button id="generateEncounterBtn">🎲 Сгенерировать</button></div>
-                    <div id="encounterResult"></div>
+                            </select>
+                        </label>
+                        <label class="na-field">Игроков
+                            <input id="playerCountForEncounter" class="gm-num-input" type="number" min="1" max="20" value="4">
+                        </label>
+                        <div class="na-gm-actions">
+                            <button id="generateEncounterBtn" class="na-btn na-btn--primary" type="button"><span data-icon="dice" data-icon-size="14"></span> Сгенерировать</button>
+                        </div>
+                    </div>
+                    <div id="encounterResult" class="sw-result">
+                        <div class="tg-empty sw-empty">
+                            <div class="tg-empty-icon"><span data-icon="mapPin" data-icon-size="22"></span></div>
+                            <div>
+                                <strong>Улица пока пуста</strong>
+                                <p>Выберите время, зону и число игроков, затем нажмите <strong>«Сгенерировать»</strong> — узнаете, кого встретит отряд.</p>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
