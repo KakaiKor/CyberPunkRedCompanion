@@ -947,7 +947,6 @@
                     <span class="gm-tab-group-label">Инструменты</span>
                     <div class="gm-tab-group-items">
                         <button class="sub-tab-btn" data-sub="gm-net"><span data-icon="map" data-icon-size="16"></span> Архитектура сети</button>
-                        <button class="sub-tab-btn" data-sub="gm-psycho"><span data-icon="brain" data-icon-size="16"></span> Киберпсихоз</button>
                     </div>
                 </div>
             </div>
@@ -1025,12 +1024,54 @@
                 </div>
             </div>
             <div id="gm-group" class="sub-pane">
-                <div class="card">
-                    <h3>Трекер группы</h3>
-                    <div class="form-row"><label>Имя: <input id="memberName"></label><label>Макс ПЗ: <input
-                                id="memberMaxHp" type="number"></label><button id="addMemberBtn">➕
-                            Добавить</button><button id="clearGroupBtn">🗑️ Очистить</button></div>
-                    <div id="groupList"></div>
+                <div class="na-page na-page--gm gm-group-page">
+                    <header class="na-page-head">
+                        <div class="na-page-copy">
+                            <span class="na-eyebrow"><span data-icon="users" data-icon-size="12"></span> Мастер · Персонажи</span>
+                            <h3>Трекер группы</h3>
+                            <p class="na-page-note">Следите за ПЗ, штрафами от ранений и критическими травмами персонажей. Здесь же проверяется человечность и стадия киберпсихоза — как для всей группы, так и для отдельного персонажа.</p>
+                        </div>
+                    </header>
+
+                    <div class="na-gm-toolbar gm-group-toolbar">
+                        <label class="na-field">Имя
+                            <input id="memberName" class="gm-text-input" type="text" placeholder="Например, Ви">
+                        </label>
+                        <label class="na-field">Макс ПЗ
+                            <input id="memberMaxHp" class="gm-num-input" type="number" min="1" placeholder="35">
+                        </label>
+                        <label class="na-field">ЧЕЛ
+                            <input id="memberHumanity" class="gm-num-input" type="number" min="0" placeholder="40">
+                        </label>
+                        <div class="na-gm-actions">
+                            <button id="addMemberBtn" class="na-btn na-btn--primary" type="button"><span data-icon="plus" data-icon-size="14"></span> Добавить</button>
+                            <button id="clearGroupBtn" class="na-btn na-btn--ghost" type="button"><span data-icon="trash" data-icon-size="14"></span> Очистить</button>
+                        </div>
+                    </div>
+
+                    <div id="groupList" class="gm-group-list"></div>
+
+                    <section class="gm-psycho-panel" aria-labelledby="psychoPanelTitle">
+                        <header class="gm-psycho-head">
+                            <div class="na-page-copy">
+                                <span class="na-eyebrow"><span data-icon="brain" data-icon-size="14"></span> Киберпсихоз</span>
+                                <h4 id="psychoPanelTitle">Проверка человечности</h4>
+                                <p class="na-page-note">Укажите имя и текущую человечность (ЧЕЛ). ЭМП = ЧЕЛ / 10 с округлением вниз; при ЧЕЛ ≤ 0 персонаж сходит с ума.</p>
+                            </div>
+                        </header>
+                        <div class="na-gm-toolbar gm-psycho-toolbar">
+                            <label class="na-field">Имя
+                                <input id="psychoName" class="gm-text-input" type="text" value="Персонаж">
+                            </label>
+                            <label class="na-field">ЧЕЛ
+                                <input id="psychoHumanity" class="gm-num-input" type="number" min="0" placeholder="40">
+                            </label>
+                            <div class="na-gm-actions">
+                                <button id="calcPsychoBtn" class="na-btn na-btn--accent" type="button"><span data-icon="activity" data-icon-size="14"></span> Проверить</button>
+                            </div>
+                        </div>
+                        <div id="psychoResult" class="gm-psycho-result"></div>
+                    </section>
                 </div>
             </div>
             <div id="gm-rumor" class="sub-pane">
@@ -1097,13 +1138,6 @@
                     <p class="note">Газетная вырезка (или новость из ДатаПула) для быстрого погружения в атмосферу.</p>
                     <button id="generateScreamSheetBtn" class="cyber-btn">🎲 Случайный выпуск</button>
                     <div id="screamSheetResult" class="scream-container" style="margin-top: 15px;"></div>
-                </div>
-            </div>
-            <div id="gm-psycho" class="sub-pane">
-                <div class="card">
-                    <h3>Киберпсихоз</h3><label>Имя: <input id="psychoName" value="Персонаж"></label><label>ЧЕЛ: <input
-                            id="psychoHumanity" type="number"></label><button id="calcPsychoBtn">Проверить</button>
-                    <div id="psychoResult"></div>
                 </div>
             </div>
             <div id="gm-net" class="sub-pane">

@@ -10020,4 +10020,312 @@ body .skill-check-card .skill-check-diff-row.is-fail .dv-result {
     .tg-card .tg-badge { font-size: 8px; }
 }
 
+/* ============================================================
+   ТРЕКЕР ГРУППЫ + КИБЕРПСИХОЗ
+   ============================================================ */
+.gm-group-page { gap: 14px; }
+.gm-text-input {
+    width: 190px;
+    height: 38px;
+    padding: 0 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: 0;
+    background: rgba(255, 255, 255, .04);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 11px;
+    outline: none;
+}
+.gm-text-input::placeholder, .gm-num-input::placeholder { color: var(--faint); opacity: .7; }
+.gm-text-input:focus { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(var(--accent-rgb), .22); }
+.gm-group-toolbar .na-field { flex: 1 1 150px; }
+.gm-group-toolbar .gm-text-input { width: 100%; }
+.gm-group-toolbar .gm-num-input { width: 100%; }
+.gm-group-toolbar .na-gm-actions { margin-left: auto; }
+.gm-group-list { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.gm-group-list .group-members { display: flex; flex-direction: column; gap: 14px; }
+
+/* ── Карточка участника группы ────────────────────────────── */
+.tg-card.gm-member-card {
+    --tg-tone: var(--dim);
+    --tg-rgb: 255, 255, 255;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 0;
+    border: 1px solid var(--line-strong);
+    border-left: 3px solid var(--tg-tone);
+    border-radius: 0;
+    background:
+        linear-gradient(180deg, rgba(var(--tg-rgb), .06), transparent 150px),
+        var(--glass-bg-strong);
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%);
+    transition: border-color .15s ease, background .15s ease;
+}
+.tg-card.gm-member-card[data-tone="ok"] { --tg-tone: var(--ip); --tg-rgb: 61, 220, 151; }
+.tg-card.gm-member-card[data-tone="warn"] { --tg-tone: var(--warn); --tg-rgb: 251, 191, 36; }
+.tg-card.gm-member-card[data-tone="danger"] { --tg-tone: var(--hp); --tg-rgb: 255, 92, 119; border-color: rgba(255, 92, 119, .5); border-left-color: var(--hp); }
+.tg-card.gm-member-card[data-tone="neutral"] { --tg-tone: var(--dim); --tg-rgb: 255, 255, 255; }
+
+.tg-card .gm-member-head {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    margin: 0;
+    padding: 16px 18px 13px;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    background: rgba(255, 255, 255, .02);
+    color: var(--text);
+}
+.gm-member-id { display: flex; flex-direction: column; gap: 5px; min-width: 0; flex: 1 1 auto; }
+.tg-card .gm-member-name {
+    font-family: var(--display);
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: .03em;
+    color: var(--text);
+    overflow-wrap: anywhere;
+}
+.tg-card .gm-member-head .tg-badge--danger {
+    border-color: rgba(255, 92, 119, .55);
+    background: rgba(255, 92, 119, .1);
+    color: var(--hp);
+}
+.tg-card.gm-member-card .tg-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: 0;
+    background: rgba(255, 255, 255, .04);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background .15s ease, border-color .15s ease, color .15s ease;
+}
+.tg-card.gm-member-card .tg-btn:hover { transform: none; background: rgba(255, 255, 255, .08); }
+.tg-card.gm-member-card .tg-btn--danger { border-color: rgba(255, 92, 119, .45); color: var(--hp); }
+.tg-card.gm-member-card .tg-btn--danger:hover { background: rgba(255, 92, 119, .14); }
+
+.tg-card.gm-member-card .tg-hpbar {
+    position: relative;
+    height: 8px;
+    margin: 0;
+    border-radius: 0;
+    background: rgba(255, 255, 255, .06);
+    overflow: hidden;
+}
+.tg-card.gm-member-card .tg-hpfill { height: 100%; background: linear-gradient(90deg, var(--tg-tone), var(--accent)); transition: width .2s ease; }
+
+.tg-card .gm-member-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 7px;
+    margin: 0;
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--line);
+}
+.tg-card .gm-member-stats .tg-vital { min-width: 0; }
+.tg-card .gm-member-stats .tg-vital-input small { font-family: var(--mono); font-size: 9px; color: var(--faint); }
+.tg-card .gm-member-stats .tg-vital-input .tg-input { width: 62px; height: 28px; font-size: 15px; }
+.tg-card .gm-member-stats .gm-member-psycho-cell { grid-column: span 2; }
+.gm-member-psycho {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--mono);
+    font-size: 9px;
+    font-weight: 500;
+    letter-spacing: .05em;
+    text-transform: none;
+    line-height: 1.35;
+    color: var(--faint);
+}
+.gm-member-psycho[data-tone="ok"] { color: var(--ip); }
+.gm-member-psycho[data-tone="warn"] { color: var(--warn); }
+.gm-member-psycho[data-tone="danger"] { color: var(--hp); }
+.gm-member-psycho .cpr-icon { flex-shrink: 0; }
+
+.tg-card .gm-member-crits { padding: 0 18px 12px; border-bottom: 0; }
+.tg-card .gm-member-crits > summary { padding: 11px 0; }
+.gm-member-crits .member-crits { display: flex; flex-direction: column; gap: 8px; padding-bottom: 2px; }
+.tg-card .gm-member-crits .crits-label {
+    margin: 0;
+    font-family: var(--mono);
+    font-size: 8.5px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--faint);
+}
+.tg-card .gm-member-crits .crits-chips-container { display: flex; flex-direction: row; flex-wrap: wrap; gap: 6px; margin: 0; }
+.tg-card .gm-member-crits .crit-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 8px;
+    border: 1px solid var(--line);
+    border-radius: 0;
+    background: rgba(255, 255, 255, .025);
+    font-family: var(--mono);
+    font-size: 9px;
+    font-weight: 400;
+    letter-spacing: .02em;
+    color: var(--dim);
+    cursor: pointer;
+    transition: background .15s ease, border-color .15s ease, color .15s ease;
+}
+.tg-card .gm-member-crits .crit-chip:hover { transform: none; border-color: var(--line-strong); background: rgba(255, 255, 255, .06); color: var(--text); }
+.tg-card .gm-member-crits .crit-chip.active {
+    border-color: rgba(255, 92, 119, .6);
+    background: rgba(255, 92, 119, .14);
+    color: #ffd7dd;
+    box-shadow: none;
+}
+
+/* ── Панель киберпсихоза ──────────────────────────────────── */
+.gm-psycho-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+    padding: 18px 20px 20px;
+    border: 1px solid var(--line-strong);
+    border-left: 3px solid var(--warn);
+    background:
+        linear-gradient(180deg, rgba(251, 191, 36, .05), transparent 150px),
+        var(--glass-bg-strong);
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%);
+}
+.gm-group-page > .na-page-head { margin: 0; }
+.gm-psycho-head {
+    display: flex;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+.gm-psycho-head .na-page-copy { flex: 0 0 auto; width: 100%; }
+.gm-psycho-head h4 {
+    margin: 4px 0 6px;
+    font-family: var(--display);
+    font-size: clamp(20px, 2.4vw, 26px);
+    font-weight: 700;
+    line-height: 1.08;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--text);
+}
+.gm-psycho-toolbar { background: rgba(255, 255, 255, .02); }
+.gm-psycho-toolbar .gm-text-input { width: 220px; }
+.gm-psycho-toolbar .gm-num-input { width: 120px; }
+.gm-psycho-result { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+
+.gm-psycho-card {
+    --psycho-tone: var(--dim);
+    --psycho-rgb: 255, 255, 255;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 14px 16px;
+    border: 1px solid var(--line-strong);
+    border-left: 3px solid var(--psycho-tone);
+    background:
+        linear-gradient(180deg, rgba(var(--psycho-rgb), .06), transparent 140px),
+        rgba(255, 255, 255, .02);
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%);
+}
+.gm-psycho-card[data-tone="ok"] { --psycho-tone: var(--ip); --psycho-rgb: 61, 220, 151; }
+.gm-psycho-card[data-tone="warn"] { --psycho-tone: var(--warn); --psycho-rgb: 251, 191, 36; }
+.gm-psycho-card[data-tone="danger"] { --psycho-tone: var(--hp); --psycho-rgb: 255, 92, 119; }
+.gm-psycho-card-head { display: flex; flex-direction: row; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.gm-psycho-id { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.gm-psycho-id h5 {
+    margin: 0;
+    font-family: var(--display);
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: .03em;
+    color: var(--text);
+    overflow-wrap: anywhere;
+}
+.gm-psycho-badge {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    padding: 4px 9px;
+    border: 1px solid rgba(var(--psycho-rgb), .55);
+    background: rgba(var(--psycho-rgb), .09);
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--psycho-tone);
+    white-space: nowrap;
+}
+.gm-psycho-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.gm-metric {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, .025);
+    min-width: 0;
+}
+.gm-metric span { font-family: var(--mono); font-size: 8px; letter-spacing: .12em; text-transform: uppercase; color: var(--faint); }
+.gm-metric strong { font-family: var(--display); font-size: 17px; font-weight: 700; color: var(--text); line-height: 1.2; }
+.gm-metric--effect { grid-column: 1 / -1; }
+.gm-metric--effect strong { font-family: var(--mono); font-size: 11px; font-weight: 500; letter-spacing: .03em; line-height: 1.45; color: var(--dim); }
+.gm-psycho-scale { display: flex; flex-direction: row; flex-wrap: wrap; gap: 5px; }
+.gm-psycho-step {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 7px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, .02);
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--faint);
+}
+.gm-psycho-step.is-active[data-tone="ok"] { border-color: rgba(61, 220, 151, .55); background: rgba(61, 220, 151, .1); color: var(--ip); }
+.gm-psycho-step.is-active[data-tone="warn"] { border-color: rgba(251, 191, 36, .55); background: rgba(251, 191, 36, .1); color: var(--warn); }
+.gm-psycho-step.is-active[data-tone="danger"] { border-color: rgba(255, 92, 119, .55); background: rgba(255, 92, 119, .12); color: var(--hp); }
+.gm-psycho-error { margin: 0; font-size: 12px; line-height: 1.5; color: var(--dim); }
+.gm-psycho-card--error .gm-psycho-badge { border-color: var(--line-strong); background: rgba(255, 255, 255, .03); color: var(--dim); }
+
+@media (max-width: 700px) {
+    .gm-group-toolbar .na-gm-actions { width: 100%; margin-left: 0; }
+    .gm-group-toolbar .gm-text-input,
+    .gm-group-toolbar .gm-num-input,
+    .gm-psycho-toolbar .gm-text-input,
+    .gm-psycho-toolbar .gm-num-input { width: 100%; }
+    .gm-psycho-toolbar .na-gm-actions { width: 100%; margin-left: 0; }
+    .gm-psycho-toolbar .na-btn { flex: 1 1 auto; justify-content: center; }
+    .tg-card .gm-member-head { flex-direction: column; }
+    .tg-card .gm-member-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tg-card .gm-member-stats .gm-member-psycho-cell { grid-column: 1 / -1; }
+    .gm-psycho-panel { padding: 16px 14px 18px; }
+    .gm-psycho-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 
