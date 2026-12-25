@@ -156,6 +156,7 @@
                 <button class="sub-tab-btn" data-sub="char-stats"><span data-icon="activity" data-icon-size="16"></span> ХАР & Навыки</button>
                 <button class="sub-tab-btn" data-sub="char-development"><span data-icon="sparkles" data-icon-size="16"></span> Развитие</button>
                 <button class="sub-tab-btn" data-sub="char-roles"><span data-icon="mask" data-icon-size="16"></span> Роли</button>
+                <button class="sub-tab-btn" data-sub="char-map"><span data-icon="map" data-icon-size="16"></span> Карта</button>
                 <button class="sub-tab-btn" data-sub="char-help"><span data-icon="bookOpen" data-icon-size="16"></span> Помощь игроку</button>
             </div>
 
@@ -510,6 +511,30 @@
                             </div>
                         </div>
                     </div>
+                </div>
+            </div>
+            <div id="char-map" class="sub-pane">
+                <div class="na-page char-map-page">
+                    <header class="na-page-head">
+                        <div class="na-page-copy">
+                            <span class="na-eyebrow"><span data-icon="map" data-icon-size="12"></span> Персонаж · Найт-Сити</span>
+                            <h3>Карта Найт-Сити</h3>
+                            <p class="na-page-note">Интерактивная карта города: легендарные вещи, иконическое оружие, рипердоки, таро, вендоры и другие точки интереса. Отмечайте найденное и сохраняйте прогресс прямо на карте.</p>
+                        </div>
+                    </header>
+                    <div class="na-gm-toolbar char-map-toolbar">
+                        <div class="char-map-note"><span data-icon="info" data-icon-size="14"></span> Карта загружается из интернета во встроенном окне. Прогресс отмечается на самой карте.</div>
+                        <div class="na-gm-actions">
+                            <button type="button" class="na-btn na-btn--ghost" id="mapReloadBtn"><span data-icon="refresh" data-icon-size="14"></span> Обновить</button>
+                            <button type="button" class="na-btn na-btn--ghost" id="mapFullscreenBtn" aria-pressed="false"><span data-icon="eye" data-icon-size="14"></span> <span class="na-btn-label">На весь экран</span></button>
+                            <a class="na-btn na-btn--accent" id="mapOpenExternalBtn" href="https://cyberpunk.puredmg.com/map/" target="_blank" rel="noopener noreferrer"><span data-icon="mapPin" data-icon-size="14"></span> Открыть на сайте</a>
+                        </div>
+                    </div>
+                    <p class="char-map-mobile-hint"><span data-icon="info" data-icon-size="13"></span> <span>На телефоне нажмите <strong>›</strong> на панели карты, чтобы свернуть список, или откройте карту на весь экран.</span></p>
+                    <div class="char-map-frame-wrap" id="mapFrameWrap">
+                        <iframe id="nightCityMapFrame" class="char-map-frame" data-src="https://cyberpunk.puredmg.com/map/" title="Интерактивная карта Найт-Сити (Cyberpunk 2077)" allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe>
+                    </div>
+                    <p class="char-map-credit">Карта — <a href="https://cyberpunk.puredmg.com/map/" target="_blank" rel="noopener noreferrer">PureCyberpunk Interactive Map</a>. Если окно не загрузилось, откройте карту по кнопке «Открыть на сайте».</p>
                 </div>
             </div>
             <div id="char-help" class="sub-pane"></div>

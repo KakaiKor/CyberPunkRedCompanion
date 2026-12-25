@@ -34,6 +34,7 @@ import { SkillCheckCalculator } from './modules/skill-check.js';
 import { QuickStats } from './modules/quick-stats.js';
 import { CharacterGoals } from './modules/character-goals.js';
 import { initCharacterEmptyState } from './modules/character-empty-state.js';
+import { initMapTab } from './modules/map-tab.js';
 import { AICompanion } from './modules/ai-companion.js';
 import { TraumaTracker } from './modules/combat/trauma-tracker.js';
 import { icon, hydrateIcons } from './modules/ui/icons.js';
@@ -156,6 +157,7 @@ document.addEventListener('DOMContentLoaded', () => {
     window.quickStats = new QuickStats();
     window.characterGoals = new CharacterGoals();
     window.characterEmptyState = initCharacterEmptyState();
+    window.mapTab = initMapTab();
     // Привязка кнопки генерации архитектуры (в новой вкладке)
     // Привязка кнопок
 const gmVisGen = document.getElementById('gmVisGenBtn');

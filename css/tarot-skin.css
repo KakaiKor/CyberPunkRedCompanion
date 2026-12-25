@@ -10846,4 +10846,115 @@ body .skill-check-card .skill-check-diff-row.is-fail .dv-result {
     .tg-empty.sw-empty { padding: 16px; align-items: flex-start; }
 }
 
+/* ============================================================
+   КАРТА НАЙТ-СИТИ (подвкладка «Карта» в разделе «Персонаж»)
+   Встроенный iframe PureCyberpunk Interactive Map.
+   ============================================================ */
+.char-map-page { gap: 14px; }
+.char-map-page > .na-page-head { margin: 0; border-radius: 0; }
+.char-map-toolbar { padding: 14px 16px; align-items: center; }
+.char-map-note {
+    display: inline-flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    flex: 1 1 260px;
+    min-width: 0;
+    font-family: var(--mono);
+    font-size: 9.5px;
+    letter-spacing: .06em;
+    line-height: 1.45;
+    text-transform: uppercase;
+    color: var(--faint);
+}
+.char-map-note .cpr-icon { color: var(--accent); flex-shrink: 0; }
+.char-map-toolbar .na-gm-actions { align-items: center; }
+.char-map-toolbar a.na-btn { text-decoration: none; }
+.char-map-mobile-hint {
+    display: none;
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 0;
+    padding: 10px 12px;
+    border: 1px dashed rgba(var(--accent-rgb), .45);
+    background: rgba(var(--accent-rgb), .05);
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--dim);
+}
+.char-map-mobile-hint .cpr-icon { flex-shrink: 0; margin-top: 2px; color: var(--accent); }
+.char-map-mobile-hint strong { color: var(--accent); }
+.char-map-frame-wrap {
+    position: relative;
+    width: 100%;
+    height: clamp(520px, calc(100vh - 330px), 860px);
+    min-height: 520px;
+    border: 1px solid var(--line-strong);
+    background: #0a1526;
+    overflow: hidden;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 0 100%);
+}
+.char-map-frame-wrap::before {
+    content: 'Загрузка карты Найт-Сити…';
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: .14em;
+    text-align: center;
+    text-transform: uppercase;
+    color: var(--faint);
+    pointer-events: none;
+}
+.char-map-frame {
+    position: relative;
+    z-index: 1;
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: transparent;
+}
+.char-map-frame-wrap:fullscreen {
+    width: 100vw;
+    height: 100vh;
+    min-height: 0;
+    border: 0;
+    clip-path: none;
+}
+.char-map-frame-wrap.is-pseudo-fullscreen {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    width: 100vw;
+    height: 100vh;
+    min-height: 0;
+    border: 0;
+    clip-path: none;
+    background: #0a1526;
+}
+.char-map-credit {
+    margin: 0;
+    font-family: var(--mono);
+    font-size: 9px;
+    line-height: 1.6;
+    letter-spacing: .04em;
+    color: var(--faint);
+}
+.char-map-credit a { color: var(--dim); text-decoration: underline; text-underline-offset: 2px; }
+.char-map-credit a:hover,
+.char-map-credit a:focus-visible { color: var(--accent); }
+
+@media (max-width: 700px) {
+    .char-map-toolbar { align-items: flex-start; }
+    .char-map-toolbar .na-gm-actions { width: 100%; margin-left: 0; }
+    .char-map-toolbar .na-gm-actions .na-btn { flex: 1 1 auto; }
+    .char-map-mobile-hint { display: flex; }
+    .char-map-frame-wrap { height: 68vh; min-height: 420px; }
+}
+
 
