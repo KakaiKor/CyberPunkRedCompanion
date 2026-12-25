@@ -44,6 +44,7 @@
         })();
     </script>
     <link rel="stylesheet" href="css/vendor/augmented-ui.min.css">
+    <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="css/components/icons.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
@@ -519,22 +520,75 @@
                         <div class="na-page-copy">
                             <span class="na-eyebrow"><span data-icon="map" data-icon-size="12"></span> Персонаж · Найт-Сити</span>
                             <h3>Карта Найт-Сити</h3>
-                            <p class="na-page-note">Интерактивная карта города: легендарные вещи, иконическое оружие, рипердоки, таро, вендоры и другие точки интереса. Отмечайте найденное и сохраняйте прогресс прямо на карте.</p>
+                            <p class="na-page-note">Интерактивная карта города: легендарные вещи, иконическое оружие, рипердоки, таро, вендоры и другие точки интереса. Ставьте собственные метки и скрывайте стандартные точки, чтобы не спойлерить игрокам.</p>
                         </div>
                     </header>
                     <div class="na-gm-toolbar char-map-toolbar">
-                        <div class="char-map-note"><span data-icon="info" data-icon-size="14"></span> Карта загружается из интернета во встроенном окне. Прогресс отмечается на самой карте.</div>
+                        <div class="char-map-note"><span data-icon="info" data-icon-size="14"></span> Тайлы и стандартные метки — PureCyberpunk. Ваши метки и настройки слоёв хранятся локально в браузере.</div>
                         <div class="na-gm-actions">
+                            <button type="button" class="na-btn na-btn--primary" id="mapAddMarkerBtn" aria-pressed="false"><span data-icon="mapPin" data-icon-size="14"></span> <span class="na-btn-label">Добавить метку</span></button>
                             <button type="button" class="na-btn na-btn--ghost" id="mapReloadBtn"><span data-icon="refresh" data-icon-size="14"></span> Обновить</button>
                             <button type="button" class="na-btn na-btn--ghost" id="mapFullscreenBtn" aria-pressed="false"><span data-icon="eye" data-icon-size="14"></span> <span class="na-btn-label">На весь экран</span></button>
                             <a class="na-btn na-btn--accent" id="mapOpenExternalBtn" href="https://cyberpunk.puredmg.com/map/" target="_blank" rel="noopener noreferrer"><span data-icon="mapPin" data-icon-size="14"></span> Открыть на сайте</a>
                         </div>
                     </div>
-                    <p class="char-map-mobile-hint"><span data-icon="info" data-icon-size="13"></span> <span>На телефоне нажмите <strong>›</strong> на панели карты, чтобы свернуть список, или откройте карту на весь экран.</span></p>
-                    <div class="char-map-frame-wrap" id="mapFrameWrap">
-                        <iframe id="nightCityMapFrame" class="char-map-frame" data-src="https://cyberpunk.puredmg.com/map/" title="Интерактивная карта Найт-Сити (Cyberpunk 2077)" allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe>
+                    <div class="char-map-layout">
+                        <div class="char-map-main">
+                            <div class="char-map-frame-wrap" id="mapFrameWrap">
+                                <div id="nightCityMap" class="char-map-canvas" role="application" aria-label="Интерактивная карта Найт-Сити"></div>
+                                <div class="char-map-add-hint" id="mapAddHint" hidden>
+                                    <span><span data-icon="mapPin" data-icon-size="13"></span> Кликните по карте, чтобы поставить метку</span>
+                                    <button type="button" class="na-btn na-btn--ghost na-btn--small" id="mapAddCancelBtn">Отмена</button>
+                                </div>
+                                <div class="char-map-status" id="mapStatus" hidden></div>
+                            </div>
+                            <p class="char-map-credit">Карта и метки — <a href="https://cyberpunk.puredmg.com/map/" target="_blank" rel="noopener noreferrer">PureCyberpunk Interactive Map</a>. Если карта не загрузилась, откройте её по кнопке «Открыть на сайте».</p>
+                        </div>
+                        <aside class="char-map-side" aria-label="Слои и метки карты">
+                            <section class="char-map-panel">
+                                <div class="char-map-panel-head">
+                                    <h4><span data-icon="mapPin" data-icon-size="13"></span> Наши метки <span class="sw-badge" id="mapCustomCount">0</span></h4>
+                                    <label class="char-map-switch" title="Показывать ваши метки"><input type="checkbox" id="mapCustomToggle" checked><span>Показывать</span></label>
+                                </div>
+                                <div id="mapCustomList" class="char-map-custom-list"></div>
+                                <div class="char-map-panel-actions">
+                                    <button type="button" class="na-btn na-btn--ghost na-btn--small" id="mapExportBtn"><span data-icon="save" data-icon-size="12"></span> Экспорт</button>
+                                    <button type="button" class="na-btn na-btn--ghost na-btn--small" id="mapImportBtn"><span data-icon="folder" data-icon-size="12"></span> Импорт</button>
+                                    <input type="file" id="mapImportInput" accept="application/json,.json" hidden>
+                                </div>
+                                <p class="char-map-panel-status" id="mapCustomStatus" hidden></p>
+                            </section>
+                            <section class="char-map-panel">
+                                <div class="char-map-panel-head">
+                                    <h4><span data-icon="map" data-icon-size="13"></span> Метки карты</h4>
+                                    <label class="char-map-switch" title="Показывать стандартные метки PureCyberpunk"><input type="checkbox" id="mapDefaultToggle" checked><span>Показывать</span></label>
+                                </div>
+                                <div class="char-map-cat-actions">
+                                    <button type="button" class="na-btn na-btn--ghost na-btn--small" id="mapShowAllCats">Показать все</button>
+                                    <button type="button" class="na-btn na-btn--ghost na-btn--small" id="mapHideAllCats">Скрыть все</button>
+                                </div>
+                                <div id="mapCategoryList" class="char-map-cat-list"></div>
+                            </section>
+                        </aside>
                     </div>
-                    <p class="char-map-credit">Карта — <a href="https://cyberpunk.puredmg.com/map/" target="_blank" rel="noopener noreferrer">PureCyberpunk Interactive Map</a>. Если окно не загрузилось, откройте карту по кнопке «Открыть на сайте».</p>
+                    <div class="char-map-modal" id="mapMarkerModal" hidden>
+                        <div class="char-map-modal-card" role="dialog" aria-modal="true" aria-labelledby="mapMarkerModalTitle">
+                            <div class="char-map-modal-head">
+                                <h4 id="mapMarkerModalTitle">Новая метка</h4>
+                                <button type="button" class="char-map-modal-close" id="mapMarkerCloseBtn" aria-label="Закрыть">×</button>
+                            </div>
+                            <form id="mapMarkerForm" class="char-map-marker-form">
+                                <input type="hidden" id="mapMarkerId">
+                                <label class="na-field"><span>Название</span><input type="text" id="mapMarkerName" maxlength="80" required autocomplete="off" placeholder="Например: убежище банды"></label>
+                                <label class="na-field"><span>Тип</span><select id="mapMarkerType"></select></label>
+                                <label class="na-field"><span>Описание</span><textarea id="mapMarkerDesc" rows="3" maxlength="600" placeholder="Заметка для себя или игроков"></textarea></label>
+                                <div class="char-map-modal-actions">
+                                    <button type="button" class="na-btn na-btn--ghost" id="mapMarkerCancelBtn">Отмена</button>
+                                    <button type="submit" class="na-btn na-btn--primary"><span data-icon="save" data-icon-size="14"></span> Сохранить</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
                 </div>
             </div>
             <div id="char-help" class="sub-pane"></div>
@@ -1464,6 +1518,7 @@
             </div>
         </div>
 
+        <script src="vendor/leaflet/leaflet.js"></script>
         <script src="js/tarot-skin.js"></script>
         <script type="module" src="js/main.js"></script>
         <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
