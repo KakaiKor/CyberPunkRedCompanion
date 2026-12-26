@@ -6,6 +6,11 @@ import {
     getThreatMeta
 } from './npc-rules.js';
 import { renderWeapons as renderWeaponList, renderSkills as renderSkillList, bindWeaponRolls } from './npc-card-parts.js';
+import {
+    toSnapshot, addToLibrary, saveEnemyRoster, loadEnemyRoster, enemyFromSnapshot,
+    buildStatblock, buildRosterStatblock, copyStatblockWithFeedback,
+    printEntitiesWithFallback
+} from './npc-library.js';
 
 const DIFFICULTY_LABELS = {
     easy: 'Лёгкая',
@@ -15,8 +20,42 @@ const DIFFICULTY_LABELS = {
     legendary: 'Легендарная'
 };
 
+function flashButton(btn, text) {
+    if (!btn) return;
+    const original = btn.innerHTML;
+    btn.textContent = text;
+    btn.disabled = true;
+    setTimeout(() => {
+        btn.innerHTML = original;
+        btn.disabled = false;
+    }, 1200);
+}
+
 export class MookGenerator {
     static enemies = [];
+
+    /** Восстанавливает отряд противников после перезагрузки/смены вкладки. */
+    static restore() {
+        const roster = loadEnemyRoster();
+        if (!roster || !roster.enemies.length) return;
+        this.enemies = roster.enemies;
+        this.lastConfig = roster.config || {};
+        this.render();
+    }
+
+    /** Загружает сохранённую карточку противника из библиотеки. */
+    static loadSnapshot(snapshot) {
+        const enemy = enemyFromSnapshot(snapshot);
+        if (!enemy) return;
+        this.enemies = [enemy];
+        this.lastConfig = {};
+        this.persist();
+        this.render();
+    }
+
+    static persist() {
+        saveEnemyRoster(this.enemies, this.lastConfig || {});
+    }
 
     static getEnemyTemplates() {
         return NPC_TEMPLATES;
@@ -123,6 +162,7 @@ export class MookGenerator {
 
         this.enemies = enemies;
         this.lastConfig = { playerCount, difficulty, selectedType };
+        this.persist();
         this.render();
     }
 
@@ -218,6 +258,8 @@ export class MookGenerator {
                 <p class="npc-description tg-desc">${escapeHtml(e.description)}</p>
 
                 <footer class="mook-controls tg-card-foot">
+                    <button class="mook-save-btn tg-btn" data-idx="${idx}" type="button" title="Сохранить карточку в библиотеку Мастера">${icon('save', { size: 13 })} Сохранить</button>
+                    <button class="mook-copy-btn tg-btn" data-idx="${idx}" type="button" title="Скопировать статблок в буфер обмена">${icon('clipboardList', { size: 13 })} Статблок</button>
                     <button class="remove-mook-btn tg-btn tg-btn--danger" data-idx="${idx}" type="button">${icon('trash', { size: 13 })} Удалить</button>
                 </footer>
             </article>
@@ -249,6 +291,12 @@ export class MookGenerator {
                 <span class="tg-eyebrow">${icon('skull', { size: 12 })} Состав отряда</span>
                 <strong>${this.enemies.length}</strong>
                 <span class="tg-muted">${diffLabel ? `сложность: ${escapeHtml(diffLabel)}` : ''}${config.playerCount ? ` · игроков: ${config.playerCount}` : ''}</span>
+                <div class="tg-roster-actions">
+                    <button type="button" class="tg-roster-btn" data-roster-save title="Сохранить всех противников в библиотеку">${icon('save', { size: 12 })} Сохранить отряд</button>
+                    <button type="button" class="tg-roster-btn" data-roster-copy title="Скопировать статблоки всего отряда">${icon('clipboardList', { size: 12 })} Статблок отряда</button>
+                    <button type="button" class="tg-roster-btn" data-roster-print title="Распечатать карточки отряда">${icon('fileText', { size: 12 })} Печать</button>
+                    <button type="button" class="tg-roster-btn tg-roster-btn--danger" data-roster-clear title="Очистить отряд">${icon('trash', { size: 12 })} Очистить</button>
+                </div>
             </div>`;
 
         const cards = this.enemies.map((e, idx) => this.renderCard(e, idx)).join('');
@@ -258,6 +306,24 @@ export class MookGenerator {
         this.enemies.forEach((enemy, idx) => {
             const card = container.querySelector(`.mook-card[data-idx="${idx}"]`);
             if (card) bindWeaponRolls(card, enemy);
+        });
+
+        // Действия с отрядом: сохранить, скопировать, распечатать, очистить
+        container.querySelector('[data-roster-save]')?.addEventListener('click', (e) => {
+            this.enemies.forEach(enemy => addToLibrary(toSnapshot(enemy, 'enemy')));
+            flashButton(e.currentTarget, 'Отряд сохранён');
+        });
+        container.querySelector('[data-roster-copy]')?.addEventListener('click', async () => {
+            await copyStatblockWithFeedback(buildRosterStatblock(this.enemies));
+        });
+        container.querySelector('[data-roster-print]')?.addEventListener('click', async () => {
+            await printEntitiesWithFallback(this.enemies.map(enemy => toSnapshot(enemy, 'enemy')));
+        });
+        container.querySelector('[data-roster-clear]')?.addEventListener('click', () => {
+            this.enemies = [];
+            this.lastConfig = {};
+            this.persist();
+            this.render();
         });
 
         // Обработчики для редактирования ПЗ и ОС
@@ -275,6 +341,7 @@ export class MookGenerator {
                 const fill = card.querySelector('.hp-progress-fill');
                 if (fill) fill.style.width = `${(newHp / enemy.derived.hp) * 100}%`;
                 card.classList.toggle('is-severe', newHp <= enemy.derived.severe);
+                this.persist();
             });
         });
         container.querySelectorAll('.mook-armor-head').forEach(input => {
@@ -285,6 +352,7 @@ export class MookGenerator {
                 const value = parseInt(e.target.value, 10);
                 enemy.currentArmor.head = Number.isFinite(value) ? Math.max(0, value) : 0;
                 e.target.value = enemy.currentArmor.head;
+                this.persist();
             });
         });
         container.querySelectorAll('.mook-armor-body').forEach(input => {
@@ -295,6 +363,24 @@ export class MookGenerator {
                 const value = parseInt(e.target.value, 10);
                 enemy.currentArmor.body = Number.isFinite(value) ? Math.max(0, value) : 0;
                 e.target.value = enemy.currentArmor.body;
+                this.persist();
+            });
+        });
+        container.querySelectorAll('.mook-save-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const idx = parseInt(btn.dataset.idx, 10);
+                const enemy = this.enemies[idx];
+                if (!enemy) return;
+                addToLibrary(toSnapshot(enemy, 'enemy'));
+                flashButton(btn, 'Сохранено');
+            });
+        });
+        container.querySelectorAll('.mook-copy-btn').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                const idx = parseInt(btn.dataset.idx, 10);
+                const enemy = this.enemies[idx];
+                if (!enemy) return;
+                await copyStatblockWithFeedback(buildStatblock(toSnapshot(enemy, 'enemy')));
             });
         });
         container.querySelectorAll('.remove-mook-btn').forEach(btn => {
@@ -302,6 +388,7 @@ export class MookGenerator {
                 const idx = parseInt(btn.dataset.idx, 10);
                 if (!Number.isFinite(idx)) return;
                 this.enemies.splice(idx, 1);
+                this.persist();
                 this.render();
             });
         });

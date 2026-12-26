@@ -42,11 +42,24 @@ import { initOnboarding } from './modules/onboarding.js';
 import { initModeSwitch } from './modules/mode-switch.js';
 import { dialogAlert } from './modules/ui/dialog.js';
 // ========== Глобальные функции для экспорта/импорта ==========
+const GM_BACKUP_KEYS = [
+    'cpr_gm_npc_library_v1',
+    'cpr_gm_enemy_roster_v1',
+    'cpr_gm_current_npc_v1'
+];
 function exportAllData() {
+    const gm = {};
+    try {
+        GM_BACKUP_KEYS.forEach(key => {
+            const raw = localStorage.getItem(key);
+            if (raw) gm[key] = JSON.parse(raw);
+        });
+    } catch (e) { /* повреждённые данные Мастера пропускаем */ }
     const data = {
         characters: loadCharacter(),
         group: loadGroup(),
         vehicles: playerVehicles,
+        gm,
         version: '1.0'
     };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
@@ -88,7 +101,14 @@ function importAllData(file) {
                 playerVehicles.push(...data.vehicles);
                 saveVehicles();
             }
-            await dialogAlert('Персонаж, группа и транспорт восстановлены из резервной копии. Страница сейчас обновится.', {
+            if (data.gm && typeof data.gm === 'object') {
+                GM_BACKUP_KEYS.forEach(key => {
+                    if (key in data.gm) {
+                        try { localStorage.setItem(key, JSON.stringify(data.gm[key])); } catch (e) { /* ignore */ }
+                    }
+                });
+            }
+            await dialogAlert('Персонаж, группа, транспорт и сохранённые карточки Мастера восстановлены из резервной копии. Страница сейчас обновится.', {
                 title: 'Данные импортированы',
                 kind: 'success'
             });

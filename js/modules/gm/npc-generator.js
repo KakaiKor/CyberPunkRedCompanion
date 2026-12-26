@@ -6,9 +6,56 @@ import {
     escapeHtml, pickRandom, randomPersonName, getThreatMeta, isLegendary
 } from './npc-rules.js';
 import { renderWeapons as renderWeaponList, renderSkills, bindWeaponRolls } from './npc-card-parts.js';
+import {
+    toSnapshot, addToLibrary, saveCurrentNpc, loadCurrentNpc, npcFromSnapshot,
+    buildStatblock, copyStatblockWithFeedback, printEntitiesWithFallback
+} from './npc-library.js';
+
+function flashButton(btn, text) {
+    if (!btn) return;
+    const original = btn.innerHTML;
+    btn.textContent = text;
+    btn.disabled = true;
+    setTimeout(() => {
+        btn.innerHTML = original;
+        btn.disabled = false;
+    }, 1200);
+}
 
 export class NPCGenerator {
     static current = null;
+
+    /** Восстанавливает последнего сгенерированного NPC после перезагрузки/смены вкладки. */
+    static restore() {
+        const npc = loadCurrentNpc();
+        if (!npc) return;
+        this.current = npc;
+        this.render(npc);
+    }
+
+    /** Загружает карточку из библиотеки в генератор. */
+    static loadSnapshot(snapshot) {
+        const npc = npcFromSnapshot(snapshot);
+        if (!npc) return;
+        this.current = npc;
+        this.render(npc);
+    }
+
+    static saveCurrentToLibrary(btn) {
+        if (!this.current) return;
+        addToLibrary(toSnapshot(this.current, 'npc'));
+        flashButton(btn, 'Сохранено');
+    }
+
+    static async copyCurrentStatblock() {
+        if (!this.current) return;
+        await copyStatblockWithFeedback(buildStatblock(toSnapshot(this.current, 'npc')));
+    }
+
+    static async printCurrent() {
+        if (!this.current) return;
+        await printEntitiesWithFallback([toSnapshot(this.current, 'npc')]);
+    }
 
     static getTemplates() {
         return NPC_TEMPLATES;
@@ -133,6 +180,9 @@ export class NPCGenerator {
                 <p class="npc-description tg-desc">${escapeHtml(t.description)}</p>
 
                 <footer class="npc-controls tg-card-foot">
+                    <button class="npc-save-btn tg-btn" type="button" title="Сохранить карточку в библиотеку Мастера">${icon('save', { size: 13 })} Сохранить</button>
+                    <button class="npc-copy-btn tg-btn" type="button" title="Скопировать статблок в буфер обмена">${icon('clipboardList', { size: 13 })} Статблок</button>
+                    <button class="npc-print-btn tg-btn" type="button" title="Открыть карточку для печати">${icon('fileText', { size: 13 })} Печать</button>
                     <button class="regenerate-npc-btn tg-btn tg-btn--accent" type="button">${icon('dice', { size: 13 })} Сгенерировать другого</button>
                 </footer>
             </article>
@@ -142,6 +192,9 @@ export class NPCGenerator {
 
         const regenBtn = container.querySelector('.regenerate-npc-btn');
         if (regenBtn) regenBtn.addEventListener('click', () => this.generate());
+        container.querySelector('.npc-save-btn')?.addEventListener('click', (e) => this.saveCurrentToLibrary(e.currentTarget));
+        container.querySelector('.npc-copy-btn')?.addEventListener('click', () => this.copyCurrentStatblock());
+        container.querySelector('.npc-print-btn')?.addEventListener('click', () => this.printCurrent());
 
         const hpInput = container.querySelector('.npc-hp');
         const armorHead = container.querySelector('.npc-armor-head');
@@ -158,6 +211,7 @@ export class NPCGenerator {
                 const fill = container.querySelector('.hp-progress-fill');
                 if (fill) fill.style.width = `${(newHp / t.derived.hp) * 100}%`;
                 card?.classList.toggle('is-severe', newHp <= t.derived.severe);
+                saveCurrentNpc(npc);
             });
         }
         if (armorHead) {
@@ -165,6 +219,7 @@ export class NPCGenerator {
                 const value = parseInt(e.target.value, 10);
                 npc.currentArmor.head = Number.isFinite(value) ? Math.max(0, value) : 0;
                 e.target.value = npc.currentArmor.head;
+                saveCurrentNpc(npc);
             });
         }
         if (armorBody) {
@@ -172,8 +227,12 @@ export class NPCGenerator {
                 const value = parseInt(e.target.value, 10);
                 npc.currentArmor.body = Number.isFinite(value) ? Math.max(0, value) : 0;
                 e.target.value = npc.currentArmor.body;
+                saveCurrentNpc(npc);
             });
         }
+
+        // Автосохранение текущей карточки (ПЗ/ОС/выбор) между перезагрузками и вкладками
+        saveCurrentNpc(npc);
     }
 }
 
