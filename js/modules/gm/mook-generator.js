@@ -3,8 +3,9 @@ import { NPC_TEMPLATES } from '../../data/npc-templates.js';
 import { icon } from '../ui/icons.js';
 import {
     STAT_ORDER, STAT_LABELS, escapeHtml, pickRandom, randomPersonName,
-    getThreatMeta, weaponAttack, formatWeaponLine
+    getThreatMeta
 } from './npc-rules.js';
+import { renderWeapons as renderWeaponList, renderSkills as renderSkillList, bindWeaponRolls } from './npc-card-parts.js';
 
 const DIFFICULTY_LABELS = {
     easy: 'Лёгкая',
@@ -138,28 +139,11 @@ export class MookGenerator {
     }
 
     static renderSkills(entity) {
-        return Object.entries(entity.skills)
-            .sort((a, b) => b[1] - a[1])
-            .map(([skill, base]) => {
-                const rank = entity.skillRanks?.[skill];
-                return `<span class="tg-skill" title="${escapeHtml(skill)}">${escapeHtml(skill)} <strong>+${base}</strong>${rank != null ? `<em>${rank} р.</em>` : ''}</span>`;
-            })
-            .join('');
+        return renderSkillList(entity);
     }
 
     static renderWeapons(entity) {
-        if (!entity.weapons.length) {
-            return '<span class="tg-muted">Без оружия</span>';
-        }
-        return entity.weapons.map(w => {
-            const meta = formatWeaponLine(w);
-            const atk = weaponAttack(w, entity.skills, entity.stats);
-            return `<div class="tg-weapon">
-                <span class="tg-weapon-name">${icon(w.melee ? 'knife' : 'pistol', { size: 13 })} ${escapeHtml(w.name)}</span>
-                <span class="tg-weapon-dmg">${escapeHtml(w.dmg)}</span>
-                <span class="tg-weapon-meta">атака +${atk}${meta ? ' · ' + escapeHtml(meta) : ''}</span>
-            </div>`;
-        }).join('');
+        return renderWeaponList(entity);
     }
 
     static renderCard(e, idx) {
@@ -200,9 +184,9 @@ export class MookGenerator {
                         <span>${icon('shield', { size: 13 })} Тело</span>
                         <span class="tg-vital-input"><input type="number" class="mook-armor-body tg-input" value="${e.currentArmor.body}" min="0" step="1"> <small>ОС</small></span>
                     </label>
-                    <div class="tg-vital tg-vital--static"><span>Тяжёлое</span><strong>≤ ${e.derived.severe}</strong></div>
-                    <div class="tg-vital tg-vital--static"><span>Спасбросок</span><strong>${e.derived.deathSave}</strong></div>
-                    <div class="tg-vital tg-vital--static"><span>Инициатива</span><strong>+${e.derived.initiative}</strong></div>
+                    <div class="tg-vital tg-vital--static" title="Тяжёлое ранение наступает при ПЗ ≤ ${e.derived.severe} (половина максимума, вверх). Штраф −2 ко всем действиям."><span>Тяжёлое</span><strong>≤ ${e.derived.severe}</strong></div>
+                    <div class="tg-vital tg-vital--static tg-vital--save" title="Спасбросок от смерти при смертельном ранении: 1d10 меньше ТЕЛО (${e.stats.BODY}); выпадение 10 — авто-провал."><span>Спасбросок</span><strong>d10 &lt; ${e.derived.deathSave}</strong></div>
+                    <div class="tg-vital tg-vital--static" title="Инициатива: 1d10 + РЕФ (${e.stats.REF})."><span>Инициатива</span><strong>+${e.derived.initiative}</strong></div>
                 </div>
 
                 <div class="tg-section">
@@ -210,8 +194,11 @@ export class MookGenerator {
                     <div class="stats-grid-compact tg-stats">${this.renderStats(e.stats)}</div>
                 </div>
 
-                <div class="tg-section">
-                    <div class="tg-section-title">Оружие</div>
+                <div class="tg-section tg-section--weapons">
+                    <div class="tg-section-head">
+                        <div class="tg-section-title">Оружие</div>
+                        <span class="tg-section-hint" title="В Cyberpunk RED бросок атаки = 1d10 + характеристика + ранг навыка владения оружием.">атака = 1d10 + характеристика + ранг навыка</span>
+                    </div>
                     <div class="tg-weapon-list">${this.renderWeapons(e)}</div>
                 </div>
 
@@ -266,6 +253,12 @@ export class MookGenerator {
 
         const cards = this.enemies.map((e, idx) => this.renderCard(e, idx)).join('');
         container.innerHTML = rosterBar + `<div class="mook-grid tg-grid">${cards}</div>`;
+
+        // Кнопки «Бросок» у оружия (1d10 + база навыка)
+        this.enemies.forEach((enemy, idx) => {
+            const card = container.querySelector(`.mook-card[data-idx="${idx}"]`);
+            if (card) bindWeaponRolls(card, enemy);
+        });
 
         // Обработчики для редактирования ПЗ и ОС
         container.querySelectorAll('.mook-hp').forEach(input => {

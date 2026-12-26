@@ -3,9 +3,9 @@ import { NPC_TEMPLATES } from '../../data/npc-templates.js';
 import { icon } from '../ui/icons.js';
 import { MookGenerator } from './mook-generator.js';
 import {
-    escapeHtml, pickRandom, randomPersonName, getThreatMeta, isLegendary,
-    weaponAttack, formatWeaponLine
+    escapeHtml, pickRandom, randomPersonName, getThreatMeta, isLegendary
 } from './npc-rules.js';
+import { renderWeapons as renderWeaponList, renderSkills, bindWeaponRolls } from './npc-card-parts.js';
 
 export class NPCGenerator {
     static current = null;
@@ -54,18 +54,7 @@ export class NPCGenerator {
     }
 
     static renderWeapons(entity) {
-        if (!entity.weapons || !entity.weapons.length) {
-            return '<span class="tg-muted">Без оружия</span>';
-        }
-        return entity.weapons.map(w => {
-            const meta = formatWeaponLine(w);
-            const atk = weaponAttack(w, entity.skills, entity.stats);
-            return `<div class="tg-weapon">
-                <span class="tg-weapon-name">${icon(w.melee ? 'knife' : 'pistol', { size: 13 })} ${escapeHtml(w.name)}</span>
-                <span class="tg-weapon-dmg">${escapeHtml(w.dmg)}</span>
-                <span class="tg-weapon-meta">атака +${atk}${meta ? ' · ' + escapeHtml(meta) : ''}</span>
-            </div>`;
-        }).join('');
+        return renderWeaponList(entity);
     }
 
     static render(npc) {
@@ -110,9 +99,9 @@ export class NPCGenerator {
                         <span>${icon('shield', { size: 13 })} Тело</span>
                         <span class="tg-vital-input"><input type="number" class="npc-armor-body tg-input" value="${npc.currentArmor.body}" min="0" step="1"> <small>ОС</small></span>
                     </label>
-                    <div class="tg-vital tg-vital--static"><span>Тяжёлое</span><strong>≤ ${t.derived.severe}</strong></div>
-                    <div class="tg-vital tg-vital--static"><span>Спасбросок</span><strong>${t.derived.deathSave}</strong></div>
-                    <div class="tg-vital tg-vital--static"><span>Инициатива</span><strong>+${t.derived.initiative}</strong></div>
+                    <div class="tg-vital tg-vital--static" title="Тяжёлое ранение наступает при ПЗ ≤ ${t.derived.severe} (половина максимума, вверх). Штраф −2 ко всем действиям."><span>Тяжёлое</span><strong>≤ ${t.derived.severe}</strong></div>
+                    <div class="tg-vital tg-vital--static tg-vital--save" title="Спасбросок от смерти при смертельном ранении: 1d10 меньше ТЕЛО (${t.stats.BODY}); выпадение 10 — авто-провал."><span>Спасбросок</span><strong>d10 &lt; ${t.derived.deathSave}</strong></div>
+                    <div class="tg-vital tg-vital--static" title="Инициатива: 1d10 + РЕФ (${t.stats.REF})."><span>Инициатива</span><strong>+${t.derived.initiative}</strong></div>
                 </div>
 
                 <div class="tg-section">
@@ -120,14 +109,17 @@ export class NPCGenerator {
                     <div class="stats-grid-compact tg-stats">${MookGenerator.renderStats(t.stats)}</div>
                 </div>
 
-                <div class="tg-section">
-                    <div class="tg-section-title">Оружие</div>
+                <div class="tg-section tg-section--weapons">
+                    <div class="tg-section-head">
+                        <div class="tg-section-title">Оружие</div>
+                        <span class="tg-section-hint" title="В Cyberpunk RED бросок атаки = 1d10 + характеристика + ранг навыка владения оружием.">атака = 1d10 + характеристика + ранг навыка</span>
+                    </div>
                     <div class="tg-weapon-list">${this.renderWeapons(t)}</div>
                 </div>
 
                 <details class="tg-details">
                     <summary>Навыки (базы: характеристика + ранг)</summary>
-                    <div class="skills-list-compact tg-skills">${MookGenerator.renderSkills(t)}</div>
+                    <div class="skills-list-compact tg-skills">${renderSkills(t)}</div>
                 </details>
 
                 <details class="tg-details">
@@ -145,6 +137,8 @@ export class NPCGenerator {
                 </footer>
             </article>
         `;
+
+        bindWeaponRolls(container, t);
 
         const regenBtn = container.querySelector('.regenerate-npc-btn');
         if (regenBtn) regenBtn.addEventListener('click', () => this.generate());

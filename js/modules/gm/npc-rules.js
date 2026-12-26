@@ -154,6 +154,31 @@ export function weaponAttack(weapon, skills, stats) {
     return statKey && stats ? (stats[statKey] || 0) : 0;
 }
 
+/**
+ * Атака оружия с расшифровкой: итоговая база + из чего она сложилась.
+ * В CP RED бросок атаки = 1d10 + характеристика + ранг навыка владения оружием.
+ */
+export function getWeaponAttackDetails(weapon, skills, stats, skillRanks = {}) {
+    if (!weapon) return { total: 0, breakdown: '', statKey: null, statLabel: '', statValue: null, rank: null };
+    const total = weaponAttack(weapon, skills, stats);
+    const skillName = weapon.skill || '';
+    const statKey = skillName ? getSkillStat(skillName) : null;
+    const statLabel = statKey ? (STAT_LABELS[statKey]?.ru || statKey) : '';
+    const statValue = statKey && stats ? (stats[statKey] || 0) : null;
+    const rank = skillName && skillRanks ? skillRanks[skillName] : undefined;
+    let breakdown = '';
+    if (statKey && statValue != null && skillName) {
+        if (rank != null) {
+            breakdown = `${statLabel} ${statValue} + ${skillName} ${rank}`;
+        } else {
+            breakdown = `${statLabel} ${statValue}`;
+        }
+        // Если база в данных не совпала с формулой — не показываем вводящую в заблуждение расшифровку.
+        if (rank != null && statValue + rank !== total) breakdown = '';
+    }
+    return { total, breakdown, statKey, statLabel, statValue, rank };
+}
+
 export function formatWeaponLine(weapon) {
     const parts = [];
     if (weapon.mag != null) parts.push(`маг. ${weapon.mag}`);
