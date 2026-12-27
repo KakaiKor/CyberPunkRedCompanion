@@ -68,6 +68,8 @@ const DIFFICULTY_LABELS = {
 
 let activeContext = null;
 let linkHandler = null;
+let activeEnemyContext = null;
+let enemyLinkHandler = null;
 
 export function getKindMeta(kind) {
     return KIND_META[kind] || { label: 'Источник', icon: 'link' };
@@ -97,6 +99,30 @@ export function openNpcLink(context, options = {}) {
     activeContext = context;
     if (typeof linkHandler === 'function') {
         linkHandler(context, options);
+        return true;
+    }
+    return false;
+}
+
+export function getActiveEnemyContext() {
+    return activeEnemyContext;
+}
+
+export function clearActiveEnemyContext() {
+    activeEnemyContext = null;
+}
+
+/** Регистрирует обработчик открытия отряда противников по контексту (вызывается из gm-init). */
+export function registerEnemyLinkHandler(handler) {
+    enemyLinkHandler = typeof handler === 'function' ? handler : null;
+}
+
+/** Открывает генератор противников с привязкой к источнику. */
+export function openEnemyLink(context, options = {}) {
+    if (!context || !Array.isArray(context.enemies) || context.enemies.length === 0) return false;
+    activeEnemyContext = context;
+    if (typeof enemyLinkHandler === 'function') {
+        enemyLinkHandler(context, options);
         return true;
     }
     return false;
@@ -198,7 +224,7 @@ function makeContext(kind, title, summary, cast) {
         icon: meta.icon,
         title: String(title || meta.label),
         summary: String(summary || ''),
-        cast: unique.slice(0, 12)
+        cast: unique.slice(0, 40)
     };
 }
 
@@ -482,4 +508,100 @@ export function buildEncounterContext(encounter) {
     }
 
     return makeContext('encounter', title, summary, cast);
+}
+
+// ========== Отряды противников из сценария ==========
+
+const ENEMY_THREAT_LABELS = {
+    mook: 'Пешка',
+    lieutenant: 'Лейтенант',
+    miniboss: 'Мини-босс',
+    boss: 'Босс',
+    adam_smasher: 'Легенда'
+};
+
+function enemyProfile(overrides) {
+    const template = normalizeTemplateKey(overrides.template, 'mook');
+    return {
+        key: overrides.key || `${template}-${Math.random().toString(36).slice(2, 7)}`,
+        label: overrides.label || 'Противник',
+        template,
+        tierLabel: getTemplateLabel(template),
+        role: overrides.role || overrides.label || 'Противник',
+        name: overrides.name || '',
+        description: overrides.description || '',
+        side: 'enemy'
+    };
+}
+
+function makeEnemyContext(kind, title, summary, enemies, iconName = 'skull') {
+    const meta = getKindMeta(kind);
+    const unique = [];
+    const seen = new Set();
+    enemies.forEach((item) => {
+        if (!item) return;
+        const dedupe = `${item.name || ''}|${item.role || ''}|${item.template || ''}`;
+        if (seen.has(dedupe)) return;
+        seen.add(dedupe);
+        unique.push(item);
+    });
+    return {
+        kind,
+        kindLabel: meta.label,
+        icon: iconName,
+        title: String(title || meta.label),
+        summary: String(summary || ''),
+        enemies: unique.slice(0, 40)
+    };
+}
+
+/** Противники конкретного бита сценария (из details.enemies). */
+export function buildScenarioBeatEnemyContext(story, beatIndex) {
+    const beat = story?.beats?.[beatIndex];
+    if (!beat) return null;
+    const storyTitle = story.title || story.contract?.title || 'Сценарий';
+    const raw = Array.isArray(beat.details?.enemies) ? beat.details.enemies : [];
+    const enemies = [];
+    raw.forEach((enemy, index) => {
+        if (!enemy) return;
+        const threat = String(enemy.threat || '').trim();
+        if (!threat || threat === '—' || threat === '-') return;
+        const templateKey = templateForThreat(threat, 'mook');
+        const name = enemy.name || ENEMY_THREAT_LABELS[templateKey] || 'Противник';
+        enemies.push(enemyProfile({
+            key: `beat-${beatIndex}-enemy-${index}`,
+            label: name,
+            role: name,
+            template: templateKey,
+            description: [
+                enemy.description,
+                `Противник из сценария «${storyTitle}» (бит ${beatIndex + 1}: ${beat.type || 'Бит'}).`
+            ].filter(Boolean).join(' ')
+        }));
+    });
+    if (enemies.length === 0) return null;
+    const beatLabel = beat.type ? ` · ${beat.type}` : '';
+    const summary = `Бит ${beatIndex + 1}${beatLabel} · противников: ${enemies.length}`;
+    return makeEnemyContext('scenario', storyTitle, summary, enemies);
+}
+
+/** Все враги из итогового состава сценария (story.npcs.enemies). */
+export function buildScenarioEnemyRosterContext(story) {
+    const storyTitle = story?.title || story?.contract?.title || 'Сценарий';
+    const raw = Array.isArray(story?.npcs?.enemies) ? story.npcs.enemies : [];
+    const enemies = [];
+    raw.forEach((enemy, index) => {
+        if (!enemy) return;
+        const templateKey = templateForThreat(enemy.threat, inferTemplateKey(`${inferRoleFromCharacter(enemy)} ${enemy.name || ''}`, 'mook'));
+        enemies.push(enemyProfile({
+            key: `roster-enemy-${index}`,
+            label: enemy.name || inferRoleFromCharacter(enemy) || 'Противник',
+            role: enemy.role || inferRoleFromCharacter(enemy) || ENEMY_THREAT_LABELS[templateKey] || 'Противник',
+            name: enemy.name || '',
+            template: templateKey,
+            description: enemy.description || `Противник по сценарию «${storyTitle}».`
+        }));
+    });
+    if (enemies.length === 0) return null;
+    return makeEnemyContext('scenario', storyTitle, `Отряд сценария · противников: ${enemies.length}`, enemies);
 }

@@ -11804,3 +11804,125 @@ body .skill-check-card .skill-check-diff-row.is-fail .dv-result {
     .sw-card .npc-link-cta .npc-link-btn { width: 100%; }
 }
 
+/* ===== Действия с NPC и врагами прямо в битах сценария ===== */
+.sw-detail--entities {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    max-width: 100%;
+    gap: 6px;
+}
+.sw-detail--entities > em {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+    padding-top: 4px;
+}
+.sw-detail--entities > em .cpr-icon { color: var(--beat-tone); }
+.sw-entity-list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+}
+.sw-entity-text { color: var(--text); overflow-wrap: anywhere; }
+.sw-entity-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    max-width: 100%;
+    padding: 3px 7px;
+    border: 1px solid rgba(var(--accent-rgb), .4);
+    border-radius: 0;
+    background: rgba(var(--accent-rgb), .07);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: .03em;
+    line-height: 1.45;
+    text-align: left;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+    transition: background .15s ease, border-color .15s ease, color .15s ease;
+}
+.sw-entity-btn:hover,
+.sw-entity-btn:focus-visible {
+    border-color: var(--accent);
+    background: rgba(var(--accent-rgb), .18);
+    color: var(--accent);
+    outline: none;
+}
+.sw-entity-btn > .cpr-icon:first-child { flex-shrink: 0; color: var(--beat-tone, var(--accent)); }
+.sw-entity-go {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    flex-shrink: 0;
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--accent);
+}
+.sw-entity-go .cpr-icon { flex-shrink: 0; }
+.sw-entity-btn--enemy {
+    border-color: rgba(255, 92, 119, .45);
+    background: rgba(255, 92, 119, .07);
+}
+.sw-entity-btn--enemy > .cpr-icon:first-child { color: var(--hp); }
+.sw-entity-btn--enemy .sw-entity-go { color: #ffb3be; }
+.sw-entity-btn--enemy:hover,
+.sw-entity-btn--enemy:focus-visible {
+    border-color: rgba(255, 92, 119, .85);
+    background: rgba(255, 92, 119, .16);
+    color: #ffd7dd;
+}
+.sw-entity-static { color: var(--text); overflow-wrap: anywhere; }
+.sw-chip--action {
+    padding: 4px 9px;
+    border-radius: 0;
+    cursor: pointer;
+    font-family: var(--mono);
+    font-size: 9.5px;
+    transition: background .15s ease, border-color .15s ease, color .15s ease;
+}
+.sw-chip--action:hover,
+.sw-chip--action:focus-visible {
+    border-color: var(--accent);
+    background: rgba(var(--accent-rgb), .12);
+    outline: none;
+}
+.sw-chip.is-enemy.sw-chip--action:hover,
+.sw-chip.is-enemy.sw-chip--action:focus-visible {
+    border-color: rgba(255, 92, 119, .85);
+    background: rgba(255, 92, 119, .12);
+}
+.sw-chip.is-ally.sw-chip--action:hover,
+.sw-chip.is-ally.sw-chip--action:focus-visible {
+    border-color: rgba(61, 220, 151, .85);
+    background: rgba(61, 220, 151, .12);
+}
+.sw-chip--action .sw-entity-go { color: inherit; opacity: .8; }
+.tg-roster-btn--accent {
+    border-color: rgba(var(--accent-rgb), .5);
+    color: var(--accent);
+}
+.tg-roster-btn--accent:hover,
+.tg-roster-btn--accent:focus-visible {
+    border-color: var(--accent);
+    background: rgba(var(--accent-rgb), .14);
+    color: var(--accent);
+}
+.npc-link-bar--enemies {
+    border-color: rgba(255, 92, 119, .32);
+    border-left-color: var(--hp);
+    background: rgba(255, 92, 119, .035);
+}
+.npc-link-bar--enemies .npc-link-info .tg-eyebrow { color: #ffb3be; }
+.npc-link-bar--enemies .npc-link-help .cpr-icon { color: #ffb3be; }
+@media (max-width: 700px) {
+    .sw-detail--entities { width: 100%; }
+    .sw-entity-btn { max-width: 100%; }
+}
+

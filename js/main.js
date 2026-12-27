@@ -26,7 +26,10 @@ import { AutoFireUI } from './modules/combat/auto-fire.js';
 import { RumorGenerator } from './modules/gm/rumor-generator.js';
 import { initStoryModule } from './story/story-main.js';
 import { StoryGenerator } from './modules/story-generator.js';
-import { openNpcLink, buildScenarioContext } from './modules/gm/npc-link.js';
+import {
+    openNpcLink, openEnemyLink, buildScenarioContext,
+    buildScenarioBeatEnemyContext, buildScenarioEnemyRosterContext
+} from './modules/gm/npc-link.js';
 import { loadStoryData, saveStoryData, getCampaigns} from './story/story-manager.js';
 import { renderCampaignList, refreshCampaignSelects} from './story/story-ui.js';
 import { getCharacterWithIP, upgradeSkill, upgradeRoleRank, getUpgradeableSkills, addIP } from './modules/ip-manager.js';
@@ -1773,6 +1776,28 @@ document.getElementById('developmentContainer')?.addEventListener('input', (e) =
         storyResult.innerHTML = StoryGenerator.renderToHTML(story);
         storyResult.querySelector('.npc-link-btn')?.addEventListener('click', () => {
             if (lastGeneratedStory) openNpcLink(buildScenarioContext(lastGeneratedStory));
+        });
+        // NPC из битов и итогового состава сценария
+        storyResult.querySelectorAll('[data-open-npc]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                if (!lastGeneratedStory) return;
+                const idx = parseInt(btn.dataset.openNpc, 10);
+                openNpcLink(buildScenarioContext(lastGeneratedStory), { index: Number.isFinite(idx) ? idx : 0 });
+            });
+        });
+        // Отряд противников из конкретного бита
+        storyResult.querySelectorAll('[data-open-enemies]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                if (!lastGeneratedStory) return;
+                const beatIndex = parseInt(btn.dataset.openEnemies, 10);
+                if (!Number.isFinite(beatIndex)) return;
+                openEnemyLink(buildScenarioBeatEnemyContext(lastGeneratedStory, beatIndex));
+            });
+        });
+        // Отряд противников из итогового состава сценария
+        storyResult.querySelector('[data-open-enemy-roster]')?.addEventListener('click', () => {
+            if (!lastGeneratedStory) return;
+            openEnemyLink(buildScenarioEnemyRosterContext(lastGeneratedStory));
         });
         if (saveStoryBtn) saveStoryBtn.style.display = 'inline-block';
     };

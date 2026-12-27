@@ -6,7 +6,7 @@ import { MookGenerator } from './mook-generator.js';
 import { EncounterGenerator } from './encounter-generator.js';
 import { ScreamSheetGenerator } from './scream-sheet-generator.js';
 import { initNpcLibrary } from './npc-library.js';
-import { registerNpcLinkHandler } from './npc-link.js';
+import { registerNpcLinkHandler, registerEnemyLinkHandler } from './npc-link.js';
 import { icon } from '../ui/icons.js';
 
 function openSubTab(sub) {
@@ -24,7 +24,7 @@ function ensureNpcLinkHint() {
         <span class="npc-link-hint-icon">${icon('lightbulb', { size: 16 })}</span>
         <div class="npc-link-hint-copy">
             <strong>Нужен NPC из сценария, контракта или встречи?</strong>
-            <span>Создайте источник в разделе «Сюжет и мир» и нажмите там «Подобрать NPC» — готовые роли и контекст появятся здесь.</span>
+            <span>Создайте источник в разделе «Сюжет и мир» и нажмите «Подобрать NPC» или кнопки рядом с NPC и врагами в битах сценария — готовые роли и контекст появятся здесь.</span>
         </div>
         <div class="npc-link-hint-actions">
             <button type="button" class="gm-lib-btn" data-goto="gm-story-generator">Сценарии</button>
@@ -47,6 +47,12 @@ export function initGM() {
     registerNpcLinkHandler((context, options) => {
         openSubTab('gm-npc');
         NPCGenerator.openContext(context, options);
+    });
+
+    // Переход из бита сценария в генератор отряда противников
+    registerEnemyLinkHandler((context, options) => {
+        openSubTab('gm-mooks');
+        MookGenerator.openContext(context, options);
     });
 
     // Библиотека сохранённых NPC/противников и автосохранение карточек

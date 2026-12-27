@@ -11,6 +11,7 @@ import {
     buildStatblock, buildRosterStatblock, copyStatblockWithFeedback,
     printEntitiesWithFallback
 } from './npc-library.js';
+import { normalizeTemplateKey } from './npc-link.js';
 
 const DIFFICULTY_LABELS = {
     easy: 'Лёгкая',
@@ -33,9 +34,11 @@ function flashButton(btn, text) {
 
 export class MookGenerator {
     static enemies = [];
+    static activeContext = null;
 
     /** Восстанавливает отряд противников после перезагрузки/смены вкладки. */
     static restore() {
+        this.activeContext = null;
         const roster = loadEnemyRoster();
         if (!roster || !roster.enemies.length) return;
         this.enemies = roster.enemies;
@@ -47,8 +50,47 @@ export class MookGenerator {
     static loadSnapshot(snapshot) {
         const enemy = enemyFromSnapshot(snapshot);
         if (!enemy) return;
+        this.activeContext = null;
         this.enemies = [enemy];
         this.lastConfig = {};
+        this.persist();
+        this.render();
+    }
+
+    /** Открывает генератор с отрядом противников из сценария/бита. */
+    static openContext(context, options = {}) {
+        if (!context || !Array.isArray(context.enemies) || context.enemies.length === 0) return;
+        this.activeContext = { ...context, collapsed: false };
+        this.generateLinked();
+    }
+
+    /** Собирает карточки противников по ролям из активного контекста. */
+    static generateLinked() {
+        const ctx = this.activeContext;
+        if (!ctx || !Array.isArray(ctx.enemies) || ctx.enemies.length === 0) {
+            this.generate();
+            return;
+        }
+        const templates = this.getEnemyTemplates();
+        const source = {
+            kind: ctx.kind,
+            kindLabel: ctx.kindLabel,
+            title: ctx.title,
+            summary: ctx.summary || ''
+        };
+        this.enemies = ctx.enemies.map((item, index) => {
+            const typeKey = normalizeTemplateKey(item.template, 'mook');
+            const template = templates[typeKey] || templates.mook;
+            const enemy = this.createEnemy(template, typeKey);
+            enemy.id = `${Date.now()}-${index}-${Math.random().toString(36).slice(2, 7)}`;
+            if (item.name) enemy.name = item.name;
+            if (item.role) enemy.role = item.role;
+            if (item.description) enemy.description = item.description;
+            if (item.tierLabel) enemy.tierLabel = item.tierLabel;
+            enemy.source = { ...source };
+            return enemy;
+        });
+        this.lastConfig = { linked: true, source };
         this.persist();
         this.render();
     }
@@ -105,6 +147,7 @@ export class MookGenerator {
     }
 
     static generate() {
+        this.activeContext = null;
         const playerCountRaw = parseInt(document.getElementById('playerCount')?.value, 10);
         const playerCount = Math.min(20, Math.max(1, Number.isFinite(playerCountRaw) ? playerCountRaw : 4));
         const difficulty = document.getElementById('encounterDifficulty')?.value || 'normal';
@@ -199,6 +242,7 @@ export class MookGenerator {
                         <div class="tg-badges">
                             <span class="mook-type npc-threat tg-badge tg-badge--threat">${escapeHtml(threat.label)}</span>
                             <span class="tg-badge">${escapeHtml(e.role)}</span>
+                            ${e.source?.title ? `<span class="npc-source tg-badge npc-source-badge" title="${escapeHtml([e.source.kindLabel, e.source.title, e.source.summary].filter(Boolean).join(' · '))}">${icon('link', { size: 11 })} ${escapeHtml(e.source.kindLabel || 'Источник')}: ${escapeHtml(e.source.title)}</span>` : ''}
                         </div>
                     </div>
                     <div class="tg-hp-box">
@@ -286,12 +330,34 @@ export class MookGenerator {
 
         const config = this.lastConfig || {};
         const diffLabel = DIFFICULTY_LABELS[config.difficulty] || '';
+        const collapsed = !!this.activeContext?.collapsed;
+        const ctx = this.activeContext && !collapsed ? this.activeContext : null;
+        const linkedSource = this.activeContext || (config.linked && config.source ? config.source : null);
+        const sourceNote = linkedSource?.title
+            ? ` · ${escapeHtml(linkedSource.kindLabel || 'Источник')}: ${escapeHtml(linkedSource.title)}`
+            : '';
+        const linkedPanel = ctx ? `
+            <section class="npc-link-bar npc-link-bar--enemies" data-enemy-link aria-label="Противники из источника">
+                <div class="npc-link-head">
+                    <div class="npc-link-info">
+                        <span class="tg-eyebrow">${icon(ctx.icon || 'skull', { size: 12 })} Подборка противников · ${escapeHtml(ctx.kindLabel || 'Источник')}</span>
+                        <strong class="npc-link-title">${escapeHtml(ctx.title || '')}</strong>
+                        ${ctx.summary ? `<span class="npc-link-summary">${escapeHtml(ctx.summary)}</span>` : ''}
+                    </div>
+                    <button type="button" class="gm-lib-btn npc-link-close" data-enemy-link-close title="Свернуть подборку — карточки и привязка к источнику останутся">${icon('x', { size: 12 })} Свернуть</button>
+                </div>
+                <p class="npc-link-help">${icon('info', { size: 12 })} <span>Противники уже подобраны под роли и уровни угрозы из источника. <strong>«Другие имена»</strong> перегенерируют имена, сохранив роли и привязку. Карточки можно править, сохранять в библиотеку и печатать как обычно.</span></p>
+            </section>` : '';
+        const linkedRosterActions = this.activeContext ? `
+                    ${collapsed ? `<button type="button" class="tg-roster-btn" data-enemy-link-reopen title="Показать подборку противников из источника">${icon('link', { size: 12 })} Показать подборку</button>` : ''}
+                    <button type="button" class="tg-roster-btn tg-roster-btn--accent" data-roster-reroll title="Перегенерировать имена, сохранив роли и привязку к источнику">${icon('dice', { size: 12 })} Другие имена</button>` : '';
         const rosterBar = `
             <div class="tg-roster-bar">
                 <span class="tg-eyebrow">${icon('skull', { size: 12 })} Состав отряда</span>
                 <strong>${this.enemies.length}</strong>
-                <span class="tg-muted">${diffLabel ? `сложность: ${escapeHtml(diffLabel)}` : ''}${config.playerCount ? ` · игроков: ${config.playerCount}` : ''}</span>
+                <span class="tg-muted">${diffLabel ? `сложность: ${escapeHtml(diffLabel)}` : ''}${config.playerCount ? ` · игроков: ${config.playerCount}` : ''}${sourceNote}</span>
                 <div class="tg-roster-actions">
+                    ${linkedRosterActions}
                     <button type="button" class="tg-roster-btn" data-roster-save title="Сохранить всех противников в библиотеку">${icon('save', { size: 12 })} Сохранить отряд</button>
                     <button type="button" class="tg-roster-btn" data-roster-copy title="Скопировать статблоки всего отряда">${icon('clipboardList', { size: 12 })} Статблок отряда</button>
                     <button type="button" class="tg-roster-btn" data-roster-print title="Распечатать карточки отряда">${icon('fileText', { size: 12 })} Печать</button>
@@ -300,7 +366,7 @@ export class MookGenerator {
             </div>`;
 
         const cards = this.enemies.map((e, idx) => this.renderCard(e, idx)).join('');
-        container.innerHTML = rosterBar + `<div class="mook-grid tg-grid">${cards}</div>`;
+        container.innerHTML = linkedPanel + rosterBar + `<div class="mook-grid tg-grid">${cards}</div>`;
 
         // Кнопки «Бросок» у оружия (1d10 + база навыка)
         this.enemies.forEach((enemy, idx) => {
@@ -322,7 +388,21 @@ export class MookGenerator {
         container.querySelector('[data-roster-clear]')?.addEventListener('click', () => {
             this.enemies = [];
             this.lastConfig = {};
+            this.activeContext = null;
             this.persist();
+            this.render();
+        });
+        container.querySelector('[data-roster-reroll]')?.addEventListener('click', () => {
+            if (this.activeContext) this.generateLinked();
+        });
+        container.querySelector('[data-enemy-link-close]')?.addEventListener('click', () => {
+            if (!this.activeContext) return;
+            this.activeContext.collapsed = true;
+            this.render();
+        });
+        container.querySelector('[data-enemy-link-reopen]')?.addEventListener('click', () => {
+            if (!this.activeContext) return;
+            this.activeContext.collapsed = false;
             this.render();
         });
 
@@ -388,6 +468,10 @@ export class MookGenerator {
                 const idx = parseInt(btn.dataset.idx, 10);
                 if (!Number.isFinite(idx)) return;
                 this.enemies.splice(idx, 1);
+                if (this.enemies.length === 0) {
+                    this.activeContext = null;
+                    this.lastConfig = {};
+                }
                 this.persist();
                 this.render();
             });

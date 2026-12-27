@@ -2,7 +2,10 @@
 import { AdvancedContractGenerator } from './gm/advanced-contract-generator.js';
 import { EncounterGenerator } from './gm/encounter-generator.js';
 import { NPCGenerator } from './gm/npc-generator.js';
-import { buildScenarioContext, renderNpcLinkCta } from './gm/npc-link.js';
+import {
+    buildScenarioContext, buildScenarioBeatEnemyContext, buildScenarioEnemyRosterContext,
+    renderNpcLinkCta
+} from './gm/npc-link.js';
 import { icon } from './ui/icons.js';
 
 // Импортируем данные битов (те, что мы создали)
@@ -531,8 +534,11 @@ static getDetailsForBeat(beatType, tags = []) {
         const toneLabel = meta.tone && meta.tone !== 'all' ? meta.tone : 'Любой';
         const generatedAt = meta.generatedAt ? new Date(meta.generatedAt).toLocaleString('ru-RU') : '';
         const diffTone = { easy: 'ok', medium: 'accent', hard: 'warn', deadly: 'danger' }[contract.difficulty] || 'accent';
-        const detailIcons = { npcs: 'user', locations: 'mapPin', clues: 'search', items: 'briefcase', enemies: 'skull' };
-        const detailLabels = { npcs: 'NPC', locations: 'Место', clues: 'Улика', items: 'Предмет', enemies: 'Угроза' };
+        const detailIcons = { locations: 'mapPin', clues: 'search', items: 'briefcase' };
+        const detailLabels = { locations: 'Место', clues: 'Улика', items: 'Предмет' };
+        const storyContext = buildScenarioContext(story);
+        const castIndexByKey = new Map(storyContext.cast.map((p, i) => [p.key, i]));
+        const cleanBeatText = (text) => String(text ?? '').split(/\n\n(?=(?:👤|📍|🔍|📦|💀)\s)/)[0];
 
         const callouts = [];
         if (contract.complication) {
@@ -569,6 +575,43 @@ static getDetailsForBeat(beatType, tags = []) {
         (story.beats || []).forEach((beat, index) => {
             const d = beat.details || {};
             const parts = [];
+
+            // NPC бита: кнопка открывает генератор с этим персонажем
+            const beatNpcs = Array.isArray(d.npcs) ? d.npcs : [];
+            if (beatNpcs.length) {
+                const items = beatNpcs.map((npc, npcIndex) => {
+                    const npcName = npc?.name || 'NPC';
+                    const titleText = `${npcName}${npc?.role ? ` (${npc.role})` : ''}`;
+                    let castIdx = castIndexByKey.get(`beat-${index}-${npcIndex}`);
+                    if (castIdx === undefined && npc) {
+                        castIdx = storyContext.cast.findIndex(p => p.name === npc.name && p.role === npc.role);
+                    }
+                    if (castIdx !== undefined && castIdx >= 0) {
+                        return `<button type="button" class="sw-entity-btn" data-open-npc="${castIdx}" title="Создать карточку NPC: ${esc(titleText)}">${icon('user', { size: 11 })} <span class="sw-entity-name">${esc(npcName)}</span> <span class="sw-entity-go">${icon('link', { size: 10 })} NPC</span></button>`;
+                    }
+                    return `<span class="sw-entity-static">${esc(npcName)}</span>`;
+                });
+                parts.push(`<span class="sw-detail sw-detail--entities"><em>${icon('user', { size: 11 })} NPC:</em><span class="sw-entity-list">${items.join('')}</span></span>`);
+            }
+
+            // Враги бита: показываем состав и кнопку генерации отряда противников
+            const beatEnemies = Array.isArray(d.enemies) ? d.enemies : [];
+            if (beatEnemies.length) {
+                const enemyNames = beatEnemies.map(e => {
+                    const threat = String(e?.threat || '').trim();
+                    const suffix = threat && threat !== '—' && threat !== '-' ? ` (${threat})` : '';
+                    return `${esc(e?.name || 'Противник')}${esc(suffix)}`;
+                }).join(', ');
+                const combatCount = beatEnemies.filter(e => {
+                    const threat = String(e?.threat || '').trim();
+                    return threat && threat !== '—' && threat !== '-';
+                }).length;
+                const enemyBtn = combatCount > 0
+                    ? `<button type="button" class="sw-entity-btn sw-entity-btn--enemy" data-open-enemies="${index}" title="Сгенерировать отряд противников из этого бита">${icon('skull', { size: 11 })} <span class="sw-entity-go">${icon('link', { size: 10 })} Создать отряд · ${combatCount}</span></button>`
+                    : '';
+                parts.push(`<span class="sw-detail sw-detail--entities sw-detail--enemies"><em>${icon('skull', { size: 11 })} Враги:</em><span class="sw-entity-list"><span class="sw-entity-text">${enemyNames}</span>${enemyBtn}</span></span>`);
+            }
+
             Object.keys(detailIcons).forEach(key => {
                 const list = d[key];
                 if (Array.isArray(list) && list.length) {
@@ -579,7 +622,7 @@ static getDetailsForBeat(beatType, tags = []) {
             const detailsHtml = parts.length ? `<div class="sw-details">${parts.join('')}</div>` : '';
             const isCliff = beat.beatType === 'Клиффхэнгер';
             const beatIcon = isCliff ? icon('zap', { size: 12 }) : icon('map', { size: 12 });
-            pushBeat(isCliff ? 'cliff' : 'beat', `${beatIcon} Бит ${index + 1} · ${esc(beat.beatType)} (${esc(beat.type)})`, esc(beat.text), detailsHtml);
+            pushBeat(isCliff ? 'cliff' : 'beat', `${beatIcon} Бит ${index + 1} · ${esc(beat.beatType)} (${esc(beat.type)})`, esc(cleanBeatText(beat.text)), detailsHtml);
         });
 
         if (story.climax) {
@@ -594,13 +637,23 @@ static getDetailsForBeat(beatType, tags = []) {
         const allies = Array.isArray(npcs.allies) ? npcs.allies : [];
         let npcsHtml = '';
         if (enemies.length || allies.length) {
-            const chips = (list, cls) => list.map(n => `<span class="sw-chip ${cls}">${icon(cls === 'is-enemy' ? 'skull' : 'user', { size: 11 })} ${esc(n.name)}</span>`).join('');
+            const chipList = (list, cls, keyPrefix, actionLabel) => list.map((n, idx) => {
+                const castIdx = castIndexByKey.get(`${keyPrefix}-${idx}`);
+                const iconName = cls === 'is-enemy' ? 'skull' : 'user';
+                if (castIdx === undefined) {
+                    return `<span class="sw-chip ${cls}">${icon(iconName, { size: 11 })} ${esc(n.name)}</span>`;
+                }
+                return `<button type="button" class="sw-chip ${cls} sw-chip--action" data-open-npc="${castIdx}" title="Создать карточку: ${esc(n.name)}">${icon(iconName, { size: 11 })} ${esc(n.name)} <span class="sw-entity-go">${icon('link', { size: 10 })} ${actionLabel}</span></button>`;
+            }).join('');
+            const enemyRosterBtn = enemies.length
+                ? `<button type="button" class="sw-entity-btn sw-entity-btn--enemy" data-open-enemy-roster title="Сгенерировать отряд противников из состава сценария">${icon('skull', { size: 11 })} <span class="sw-entity-go">${icon('link', { size: 10 })} Создать отряд · ${enemies.length}</span></button>`
+                : '';
             npcsHtml = `
                 <section class="sw-panel">
                     <h5 class="sw-panel-label">${icon('users', { size: 13 })} NPC сценария</h5>
                     <div class="sw-chip-groups">
-                        ${enemies.length ? `<div class="sw-chip-group"><span class="sw-chip-label">Враги</span><div class="sw-chips">${chips(enemies, 'is-enemy')}</div></div>` : ''}
-                        ${allies.length ? `<div class="sw-chip-group"><span class="sw-chip-label">Союзники</span><div class="sw-chips">${chips(allies, 'is-ally')}</div></div>` : ''}
+                        ${enemies.length ? `<div class="sw-chip-group"><span class="sw-chip-label">Враги</span><div class="sw-chips">${chipList(enemies, 'is-enemy', 'enemy', 'NPC')}${enemyRosterBtn}</div></div>` : ''}
+                        ${allies.length ? `<div class="sw-chip-group"><span class="sw-chip-label">Союзники</span><div class="sw-chips">${chipList(allies, 'is-ally', 'ally', 'NPC')}</div></div>` : ''}
                     </div>
                 </section>
             `;
@@ -626,7 +679,7 @@ static getDetailsForBeat(beatType, tags = []) {
             `;
         }
 
-        const npcCta = renderNpcLinkCta(buildScenarioContext(story));
+        const npcCta = renderNpcLinkCta(storyContext);
 
         return `
             <article class="sw-card sw-story-card" data-tone="${diffTone}">
