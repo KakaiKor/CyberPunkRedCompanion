@@ -10,6 +10,7 @@ import {
     toSnapshot, addToLibrary, saveCurrentNpc, loadCurrentNpc, npcFromSnapshot,
     buildStatblock, copyStatblockWithFeedback, printEntitiesWithFallback
 } from './npc-library.js';
+import { normalizeTemplateKey } from './npc-link.js';
 
 function flashButton(btn, text) {
     if (!btn) return;
@@ -24,11 +25,13 @@ function flashButton(btn, text) {
 
 export class NPCGenerator {
     static current = null;
+    static activeContext = null;
 
     /** Восстанавливает последнего сгенерированного NPC после перезагрузки/смены вкладки. */
     static restore() {
         const npc = loadCurrentNpc();
         if (!npc) return;
+        this.activeContext = null;
         this.current = npc;
         this.render(npc);
     }
@@ -37,6 +40,56 @@ export class NPCGenerator {
     static loadSnapshot(snapshot) {
         const npc = npcFromSnapshot(snapshot);
         if (!npc) return;
+        this.activeContext = null;
+        this.current = npc;
+        this.render(npc);
+    }
+
+    /** Открывает генератор с привязкой к сценарию/контракту/случайной встрече. */
+    static openContext(context, options = {}) {
+        if (!context || !Array.isArray(context.cast) || context.cast.length === 0) return;
+        const index = Number.isInteger(options.index) ? options.index : 0;
+        this.activeContext = {
+            ...context,
+            activeIndex: Math.max(0, Math.min(context.cast.length - 1, index))
+        };
+        this.generateLinked();
+    }
+
+    /** Генерирует NPC по выбранной роли из активного контекста. */
+    static generateLinked() {
+        const ctx = this.activeContext;
+        if (!ctx || !Array.isArray(ctx.cast) || ctx.cast.length === 0) {
+            this.generate();
+            return;
+        }
+        const idx = Math.max(0, Math.min(ctx.cast.length - 1, ctx.activeIndex || 0));
+        ctx.activeIndex = idx;
+        const item = ctx.cast[idx];
+        const templates = this.getTemplates();
+        const templateKey = normalizeTemplateKey(item.template, 'civilian');
+        const template = templates[templateKey] || templates.civilian;
+        if (!template) return;
+
+        const name = item.name || randomPersonName({
+            nicknameChance: templateKey === 'mook' || templateKey === 'civilian' ? 0.25 : 0.15
+        });
+        const npc = {
+            id: Date.now() + Math.random(),
+            name,
+            role: item.role || template.name,
+            template,
+            type: templateKey,
+            description: item.description || template.description || '',
+            source: {
+                kind: ctx.kind,
+                kindLabel: ctx.kindLabel,
+                title: ctx.title,
+                summary: ctx.summary || ''
+            },
+            currentHp: template.derived.hp,
+            currentArmor: { head: template.armor.head, body: template.armor.body }
+        };
         this.current = npc;
         this.render(npc);
     }
@@ -66,6 +119,7 @@ export class NPCGenerator {
     }
 
     static generate() {
+        this.activeContext = null;
         const selectedType = document.getElementById('npcTypeFilter')?.value || 'all';
         const templates = this.getTemplates();
         const available = this.getAvailableTypes(templates);
@@ -111,8 +165,28 @@ export class NPCGenerator {
         const threat = getThreatMeta(t.threat);
         const hpPercent = Math.max(0, Math.min(100, (npc.currentHp / t.derived.hp) * 100));
         const severePercent = Math.max(0, Math.min(100, (t.derived.severe / t.derived.hp) * 100));
+        const description = npc.description ?? t.description ?? '';
+        const ctx = this.activeContext;
+        const activeIndex = ctx ? Math.max(0, Math.min(ctx.cast.length - 1, ctx.activeIndex || 0)) : 0;
+        const contextBar = ctx ? `
+            <section class="npc-link-bar" data-npc-link aria-label="Привязка к источнику">
+                <div class="npc-link-info">
+                    <span class="tg-eyebrow">${icon(ctx.icon || 'link', { size: 12 })} Привязано · ${escapeHtml(ctx.kindLabel || 'Источник')}</span>
+                    <strong class="npc-link-title">${escapeHtml(ctx.title || '')}</strong>
+                    ${ctx.summary ? `<span class="npc-link-summary">${escapeHtml(ctx.summary)}</span>` : ''}
+                </div>
+                <div class="npc-link-cast" role="group" aria-label="Роли из источника">
+                    ${ctx.cast.map((item, idx) => {
+                        const roleName = item.name ? `${item.label}: ${item.name}` : item.label;
+                        return `<button type="button" class="npc-link-role${idx === activeIndex ? ' is-active' : ''}" data-link-index="${idx}" title="${escapeHtml(item.description || item.role || '')}" aria-pressed="${idx === activeIndex}">${escapeHtml(roleName)}</button>`;
+                    }).join('')}
+                </div>
+                <button type="button" class="gm-lib-btn npc-link-close" data-npc-link-close title="Скрыть привязку" aria-label="Скрыть привязку">${icon('x', { size: 12 })}</button>
+            </section>
+        ` : '';
+        const sourceBadge = npc.source ? `<span class="npc-source tg-badge npc-source-badge" title="${escapeHtml([npc.source.kindLabel, npc.source.title, npc.source.summary].filter(Boolean).join(' · '))}">${icon('link', { size: 11 })} ${escapeHtml(npc.source.kindLabel || 'Источник')}: ${escapeHtml(npc.source.title || '')}</span>` : '';
 
-        container.innerHTML = `
+        container.innerHTML = contextBar + `
             <article class="npc-card tg-card" data-id="${npc.id}" data-threat="${escapeHtml(threat.slug)}">
                 <header class="tg-card-head">
                     <div class="tg-card-id">
@@ -121,6 +195,7 @@ export class NPCGenerator {
                         <div class="tg-badges">
                             <span class="npc-role tg-badge">${escapeHtml(npc.role)}</span>
                             <span class="npc-threat tg-badge tg-badge--threat">${escapeHtml(threat.label)}</span>
+                            ${sourceBadge}
                         </div>
                     </div>
                     <div class="tg-hp-box">
@@ -177,7 +252,7 @@ export class NPCGenerator {
                     </div>
                 </details>
 
-                <p class="npc-description tg-desc">${escapeHtml(t.description)}</p>
+                <p class="npc-description tg-desc">${escapeHtml(description)}</p>
 
                 <footer class="npc-controls tg-card-foot">
                     <button class="npc-save-btn tg-btn" type="button" title="Сохранить карточку в библиотеку Мастера">${icon('save', { size: 13 })} Сохранить</button>
@@ -190,8 +265,26 @@ export class NPCGenerator {
 
         bindWeaponRolls(container, t);
 
+        // Переключение роли внутри привязанного источника
+        container.querySelectorAll('.npc-link-role').forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (!this.activeContext) return;
+                const idx = parseInt(btn.dataset.linkIndex, 10);
+                if (!Number.isFinite(idx)) return;
+                this.activeContext.activeIndex = idx;
+                this.generateLinked();
+            });
+        });
+        container.querySelector('[data-npc-link-close]')?.addEventListener('click', () => {
+            this.activeContext = null;
+            this.render(npc);
+        });
+
         const regenBtn = container.querySelector('.regenerate-npc-btn');
-        if (regenBtn) regenBtn.addEventListener('click', () => this.generate());
+        if (regenBtn) regenBtn.addEventListener('click', () => {
+            if (this.activeContext) this.generateLinked();
+            else this.generate();
+        });
         container.querySelector('.npc-save-btn')?.addEventListener('click', (e) => this.saveCurrentToLibrary(e.currentTarget));
         container.querySelector('.npc-copy-btn')?.addEventListener('click', () => this.copyCurrentStatblock());
         container.querySelector('.npc-print-btn')?.addEventListener('click', () => this.printCurrent());

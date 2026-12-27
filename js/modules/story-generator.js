@@ -666,6 +666,9 @@ static getDetailsForBeat(beatType, tags = []) {
                 <footer class="sw-card-foot">
                     <span class="sw-footnote">${icon('activity', { size: 11 })} Сгенерировано: ${esc(generatedAt)}</span>
                     <span class="sw-footnote">${icon('target', { size: 11 })} Ранг: ${esc(contract.recommendedRank || '—')}</span>
+                    <div class="sw-foot-actions">
+                        <button type="button" class="na-btn na-btn--small na-btn--accent sw-btn npc-link-btn" title="Открыть генератор NPC с персонажами, врагами и заказчиком из сценария">${icon('link', { size: 13 })} NPC по сценарию</button>
+                    </div>
                 </footer>
             </article>
         `;

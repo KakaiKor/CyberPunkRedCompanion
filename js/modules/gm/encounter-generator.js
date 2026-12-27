@@ -1,6 +1,7 @@
 // modules/gm/encounter-generator.js
 import { icon } from '../ui/icons.js';
 import { escapeHtml } from './npc-rules.js';
+import { openNpcLink, buildEncounterContext } from './npc-link.js';
 
 const TIME_LABELS = { day: 'День', evening: 'Вечер', night: 'Ночь' };
 const ZONE_LABELS = {
@@ -167,11 +168,15 @@ export class EncounterGenerator {
                 <footer class="sw-card-foot">
                     <span class="sw-footnote">Бросок d100: ${roll} · ${escapeHtml(zoneLabel)} зона, ${escapeHtml(timeLabel.toLowerCase())}</span>
                     <div class="sw-foot-actions">
+                        <button type="button" class="na-btn na-btn--small na-btn--ghost sw-btn npc-link-btn" title="Открыть генератор NPC с участниками этой встречи">${icon('link', { size: 13 })} NPC из встречи</button>
                         <button type="button" class="na-btn na-btn--small na-btn--accent sw-btn reroll-encounter-btn">${icon('refresh', { size: 13 })} Другая встреча</button>
                     </div>
                 </footer>
             </article>
         `;
         container.querySelector('.reroll-encounter-btn')?.addEventListener('click', () => this.generate());
+        container.querySelector('.npc-link-btn')?.addEventListener('click', () => {
+            openNpcLink(buildEncounterContext(encounter));
+        });
     }
 }

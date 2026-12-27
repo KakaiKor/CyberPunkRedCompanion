@@ -54,6 +54,13 @@ export function toSnapshot(entity, kind = 'enemy') {
     };
     const hp = Number.isFinite(Number(derived.hp)) ? Number(derived.hp) : 1;
     const currentHp = Number.isFinite(Number(entity.currentHp)) ? Number(entity.currentHp) : hp;
+    const rawSource = entity.source || t.source || null;
+    const source = rawSource?.title ? {
+        kind: rawSource.kind || '',
+        kindLabel: rawSource.kindLabel || 'Источник',
+        title: rawSource.title,
+        summary: rawSource.summary || ''
+    } : null;
     return {
         kind,
         id: String(entity.id ?? `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`),
@@ -72,6 +79,7 @@ export function toSnapshot(entity, kind = 'enemy') {
         description: entity.description ?? t.description ?? '',
         currentHp: Math.max(0, Math.min(hp, currentHp)),
         currentArmor,
+        ...(source ? { source } : {}),
         savedAt: Number(entity.savedAt) || Date.now()
     };
 }
@@ -99,7 +107,8 @@ export function npcFromSnapshot(snapshot) {
             description: s.description
         },
         currentHp: s.currentHp,
-        currentArmor: { ...s.currentArmor }
+        currentArmor: { ...s.currentArmor },
+        source: s.source ? { ...s.source } : null
     };
 }
 
@@ -124,6 +133,7 @@ export function enemyFromSnapshot(snapshot) {
         description: s.description,
         currentHp: s.currentHp,
         currentArmor: { ...s.currentArmor },
+        source: s.source ? { ...s.source } : null,
         savedAt: s.savedAt
     };
 }
@@ -394,12 +404,16 @@ function renderLibrary() {
             const hpMax = entry.derived?.hp ?? entry.currentHp;
             const kindLabel = entry.kind === 'npc' ? 'NPC' : 'Противник';
             const date = formatSavedDate(entry.savedAt);
+            const sourceLabel = entry.source?.title
+                ? `<span class="gm-lib-source" title="${escapeHtml([entry.source.kindLabel, entry.source.title, entry.source.summary].filter(Boolean).join(' · '))}">${icon('link', { size: 10 })} ${escapeHtml(entry.source.kindLabel || 'Источник')}: ${escapeHtml(entry.source.title)}</span>`
+                : '';
             return `<article class="gm-lib-item gm-lib-item--${entry.kind}" data-lib-id="${escapeHtml(entry.id)}" data-kind="${entry.kind}">
                 <div class="gm-lib-main">
                     <span class="gm-lib-meta">
                         <span class="gm-lib-kind">${kindLabel}</span>
                         <span class="tg-badge tg-badge--threat">${escapeHtml(threat.label)}</span>
                         <span class="gm-lib-role">${escapeHtml(entry.role || '')}</span>
+                        ${sourceLabel}
                     </span>
                     <strong class="gm-lib-name">${escapeHtml(entry.name)}</strong>
                     <small class="gm-lib-sub">ПЗ ${entry.currentHp}/${hpMax} · ОС ${entry.currentArmor?.head ?? entry.armor?.head ?? 0}/${entry.currentArmor?.body ?? entry.armor?.body ?? 0}${date ? ` · ${date}` : ''}</small>

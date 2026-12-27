@@ -1,5 +1,6 @@
 // modules/advanced-contract-generator.js
 import { icon } from '../ui/icons.js';
+import { openNpcLink, buildContractContext } from './npc-link.js';
 
 export class AdvancedContractGenerator {
     static generate() {
@@ -348,10 +349,16 @@ export class AdvancedContractGenerator {
                 <footer class="sw-card-foot">
                     <span class="sw-footnote">${icon('clipboard', { size: 11 })} ${esc(this.translateType(contract.type))} · ${esc(this.translateDifficulty(contract.difficulty))}</span>
                     <span class="sw-footnote">${icon('users', { size: 11 })} Ранг: ${esc(contract.recommendedRank)}</span>
+                    <div class="sw-foot-actions">
+                        <button type="button" class="na-btn na-btn--small na-btn--accent sw-btn npc-link-btn" title="Открыть генератор NPC с заказчиком, целью и охраной из контракта">${icon('link', { size: 13 })} NPC по контракту</button>
+                    </div>
                 </footer>
             </article>
         `;
         container.innerHTML = html;
+        container.querySelector('.npc-link-btn')?.addEventListener('click', () => {
+            openNpcLink(buildContractContext(contract));
+        });
     }
 
     static translateType(type) {

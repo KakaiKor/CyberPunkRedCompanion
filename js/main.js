@@ -26,6 +26,7 @@ import { AutoFireUI } from './modules/combat/auto-fire.js';
 import { RumorGenerator } from './modules/gm/rumor-generator.js';
 import { initStoryModule } from './story/story-main.js';
 import { StoryGenerator } from './modules/story-generator.js';
+import { openNpcLink, buildScenarioContext } from './modules/gm/npc-link.js';
 import { loadStoryData, saveStoryData, getCampaigns} from './story/story-manager.js';
 import { renderCampaignList, refreshCampaignSelects} from './story/story-ui.js';
 import { getCharacterWithIP, upgradeSkill, upgradeRoleRank, getUpgradeableSkills, addIP } from './modules/ip-manager.js';
@@ -1770,6 +1771,9 @@ document.getElementById('developmentContainer')?.addEventListener('input', (e) =
         const story = StoryGenerator.generate({ type, tone, complexity });
         lastGeneratedStory = story;
         storyResult.innerHTML = StoryGenerator.renderToHTML(story);
+        storyResult.querySelector('.npc-link-btn')?.addEventListener('click', () => {
+            if (lastGeneratedStory) openNpcLink(buildScenarioContext(lastGeneratedStory));
+        });
         if (saveStoryBtn) saveStoryBtn.style.display = 'inline-block';
     };
 

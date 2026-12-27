@@ -6,6 +6,7 @@ import { MookGenerator } from './mook-generator.js';
 import { EncounterGenerator } from './encounter-generator.js';
 import { ScreamSheetGenerator } from './scream-sheet-generator.js';
 import { initNpcLibrary } from './npc-library.js';
+import { registerNpcLinkHandler } from './npc-link.js';
 
 function openSubTab(sub) {
     document.querySelector(`#tab-gm .sub-tab-btn[data-sub="${sub}"]`)?.click();
@@ -15,6 +16,12 @@ export function initGM() {
     // Персонажи
     document.getElementById('generateNpcBtn')?.addEventListener('click', () => NPCGenerator.generate());
     document.getElementById('generateMooksBtn')?.addEventListener('click', () => MookGenerator.generate());
+
+    // Переход из сценария/контракта/встречи в генератор NPC с привязкой к источнику
+    registerNpcLinkHandler((context, options) => {
+        openSubTab('gm-npc');
+        NPCGenerator.openContext(context, options);
+    });
 
     // Библиотека сохранённых NPC/противников и автосохранение карточек
     initNpcLibrary({
