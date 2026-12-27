@@ -3,7 +3,7 @@ import { NPC_TEMPLATES } from '../../data/npc-templates.js';
 import { icon } from '../ui/icons.js';
 import { MookGenerator } from './mook-generator.js';
 import {
-    escapeHtml, pickRandom, randomPersonName, getThreatMeta, isLegendary
+    escapeHtml, pickRandom, randomPerson, generateMachineName, getThreatMeta, isLegendary
 } from './npc-rules.js';
 import { renderWeapons as renderWeaponList, renderSkills, bindWeaponRolls } from './npc-card-parts.js';
 import {
@@ -72,9 +72,11 @@ export class NPCGenerator {
         const template = templates[templateKey] || templates.civilian;
         if (!template) return;
 
-        const name = item.name || randomPersonName({
-            nicknameChance: templateKey === 'mook' || templateKey === 'civilian' ? 0.25 : 0.15
-        });
+        const isMachine = !!template.machine;
+        const person = (!item.name && !isMachine)
+            ? randomPerson({ nicknameChance: templateKey === 'mook' || templateKey === 'civilian' ? 0.25 : 0.15 })
+            : null;
+        const name = item.name || person?.name || (isMachine ? generateMachineName(templateKey) : '');
         const role = item.role || template.name;
         const generatedDescription = generateNpcDescription({
             name,
@@ -83,7 +85,8 @@ export class NPCGenerator {
             tags: item.tags || [],
             sourceDescription: item.sourceDescription || item.description || '',
             context: item.context || '',
-            motivation: item.motivation || ''
+            motivation: item.motivation || '',
+            gender: person?.gender || ''
         });
         const npc = {
             id: Date.now() + Math.random(),
@@ -126,7 +129,8 @@ export class NPCGenerator {
     }
 
     static getAvailableTypes(templates) {
-        return Object.keys(templates).filter(key => !isLegendary(templates[key]));
+        // Легендарные и машины (турели, дроны) не генерируются как обычные NPC.
+        return Object.keys(templates).filter(key => !isLegendary(templates[key]) && !templates[key].machine);
     }
 
     static generate() {
@@ -152,8 +156,13 @@ export class NPCGenerator {
         const template = templates[randomType];
         const role = pickRandom(template.roles, template.name);
 
-        const name = randomPersonName({ nicknameChance: randomType === 'mook' || randomType === 'civilian' ? 0.25 : 0.15 });
-        const description = generateNpcDescription({ name, role, template: randomType });
+        const person = template.machine ? null : randomPerson({
+            nicknameChance: randomType === 'mook' || randomType === 'civilian' ? 0.25 : 0.15
+        });
+        const name = template.machine ? generateMachineName(randomType) : person.name;
+        const description = generateNpcDescription({
+            name, role, template: randomType, gender: person?.gender || ''
+        });
         const npc = {
             id: Date.now() + Math.random(),
             name,

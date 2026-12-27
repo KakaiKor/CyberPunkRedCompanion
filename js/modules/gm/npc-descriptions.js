@@ -1,6 +1,10 @@
 // modules/gm/npc-descriptions.js
 // Процедурные описания NPC и противников: внешность + одежда + деталь/манеры + мотивация.
 // Каждый блок — большая независимая колода фраз, поэтому комбинаций тысячи.
+import { MALE_FIRST_NAMES, FEMALE_FIRST_NAMES } from '../../data/npc-names.js';
+
+const FEMALE_NAME_SET = new Set(FEMALE_FIRST_NAMES.map(n => n.toLowerCase()));
+const MALE_NAME_SET = new Set(MALE_FIRST_NAMES.map(n => n.toLowerCase()));
 
 const FEMALE_INTROS = [
     'Худощавая женщина', 'Невысокая девушка', 'Стройная женщина', 'Высокая женщина',
@@ -455,11 +459,36 @@ export function isMachineRole(role) {
 }
 
 export function detectGender({ name = '', role = '', description = '' } = {}) {
+    const cleanName = String(name || '').replace(/["«»„“”']/g, ' ');
+    const tokens = cleanName.split(/\s+/)
+        .map(t => t.toLowerCase().replace(/^[^a-zа-яё]+|[^a-zа-яё]+$/gi, ''))
+        .filter(Boolean)
+        .slice(0, 4);
+    // 1. Пол надёжнее всего определяется по имени из баз генератора.
+    let femaleHit = false;
+    let maleHit = false;
+    for (const token of tokens) {
+        if (FEMALE_NAME_SET.has(token) && !MALE_NAME_SET.has(token)) femaleHit = true;
+        if (MALE_NAME_SET.has(token) && !FEMALE_NAME_SET.has(token)) maleHit = true;
+    }
+    if (femaleHit && !maleHit) return 'f';
+    if (maleHit && !femaleHit) return 'm';
+
+    // 2. Затем — явные слова в описании/роли.
     const text = `${description} ${role}`.toLowerCase();
     if (/(женщин|девушк|брюнетк|блондинк|шатенк|рыжеволос|дама|мать|дочь|сестр|сотрудниц|журналистк|медсестр|официантк|хакерш|офицерш|разведчиц|наёмниц|наемниц|любовниц|вдова|невеста)/.test(text)) return 'f';
     if (/(мужчин|парень|парня|парнишк|юнош|дед\b|деда\b|старик|борода|бороду|лысеющ|мальчик|сын\b|сына\b|брат\b|брата\b|наёмник|наемник|официант\b|хакер\b|вдовец)/.test(text)) return 'm';
-    const first = String(name || '').trim().split(/\s+/)[0].replace(/["«»„“”']/g, '');
-    if (/(а|я|ия|ья)$/i.test(first) && !/^(никита|илья|кузьма|фома|лука|савва|данила|гаврила|миша|саша|женя|валя|шура|дима|сева)$/i.test(first)) return 'f';
+
+    // 3. Русская фамилия в женской форме («Иванова», «Петрова», «Белая»).
+    const last = tokens[tokens.length - 1] || '';
+    if (last && tokens.length > 1) {
+        if (/(ова|ева|ёва|ина|ына|ая|яя|ская|цкая)$/.test(last)) return 'f';
+        if (/(ов|ев|ёв|ин|ын|ый|ий|ой|ский|цкий)$/.test(last)) return 'm';
+    }
+
+    // 4. Запасной вариант: окончание первого имени.
+    const first = tokens[0] || '';
+    if (/(а|я|ия|ья)$/.test(first) && !/^(никита|илья|кузьма|фома|лука|савва|данила|гаврила|миша|саша|женя|валя|шура|дима|сева)$/.test(first)) return 'f';
     return 'm';
 }
 
@@ -514,12 +543,15 @@ export function generateMotivation(archetype, rng = Math.random) {
  */
 export function generateNpcDescription({
     name = '', role = '', template = '', tags = [], sourceDescription = '',
-    context = '', motivation = '', includeMotivation = true, rng = Math.random
+    context = '', motivation = '', includeMotivation = true, gender = '',
+    rng = Math.random
 } = {}) {
     if (isMachineRole(role)) return '';
-    const gender = detectGender({ name, role, description: sourceDescription });
+    const resolvedGender = gender === 'f' || gender === 'm'
+        ? gender
+        : detectGender({ name, role, description: sourceDescription });
     const archetype = detectArchetype({ role, tags, template, description: sourceDescription });
-    const body = buildBody({ gender, archetype, rng });
+    const body = buildBody({ gender: resolvedGender, archetype, rng });
     const extras = [];
     if (context) extras.push(context);
     const mot = motivation || (includeMotivation && !context ? generateMotivation(archetype, rng) : '');

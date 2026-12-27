@@ -152,7 +152,7 @@ export function openEnemyLink(context, options = {}) {
 
 /** Нормализует ключ шаблона NPC. */
 export function normalizeTemplateKey(key, fallback = 'civilian') {
-    const allowed = ['civilian', 'mook', 'lieutenant', 'miniboss', 'boss', 'adam_smasher'];
+    const allowed = ['civilian', 'mook', 'lieutenant', 'miniboss', 'boss', 'adam_smasher', 'turret', 'drone'];
     return allowed.includes(key) ? key : fallback;
 }
 
@@ -161,6 +161,8 @@ export function inferTemplateKey(text, fallback = 'civilian') {
     const s = String(text || '').toLowerCase();
     if (!s) return fallback;
     if (/адам смэшер|adam smasher/.test(s)) return 'adam_smasher';
+    if (/турел/.test(s)) return 'turret';
+    if (/дрон-|дрон-наблюдател|боевой дрон|дрон-разведчик|патрульный дрон|летающий дрон|\bдрон(?:ы)?\b/.test(s)) return 'drone';
     if (/глава корпорации|военачальник|легендарн|могущественн|полный борг/.test(s)) return 'boss';
     if (/киберпсих|max-tac|мейктак|психоохот|элитн|глава банды|криминальный авторитет|наёмный убийца|киллер|командир отряда/.test(s)) return 'miniboss';
     if (/соло|лидер|капитан|офицер|детектив|нетраннер|хакер|фиксер|наёмник|телохранител|ветеран|снайпер|рипердок|trauma|врач|дипломат|судья|боевик/.test(s)) return 'lieutenant';
@@ -418,13 +420,15 @@ export function buildScenarioContext(story) {
     // Враги сценария
     (story.npcs?.enemies || []).forEach((enemy, index) => {
         if (!enemy) return;
-        const templateKey = templateForThreat(enemy.threat, inferTemplateKey(`${enemy.role || ''} ${enemy.name || ''}`, 'mook'));
+        const inferred = inferTemplateKey(`${enemy.role || ''} ${enemy.name || ''} ${enemy.description || ''}`, 'mook');
+        const machine = inferred === 'turret' || inferred === 'drone';
+        const templateKey = machine ? inferred : templateForThreat(enemy.threat, inferred);
         cast.push(profile({
             key: `enemy-${index}`,
             label: 'Враг',
             template: templateKey,
             role: enemy.role || inferRoleFromCharacter(enemy) || 'Противник',
-            name: enemy.name || '',
+            name: machine ? '' : (enemy.name || ''),
             description: enemy.description || `Противник по сценарию «${title}».`,
             sourceDescription: enemy.description || '',
             tags: enemy.tags || enemy.roles || [],
@@ -459,6 +463,8 @@ function inferRoleFromCharacter(character) {
 
 function encounterRoleFromTitle(title) {
     const t = String(title || '').toLowerCase();
+    if (/турел/.test(t)) return 'Автотурель';
+    if (/^дрон|боевые дроны|рой дронов/.test(t)) return 'Дрон';
     if (/ncpd/.test(t)) return 'Офицер NCPD';
     if (/max-tac/.test(t)) return 'Боец MAX-TAC';
     if (/trauma team/.test(t)) return 'Медик Trauma Team';
@@ -483,7 +489,11 @@ function encounterTemplates(title, threat) {
     const text = String(title || '').toLowerCase();
     let base = inferTemplateKey(title, 'civilian');
 
-    if (/турел|дрон/.test(text)) {
+    if (/турел/.test(text)) {
+        base = 'turret';
+    } else if (/^дрон|боевые дроны|рой дронов/.test(text)) {
+        base = 'drone';
+    } else if (/дрон/.test(text)) {
         base = 'mook';
     } else if (/ncpd|патруль/.test(text)) {
         base = 'mook';
@@ -502,7 +512,9 @@ function encounterTemplates(title, threat) {
     if (threat === 'Нет' && base !== 'civilian') base = 'civilian';
 
     let elite = null;
-    if (threat === 'Очень высокая') {
+    if (base === 'turret' || base === 'drone') {
+        elite = null;
+    } else if (threat === 'Очень высокая') {
         elite = 'boss';
     } else if (threat === 'Высокая') {
         elite = base === 'boss' ? 'boss' : base === 'miniboss' ? 'miniboss' : 'lieutenant';
@@ -613,12 +625,17 @@ export function buildScenarioBeatEnemyContext(story, beatIndex) {
         if (!enemy) return;
         const threat = String(enemy.threat || '').trim();
         if (!threat || threat === '—' || threat === '-') return;
-        const templateKey = templateForThreat(threat, 'mook');
+        const inferred = inferTemplateKey(`${enemy.name || ''} ${enemy.description || ''}`, 'mook');
+        const templateKey = (inferred === 'turret' || inferred === 'drone')
+            ? inferred
+            : templateForThreat(threat, inferred || 'mook');
         const name = enemy.name || ENEMY_THREAT_LABELS[templateKey] || 'Противник';
         enemies.push(enemyProfile({
             key: `beat-${beatIndex}-enemy-${index}`,
             label: name,
             role: name,
+            // В бите указан тип противника, а не имя: генератор сам подберёт имя человека или машины.
+            name: '',
             template: templateKey,
             description: [
                 enemy.description,
@@ -639,12 +656,14 @@ export function buildScenarioEnemyRosterContext(story) {
     const enemies = [];
     raw.forEach((enemy, index) => {
         if (!enemy) return;
-        const templateKey = templateForThreat(enemy.threat, inferTemplateKey(`${inferRoleFromCharacter(enemy)} ${enemy.name || ''}`, 'mook'));
+        const inferred = inferTemplateKey(`${enemy.name || ''} ${inferRoleFromCharacter(enemy)} ${enemy.description || ''}`, 'mook');
+        const machine = inferred === 'turret' || inferred === 'drone';
+        const templateKey = machine ? inferred : templateForThreat(enemy.threat, inferred);
         enemies.push(enemyProfile({
             key: `roster-enemy-${index}`,
             label: enemy.name || inferRoleFromCharacter(enemy) || 'Противник',
             role: enemy.role || inferRoleFromCharacter(enemy) || ENEMY_THREAT_LABELS[templateKey] || 'Противник',
-            name: enemy.name || '',
+            name: machine ? '' : (enemy.name || ''),
             template: templateKey,
             description: enemy.description || `Противник по сценарию «${storyTitle}».`
         }));

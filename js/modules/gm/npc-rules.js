@@ -2,6 +2,9 @@
 // Общие правила Cyberpunk RED для генераторов врагов и NPC.
 import { getHP } from '../../utils.js';
 import { allSkills } from '../../data/skills-data.js';
+import {
+    MALE_FIRST_NAMES, FEMALE_FIRST_NAMES, LAST_NAMES_COMMON, LAST_NAMES_RU, NICKNAMES
+} from '../../data/npc-names.js';
 
 export const STAT_ORDER = ['INT', 'REF', 'DEX', 'TECH', 'COOL', 'WILL', 'LUCK', 'MOVE', 'BODY', 'EMP'];
 
@@ -93,34 +96,75 @@ export function pickRandom(list, fallback = '') {
     return list[Math.floor(Math.random() * list.length)];
 }
 
-const FIRST_NAMES = [
-    'Джек', 'Майк', 'Кира', 'Сара', 'Виктор', 'Елена', 'Маркус', 'Зоя',
-    'Иван', 'Ли', 'Алекс', 'Джейн', 'Стив', 'Ника', 'Оскар', 'Рико',
-    'Мия', 'Джей', 'Том', 'Эмма', 'Хуан', 'Ким', 'Рэй', 'Дина',
-    'Молли', 'Такэси', 'Ада', 'Борис', 'Люсия', 'Феликс', 'Нора', 'Данте'
-];
+const FEMININE_NICKNAME_FORMS = {
+    'Ржавый': 'Ржавая',
+    'Тихий': 'Тихая'
+};
 
-const LAST_NAMES = [
-    'Смит', 'Джонсон', 'Ли', 'Ким', 'Браун', 'Гарсия', 'Мюллер', 'Дюбуа',
-    'Иванов', 'Чжан', 'Коэн', 'Судзуки', 'О’Коннор', 'Дюваль', 'Фернандес',
-    'Ву', 'Морено', 'Ковач', 'Накамура', 'Ортега', 'Блэк', 'Ромеро', 'Хейл'
-];
+const FEMININE_ADJECTIVAL_SURNAMES = {
+    'Белый': 'Белая',
+    'Чёрный': 'Чёрная',
+    'Кривой': 'Кривая',
+    'Толстой': 'Толстая',
+    'Косой': 'Косая',
+    'Седой': 'Седая'
+};
 
-const NICKNAMES = [
-    'Ключ', 'Тень', 'Штырь', 'Питон', 'Искра', 'Сумрак', 'Дизель', 'Кремень',
-    'Ржавый', 'Вектор', 'Соня', 'Тихий', 'Кобра', 'Фантом', 'Шрам', 'Молот'
-];
+function feminineLastName(last) {
+    if (!last) return last;
+    if (FEMININE_ADJECTIVAL_SURNAMES[last]) return FEMININE_ADJECTIVAL_SURNAMES[last];
+    if (/(ов|ев|ёв|ин|ын)$/.test(last)) return `${last}а`;
+    return last;
+}
+
+/**
+ * Случайный персонаж: имя, согласованное с полом, и сам пол для описания.
+ */
+export function randomPerson({ nicknameChance = 0.3, gender } = {}) {
+    const g = gender === 'm' || gender === 'f'
+        ? gender
+        : (Math.random() < 0.5 ? 'm' : 'f');
+    const first = pickRandom(
+        g === 'f' ? FEMALE_FIRST_NAMES : MALE_FIRST_NAMES,
+        g === 'f' ? 'Кира' : 'Джек'
+    );
+    const lastPool = Math.random() < 0.35 ? LAST_NAMES_RU : LAST_NAMES_COMMON;
+    let last = pickRandom(lastPool, 'Смит');
+    if (g === 'f') last = feminineLastName(last);
+    let nick = '';
+    if (Math.random() < nicknameChance) {
+        let nickname = pickRandom(NICKNAMES, 'Тень');
+        if (g === 'f' && FEMININE_NICKNAME_FORMS[nickname]) nickname = FEMININE_NICKNAME_FORMS[nickname];
+        nick = ` «${nickname}»`;
+    }
+    return { name: `${first}${nick} ${last}`, gender: g };
+}
 
 /**
  * Случайное имя персонажа; иногда с уличным прозвищем.
+ * Можно передать gender: 'm' | 'f', чтобы имя совпало с описанием.
  */
-export function randomPersonName({ nicknameChance = 0.3 } = {}) {
-    const first = pickRandom(FIRST_NAMES, 'Джек');
-    const last = pickRandom(LAST_NAMES, 'Смит');
-    if (Math.random() < nicknameChance) {
-        return `${first} «${pickRandom(NICKNAMES, 'Тень')}» ${last}`;
+export function randomPersonName({ nicknameChance = 0.3, gender } = {}) {
+    return randomPerson({ nicknameChance, gender }).name;
+}
+
+const MACHINE_MODELS = {
+    turret: {
+        prefix: 'Автотурель',
+        models: ['Оса', 'Гроза', 'Страж', 'Коготь', 'Зенит', 'Цербер', 'Око', 'Шквал', 'Бастион', 'Рубеж', 'Гарпия', 'Скала', 'Игла', 'Молот', 'Караул']
+    },
+    drone: {
+        prefix: 'Дрон',
+        models: ['Шершень', 'Сова', 'Стриж', 'Скат', 'Паук', 'Коршун', 'Светляк', 'Серпантин', 'Клещ', 'Гарпия', 'Зяблик', 'Вьюн']
     }
-    return `${first} ${last}`;
+};
+
+/** Серийное обозначение машины (турели, дрона) вместо человеческого имени. */
+export function generateMachineName(typeKey = 'turret') {
+    const set = MACHINE_MODELS[typeKey] || MACHINE_MODELS.turret;
+    const model = pickRandom(set.models, 'Оса');
+    const serial = Math.floor(Math.random() * 90) + 10;
+    return `${set.prefix} «${model}-${serial}»`;
 }
 
 // Отображаемые названия уровней угрозы и CSS-модификаторы

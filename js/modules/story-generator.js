@@ -2,6 +2,7 @@
 import { AdvancedContractGenerator } from './gm/advanced-contract-generator.js';
 import { EncounterGenerator } from './gm/encounter-generator.js';
 import { NPCGenerator } from './gm/npc-generator.js';
+import { randomPersonName } from './gm/npc-rules.js';
 import {
     buildScenarioContext, buildScenarioBeatEnemyContext, buildScenarioEnemyRosterContext,
     renderNpcLinkCta
@@ -439,9 +440,9 @@ static getDetailsForBeat(beatType, tags = []) {
 
         // Берём шаблоны из npc-templates.js
         const templates = NPCGenerator.getTemplates();
-        const mookKeys = Object.keys(templates).filter(k => templates[k].threat === 'Mook');
-        const lieutenantKeys = Object.keys(templates).filter(k => templates[k].threat === 'Lieutenant');
-        const minibossKeys = Object.keys(templates).filter(k => templates[k].threat === 'Mini-Boss');
+        const mookKeys = Object.keys(templates).filter(k => templates[k].threat === 'Mook' && !templates[k].machine);
+        const lieutenantKeys = Object.keys(templates).filter(k => templates[k].threat === 'Lieutenant' && !templates[k].machine);
+        const minibossKeys = Object.keys(templates).filter(k => templates[k].threat === 'Mini-Boss' && !templates[k].machine);
 
         // Враги: Mooks и лейтенанты
         const enemyCount = Math.max(2, Math.floor(playerCount / 2));
@@ -515,9 +516,7 @@ static getDetailsForBeat(beatType, tags = []) {
     }
 
     static randomName() {
-        const first = ['Джек', 'Майк', 'Кира', 'Сара', 'Виктор', 'Елена', 'Маркус', 'Зоя', 'Иван', 'Ли', 'Алекс', 'Джейн', 'Стив', 'Ника', 'Оскар', 'Рико', 'Мия', 'Джей', 'Том', 'Эмма', 'Хуан', 'Ким'];
-        const last = ['Смит', 'Джонсон', 'Ли', 'Ким', 'Браун', 'Гарсия', 'Мюллер', 'Дюбуа', 'Иванов', 'Чжан', 'Коэн', 'Судзуки', 'О\'Коннор', 'Дюваль', 'Фернандес', 'Ву'];
-        return `${first[Math.floor(Math.random() * first.length)]} ${last[Math.floor(Math.random() * last.length)]}`;
+        return randomPersonName({ nicknameChance: 0.2 });
     }
 
     // ==================== РЕНДЕРИНГ ====================

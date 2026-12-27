@@ -2,7 +2,7 @@
 import { NPC_TEMPLATES } from '../../data/npc-templates.js';
 import { icon } from '../ui/icons.js';
 import {
-    STAT_ORDER, STAT_LABELS, escapeHtml, pickRandom, randomPersonName,
+    STAT_ORDER, STAT_LABELS, escapeHtml, pickRandom, randomPerson, generateMachineName,
     getThreatMeta
 } from './npc-rules.js';
 import { renderWeapons as renderWeaponList, renderSkills as renderSkillList, bindWeaponRolls } from './npc-card-parts.js';
@@ -87,13 +87,16 @@ export class MookGenerator {
             if (item.name) enemy.name = item.name;
             if (item.role) enemy.role = item.role;
             if (item.description) enemy.description = item.description;
-            const generatedDescription = generateEnemyDescription({
-                name: enemy.name,
-                role: enemy.role,
-                template: typeKey,
-                sourceDescription: item.description || ''
-            });
-            if (generatedDescription) enemy.description = generatedDescription;
+            if (typeKey !== 'adam_smasher') {
+                const generatedDescription = generateEnemyDescription({
+                    name: enemy.name,
+                    role: enemy.role,
+                    template: typeKey,
+                    sourceDescription: item.description || '',
+                    gender: enemy.gender || ''
+                });
+                if (generatedDescription) enemy.description = generatedDescription;
+            }
             if (item.tierLabel) enemy.tierLabel = item.tierLabel;
             enemy.source = { ...source };
             return enemy;
@@ -122,14 +125,27 @@ export class MookGenerator {
 
     static createEnemy(template, typeKey) {
         const role = pickRandom(template.roles, template.name);
+        const isMachine = !!template.machine;
+        const person = (!template.unique && !isMachine)
+            ? randomPerson({ nicknameChance: typeKey === 'mook' ? 0.35 : 0.2 })
+            : null;
         const name = template.unique
             ? template.name
-            : randomPersonName({ nicknameChance: typeKey === 'mook' ? 0.35 : 0.2 });
+            : (isMachine ? generateMachineName(typeKey) : person.name);
+        const description = (template.unique || isMachine)
+            ? template.description
+            : generateEnemyDescription({
+                name,
+                role,
+                template: typeKey,
+                gender: person?.gender || ''
+            });
         return {
             id: Date.now() + Math.random(),
             name,
             role,
             type: typeKey,
+            gender: person?.gender || '',
             threat: template.threat,
             stats: { ...template.stats },
             skills: { ...template.skills },
@@ -139,7 +155,7 @@ export class MookGenerator {
             weapons: template.weapons.map(w => ({ ...w })),
             gear: [...template.gear],
             cyberware: [...template.cyberware],
-            description: template.description,
+            description,
             currentHp: template.derived.hp,
             currentArmor: { head: template.armor.head, body: template.armor.body },
         };
@@ -212,16 +228,6 @@ export class MookGenerator {
         }
 
         this.enemies = enemies;
-        this.enemies.forEach(enemy => {
-            if (enemy.type === 'adam_smasher') return;
-            const generatedDescription = generateEnemyDescription({
-                name: enemy.name,
-                role: enemy.role,
-                template: enemy.type,
-                sourceDescription: enemy.description
-            });
-            if (generatedDescription) enemy.description = generatedDescription;
-        });
         this.lastConfig = { playerCount, difficulty, selectedType };
         this.persist();
         this.render();
