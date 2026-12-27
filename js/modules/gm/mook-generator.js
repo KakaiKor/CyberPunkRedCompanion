@@ -12,6 +12,7 @@ import {
     printEntitiesWithFallback
 } from './npc-library.js';
 import { normalizeTemplateKey, getSourceReturn, returnToSource } from './npc-link.js';
+import { generateEnemyDescription } from './npc-descriptions.js';
 
 const DIFFICULTY_LABELS = {
     easy: 'Лёгкая',
@@ -86,6 +87,13 @@ export class MookGenerator {
             if (item.name) enemy.name = item.name;
             if (item.role) enemy.role = item.role;
             if (item.description) enemy.description = item.description;
+            const generatedDescription = generateEnemyDescription({
+                name: enemy.name,
+                role: enemy.role,
+                template: typeKey,
+                sourceDescription: item.description || ''
+            });
+            if (generatedDescription) enemy.description = generatedDescription;
             if (item.tierLabel) enemy.tierLabel = item.tierLabel;
             enemy.source = { ...source };
             return enemy;
@@ -204,6 +212,16 @@ export class MookGenerator {
         }
 
         this.enemies = enemies;
+        this.enemies.forEach(enemy => {
+            if (enemy.type === 'adam_smasher') return;
+            const generatedDescription = generateEnemyDescription({
+                name: enemy.name,
+                role: enemy.role,
+                template: enemy.type,
+                sourceDescription: enemy.description
+            });
+            if (generatedDescription) enemy.description = generatedDescription;
+        });
         this.lastConfig = { playerCount, difficulty, selectedType };
         this.persist();
         this.render();

@@ -11,6 +11,7 @@ import {
     buildStatblock, copyStatblockWithFeedback, printEntitiesWithFallback
 } from './npc-library.js';
 import { normalizeTemplateKey, getSourceReturn, returnToSource } from './npc-link.js';
+import { generateNpcDescription } from './npc-descriptions.js';
 
 function flashButton(btn, text) {
     if (!btn) return;
@@ -74,13 +75,23 @@ export class NPCGenerator {
         const name = item.name || randomPersonName({
             nicknameChance: templateKey === 'mook' || templateKey === 'civilian' ? 0.25 : 0.15
         });
+        const role = item.role || template.name;
+        const generatedDescription = generateNpcDescription({
+            name,
+            role,
+            template: templateKey,
+            tags: item.tags || [],
+            sourceDescription: item.sourceDescription || item.description || '',
+            context: item.context || '',
+            motivation: item.motivation || ''
+        });
         const npc = {
             id: Date.now() + Math.random(),
             name,
-            role: item.role || template.name,
+            role,
             template,
             type: templateKey,
-            description: item.description || template.description || '',
+            description: generatedDescription || item.description || template.description || '',
             source: {
                 kind: ctx.kind,
                 kindLabel: ctx.kindLabel,
@@ -141,12 +152,15 @@ export class NPCGenerator {
         const template = templates[randomType];
         const role = pickRandom(template.roles, template.name);
 
+        const name = randomPersonName({ nicknameChance: randomType === 'mook' || randomType === 'civilian' ? 0.25 : 0.15 });
+        const description = generateNpcDescription({ name, role, template: randomType });
         const npc = {
             id: Date.now() + Math.random(),
-            name: randomPersonName({ nicknameChance: randomType === 'mook' || randomType === 'civilian' ? 0.25 : 0.15 }),
+            name,
             role,
             template,
             type: randomType,
+            description: description || template.description || '',
             currentHp: template.derived.hp,
             currentArmor: { head: template.armor.head, body: template.armor.body }
         };

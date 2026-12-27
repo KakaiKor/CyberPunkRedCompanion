@@ -194,6 +194,10 @@ function profile(overrides) {
         role: overrides.role || 'Житель Найт-Сити',
         name: overrides.name || '',
         description: overrides.description || '',
+        sourceDescription: overrides.sourceDescription || '',
+        motivation: overrides.motivation || '',
+        context: overrides.context || '',
+        tags: Array.isArray(overrides.tags) ? [...overrides.tags] : [],
         side: overrides.side || 'neutral'
     };
 }
@@ -271,7 +275,9 @@ function buildContractCast(contract) {
         label: 'Заказчик',
         template: clientIsGang ? 'lieutenant' : 'civilian',
         role: clientIsOrg ? `Представитель · ${client}` : `Заказчик · ${client}`,
-        description: `Контакт по контракту «${title}» (${typeLabel}, ${diffLabel.toLowerCase()}). Место встречи: ${location}.`
+        description: `Контакт по контракту «${title}» (${typeLabel}, ${diffLabel.toLowerCase()}). Место встречи: ${location}.`,
+        context: `Контакт по контракту «${title}» (${typeLabel}, ${diffLabel.toLowerCase()}). Место встречи: ${location}.`,
+        tags: clientIsOrg ? ['корпоративный'] : []
     }));
 
     const targetIsPerson = /учён|учен|свидетел|предател|лидер|шпион|цел[ьи]|конкурент|киберпсих|информатор|менеджер|агент|судь|журналист|коллег|дипломат|вор|хакер|соло|человек|животн|заложник|vip|персон|исследовател|мстител|должник/i.test(target)
@@ -291,7 +297,9 @@ function buildContractCast(contract) {
             label: type === 'protection' ? 'VIP' : 'Цель',
             template: targetTemplate,
             role: `${type === 'protection' ? 'VIP' : 'Цель'} · ${target}`,
-            description: `Цель контракта «${title}». Место: ${location}.${c.complication ? ` Осложнение: ${c.complication}.` : ''}`
+            description: `Цель контракта «${title}». Место: ${location}.${c.complication ? ` Осложнение: ${c.complication}.` : ''}`,
+            context: `Цель контракта «${title}». Место: ${location}.${c.complication ? ` Осложнение: ${c.complication}.` : ''}`,
+            tags: [target]
         }));
     }
 
@@ -301,7 +309,8 @@ function buildContractCast(contract) {
         label: difficulty === 'hard' || difficulty === 'deadly' ? 'Элитная охрана' : 'Охрана',
         template: guardTemplate,
         role: type === 'protection' ? 'Телохранитель' : 'Охранник цели',
-        description: `Охрана по контракту «${title}». ${c.twist ? `Поворот: ${c.twist}.` : `Место: ${location}.`}`
+        description: `Охрана по контракту «${title}». ${c.twist ? `Поворот: ${c.twist}.` : `Место: ${location}.`}`,
+        context: `Охрана по контракту «${title}». ${c.twist ? `Поворот: ${c.twist}.` : `Место: ${location}.`}`
     }));
 
     if (['theft', 'espionage'].includes(type)) {
@@ -310,7 +319,9 @@ function buildContractCast(contract) {
             label: 'Хакер',
             template: 'lieutenant',
             role: 'Нетраннер-взломщик',
-            description: `Специалист по контракту «${title}». Система безопасности: ${location}.`
+            description: `Специалист по контракту «${title}». Система безопасности: ${location}.`,
+            context: `Специалист по контракту «${title}». Система безопасности: ${location}.`,
+            tags: ['техно']
         }));
     } else if (type === 'transport' || type === 'extraction') {
         cast.push(profile({
@@ -318,7 +329,8 @@ function buildContractCast(contract) {
             label: 'Водитель',
             template: 'mook',
             role: type === 'extraction' ? 'Водитель эвакуации' : 'Водитель конвоя',
-            description: `Водитель по контракту «${title}». Маршрут: ${location}.`
+            description: `Водитель по контракту «${title}». Маршрут: ${location}.`,
+            context: `Водитель по контракту «${title}». Маршрут: ${location}.`
         }));
     } else if (type === 'sabotage') {
         cast.push(profile({
@@ -326,7 +338,9 @@ function buildContractCast(contract) {
             label: 'Техник',
             template: 'civilian',
             role: 'Техник-подрывник',
-            description: `Технический специалист по контракту «${title}». Объект: ${location}.`
+            description: `Технический специалист по контракту «${title}». Объект: ${location}.`,
+            context: `Технический специалист по контракту «${title}». Объект: ${location}.`,
+            tags: ['техно']
         }));
     } else if (type === 'psyop') {
         cast.push(profile({
@@ -334,7 +348,9 @@ function buildContractCast(contract) {
             label: 'Агитатор',
             template: 'civilian',
             role: 'Агитатор / журналист',
-            description: `Специалист по психологической операции «${title}». Площадка: ${location}.`
+            description: `Специалист по психологической операции «${title}». Площадка: ${location}.`,
+            context: `Специалист по психологической операции «${title}». Площадка: ${location}.`,
+            tags: ['медиа']
         }));
     }
 
@@ -374,7 +390,10 @@ export function buildScenarioContext(story) {
                 template: inferTemplateKey(`${npc.role || ''} ${npc.motivation || ''}`, 'civilian'),
                 role: npc.role || 'NPC сценария',
                 name: npc.name || '',
-                description: details || `Персонаж сценария «${title}».`
+                description: details || `Персонаж сценария «${title}».`,
+                sourceDescription: npc.description || '',
+                motivation: npc.motivation || '',
+                tags: npc.tags || []
             }));
         });
     });
@@ -390,6 +409,8 @@ export function buildScenarioContext(story) {
             role: ally.role || inferRoleFromCharacter(ally) || 'Союзник',
             name: ally.name || '',
             description: ally.description || `Союзник по сценарию «${title}».`,
+            sourceDescription: ally.description || '',
+            tags: ally.tags || ally.roles || [],
             side: 'ally'
         }));
     });
@@ -405,6 +426,8 @@ export function buildScenarioContext(story) {
             role: enemy.role || inferRoleFromCharacter(enemy) || 'Противник',
             name: enemy.name || '',
             description: enemy.description || `Противник по сценарию «${title}».`,
+            sourceDescription: enemy.description || '',
+            tags: enemy.tags || enemy.roles || [],
             side: 'enemy'
         }));
     });
@@ -516,7 +539,8 @@ export function buildEncounterContext(encounter) {
         label: base === 'civilian' ? 'Участник' : 'Боец',
         template: base,
         role,
-        description: baseDescription
+        description: baseDescription,
+        context: baseDescription
     })];
 
     if (elite) {
@@ -525,7 +549,8 @@ export function buildEncounterContext(encounter) {
             label: base === 'civilian' ? 'Опасный участник' : 'Лидер / элита',
             template: elite,
             role: `Лидер · ${title}`,
-            description: `Элитный участник случайной встречи «${title}» (${threat.toLowerCase()} угроза). ${contextLine ? `Контекст: ${contextLine}.` : ''}`
+            description: `Элитный участник случайной встречи «${title}» (${threat.toLowerCase()} угроза). ${contextLine ? `Контекст: ${contextLine}.` : ''}`,
+            context: `Элитный участник случайной встречи «${title}» (${threat.toLowerCase()} угроза). ${contextLine ? `Контекст: ${contextLine}.` : ''}`
         }));
     }
 
