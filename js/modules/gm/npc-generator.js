@@ -10,7 +10,7 @@ import {
     toSnapshot, addToLibrary, saveCurrentNpc, loadCurrentNpc, npcFromSnapshot,
     buildStatblock, copyStatblockWithFeedback, printEntitiesWithFallback
 } from './npc-library.js';
-import { normalizeTemplateKey } from './npc-link.js';
+import { normalizeTemplateKey, getSourceReturn, returnToSource } from './npc-link.js';
 
 function flashButton(btn, text) {
     if (!btn) return;
@@ -169,6 +169,7 @@ export class NPCGenerator {
         const linked = !!this.activeContext;
         const collapsed = !!this.activeContext?.collapsed;
         const ctx = linked && !collapsed ? this.activeContext : null;
+        const backLabel = linked ? getSourceReturn(this.activeContext.kind).label : '';
         const activeIndex = linked ? Math.max(0, Math.min(this.activeContext.cast.length - 1, this.activeContext.activeIndex || 0)) : 0;
         const hint = document.getElementById('npcLinkHint');
         if (hint) hint.hidden = linked;
@@ -180,7 +181,10 @@ export class NPCGenerator {
                         <strong class="npc-link-title">${escapeHtml(ctx.title || '')}</strong>
                         ${ctx.summary ? `<span class="npc-link-summary">${escapeHtml(ctx.summary)}</span>` : ''}
                     </div>
-                    <button type="button" class="gm-lib-btn npc-link-close" data-npc-link-close title="Свернуть подборку — карточка и привязка к источнику останутся">${icon('x', { size: 12 })} Свернуть</button>
+                    <div class="npc-link-actions">
+                        <button type="button" class="gm-lib-btn npc-link-back" data-npc-link-back title="Вернуться к источнику, из которого открыта карточка">${icon('chevronLeft', { size: 12 })} ${escapeHtml(backLabel)}</button>
+                        <button type="button" class="gm-lib-btn npc-link-close" data-npc-link-close title="Свернуть подборку — карточка и привязка к источнику останутся">${icon('x', { size: 12 })} Свернуть</button>
+                    </div>
                 </div>
                 <p class="npc-link-help">${icon('info', { size: 12 })} <span><strong>Шаг 1.</strong> Выберите персонажа из списка — карточка ниже пересоберётся под его роль. <strong>Шаг 2.</strong> Кнопка «Другое имя» перегенерирует имя, сохранив роль и привязку к источнику.</span></p>
                 <div class="npc-link-cast" role="group" aria-label="Персонажи из источника">
@@ -273,6 +277,7 @@ export class NPCGenerator {
                 <p class="npc-description tg-desc">${escapeHtml(description)}</p>
 
                 <footer class="npc-controls tg-card-foot">
+                    ${linked ? `<button class="npc-back-link tg-btn" type="button" title="Вернуться к источнику, из которого открыта карточка">${icon('chevronLeft', { size: 13 })} ${escapeHtml(backLabel)}</button>` : ''}
                     ${collapsed ? `<button class="npc-reopen-link tg-btn" type="button" title="Показать подборку персонажей из источника">${icon('link', { size: 13 })} Показать подборку</button>` : ''}
                     <button class="npc-save-btn tg-btn" type="button" title="Сохранить карточку в библиотеку Мастера">${icon('save', { size: 13 })} Сохранить</button>
                     <button class="npc-copy-btn tg-btn" type="button" title="Скопировать статблок в буфер обмена">${icon('clipboardList', { size: 13 })} Статблок</button>
@@ -292,6 +297,11 @@ export class NPCGenerator {
                 if (!Number.isFinite(idx)) return;
                 this.activeContext.activeIndex = idx;
                 this.generateLinked();
+            });
+        });
+        container.querySelectorAll('[data-npc-link-back], .npc-back-link').forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (this.activeContext) returnToSource(this.activeContext.kind);
             });
         });
         container.querySelector('[data-npc-link-close]')?.addEventListener('click', () => {

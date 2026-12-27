@@ -75,6 +75,28 @@ export function getKindMeta(kind) {
     return KIND_META[kind] || { label: 'Источник', icon: 'link' };
 }
 
+const KIND_RETURN = {
+    scenario: { sub: 'gm-story-generator', result: 'storyResult', label: 'К сценарию' },
+    contract: { sub: 'gm-contract-advanced', result: 'advancedContractResult', label: 'К контракту' },
+    encounter: { sub: 'gm-encounters', result: 'encounterResult', label: 'К встрече' }
+};
+
+/** Куда и с какой подписью возвращает кнопка «Назад» из связанной карточки. */
+export function getSourceReturn(kind) {
+    return KIND_RETURN[kind] || { sub: 'gm-story-generator', result: 'storyResult', label: 'К источнику' };
+}
+
+/** Возвращает пользователя из связанной карточки NPC/отряда к исходному сценарию, контракту или встрече. */
+export function returnToSource(kind) {
+    const target = getSourceReturn(kind);
+    document.querySelector(`#tab-gm .sub-tab-btn[data-sub="${target.sub}"]`)?.click();
+    const result = document.getElementById(target.result);
+    if (result) {
+        result.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    return true;
+}
+
 export function getActiveNpcContext() {
     return activeContext;
 }

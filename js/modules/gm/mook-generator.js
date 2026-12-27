@@ -11,7 +11,7 @@ import {
     buildStatblock, buildRosterStatblock, copyStatblockWithFeedback,
     printEntitiesWithFallback
 } from './npc-library.js';
-import { normalizeTemplateKey } from './npc-link.js';
+import { normalizeTemplateKey, getSourceReturn, returnToSource } from './npc-link.js';
 
 const DIFFICULTY_LABELS = {
     easy: 'Лёгкая',
@@ -333,6 +333,7 @@ export class MookGenerator {
         const collapsed = !!this.activeContext?.collapsed;
         const ctx = this.activeContext && !collapsed ? this.activeContext : null;
         const linkedSource = this.activeContext || (config.linked && config.source ? config.source : null);
+        const backLabel = this.activeContext ? getSourceReturn(this.activeContext.kind).label : '';
         const sourceNote = linkedSource?.title
             ? ` · ${escapeHtml(linkedSource.kindLabel || 'Источник')}: ${escapeHtml(linkedSource.title)}`
             : '';
@@ -344,11 +345,15 @@ export class MookGenerator {
                         <strong class="npc-link-title">${escapeHtml(ctx.title || '')}</strong>
                         ${ctx.summary ? `<span class="npc-link-summary">${escapeHtml(ctx.summary)}</span>` : ''}
                     </div>
-                    <button type="button" class="gm-lib-btn npc-link-close" data-enemy-link-close title="Свернуть подборку — карточки и привязка к источнику останутся">${icon('x', { size: 12 })} Свернуть</button>
+                    <div class="npc-link-actions">
+                        <button type="button" class="gm-lib-btn npc-link-back" data-enemy-link-back title="Вернуться к источнику, из которого открыт отряд">${icon('chevronLeft', { size: 12 })} ${escapeHtml(backLabel)}</button>
+                        <button type="button" class="gm-lib-btn npc-link-close" data-enemy-link-close title="Свернуть подборку — карточки и привязка к источнику останутся">${icon('x', { size: 12 })} Свернуть</button>
+                    </div>
                 </div>
                 <p class="npc-link-help">${icon('info', { size: 12 })} <span>Противники уже подобраны под роли и уровни угрозы из источника. <strong>«Другие имена»</strong> перегенерируют имена, сохранив роли и привязку. Карточки можно править, сохранять в библиотеку и печатать как обычно.</span></p>
             </section>` : '';
         const linkedRosterActions = this.activeContext ? `
+                    <button type="button" class="tg-roster-btn tg-roster-btn--back" data-enemy-link-back title="Вернуться к источнику, из которого открыт отряд">${icon('chevronLeft', { size: 12 })} ${escapeHtml(backLabel)}</button>
                     ${collapsed ? `<button type="button" class="tg-roster-btn" data-enemy-link-reopen title="Показать подборку противников из источника">${icon('link', { size: 12 })} Показать подборку</button>` : ''}
                     <button type="button" class="tg-roster-btn tg-roster-btn--accent" data-roster-reroll title="Перегенерировать имена, сохранив роли и привязку к источнику">${icon('dice', { size: 12 })} Другие имена</button>` : '';
         const rosterBar = `
@@ -394,6 +399,11 @@ export class MookGenerator {
         });
         container.querySelector('[data-roster-reroll]')?.addEventListener('click', () => {
             if (this.activeContext) this.generateLinked();
+        });
+        container.querySelectorAll('[data-enemy-link-back]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (this.activeContext) returnToSource(this.activeContext.kind);
+            });
         });
         container.querySelector('[data-enemy-link-close]')?.addEventListener('click', () => {
             if (!this.activeContext) return;

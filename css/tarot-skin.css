@@ -11683,7 +11683,21 @@ body .skill-check-card .skill-check-diff-row.is-fail .dv-result {
     color: var(--faint);
     overflow-wrap: anywhere;
 }
+.npc-link-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex-shrink: 0; }
 .npc-link-close { flex-shrink: 0; white-space: nowrap; }
+.npc-link-back {
+    flex-shrink: 0;
+    white-space: nowrap;
+    border-color: rgba(var(--accent-rgb), .45);
+    color: var(--accent);
+}
+.npc-link-back:hover,
+.npc-link-back:focus-visible {
+    border-color: var(--accent);
+    background: rgba(var(--accent-rgb), .14);
+    color: var(--accent);
+}
+.npc-back-link { flex-shrink: 0; }
 .npc-link-help {
     display: flex;
     align-items: flex-start;
@@ -11797,6 +11811,8 @@ body .skill-check-card .skill-check-diff-row.is-fail .dv-result {
     .npc-link-hint-actions .gm-lib-btn { flex: 1 1 auto; }
     .npc-link-bar { padding: 12px; }
     .npc-link-head { flex-direction: column; }
+    .npc-link-actions { width: 100%; }
+    .npc-link-actions .gm-lib-btn { flex: 1 1 auto; justify-content: center; }
     .npc-link-close { align-self: flex-start; }
     .npc-link-cast { grid-template-columns: 1fr; }
     .sw-card .sw-foot-actions { width: 100%; margin-left: 0; }
