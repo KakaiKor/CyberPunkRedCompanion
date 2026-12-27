@@ -2,6 +2,35 @@
 // Привязка сценариев, контрактов и случайных встреч к генератору NPC:
 // строит список ролей (cast) с подходящими шаблонами и контекстом источника.
 // Модуль не зависит от генераторов, чтобы избежать циклических импортов.
+import { icon } from '../ui/icons.js';
+
+const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+}[ch]));
+
+const TEMPLATE_LABELS = {
+    civilian: 'Гражданский',
+    mook: 'Пешка',
+    lieutenant: 'Лейтенант',
+    miniboss: 'Мини-босс',
+    boss: 'Босс',
+    adam_smasher: 'Легенда'
+};
+
+const CTA_COPY = {
+    scenario: {
+        title: 'Соберите NPC для этого сценария',
+        text: 'Персонажи сюжета, союзники, враги и заказчик уже разобраны по ролям — выберите нужного и получите готовую карточку.'
+    },
+    contract: {
+        title: 'Соберите NPC для этого контракта',
+        text: 'Заказчик, цель, охрана и профильный специалист уже подобраны под тип и сложность контракта.'
+    },
+    encounter: {
+        title: 'Соберите NPC для этой встречи',
+        text: 'Участники и возможный лидер уже подобраны под уровень угрозы — можно сразу открыть карточки.'
+    }
+};
 
 const KIND_META = {
     scenario: { label: 'Сценарий', icon: 'bookOpen' },
@@ -103,17 +132,53 @@ function templateForThreat(threat, fallback = 'mook') {
     return fallback;
 }
 
+export function getTemplateLabel(key) {
+    return TEMPLATE_LABELS[normalizeTemplateKey(key, 'civilian')] || 'NPC';
+}
+
 function profile(overrides) {
     const template = normalizeTemplateKey(overrides.template, 'civilian');
     return {
         key: overrides.key || `${template}-${Math.random().toString(36).slice(2, 7)}`,
         label: overrides.label || 'NPC',
         template,
+        tierLabel: getTemplateLabel(template),
         role: overrides.role || 'Житель Найт-Сити',
         name: overrides.name || '',
         description: overrides.description || '',
         side: overrides.side || 'neutral'
     };
+}
+
+/**
+ * Плашка-призыв в карточке сценария/контракта/встречи:
+ * объясняет, что можно получить готовых NPC, и открывает подборку.
+ */
+export function renderNpcLinkCta(context, options = {}) {
+    if (!context || !Array.isArray(context.cast) || context.cast.length === 0) return '';
+    const copy = CTA_COPY[context.kind] || {
+        title: 'Подобрать NPC из источника',
+        text: 'Роли уже разобраны — откройте подборку и выберите персонажа.'
+    };
+    const preview = context.cast.slice(0, 5).map((item) => {
+        const label = item.name || item.label;
+        const sideClass = item.side === 'enemy' ? ' is-enemy' : item.side === 'ally' ? ' is-ally' : '';
+        return `<span class="npc-link-cta-chip${sideClass}" title="${esc(item.role || label)}">${esc(label)}</span>`;
+    }).join('');
+    const more = context.cast.length > 5 ? `<span class="npc-link-cta-more">+${context.cast.length - 5}</span>` : '';
+    const label = options.label || `Подобрать NPC · ${context.cast.length}`;
+    return `
+        <section class="npc-link-cta" data-npc-cta>
+            <div class="npc-link-cta-icon">${icon('users', { size: 20 })}</div>
+            <div class="npc-link-cta-copy">
+                <span class="npc-link-cta-eyebrow">${icon('link', { size: 11 })} Связано с генератором NPC</span>
+                <strong class="npc-link-cta-title">${esc(copy.title)}</strong>
+                <p class="npc-link-cta-text">${esc(copy.text)}</p>
+                <div class="npc-link-cta-preview" aria-label="Кого можно создать">${preview}${more}</div>
+            </div>
+            <button type="button" class="na-btn na-btn--small na-btn--accent sw-btn npc-link-btn" title="Открыть подборку NPC: роли уже подобраны под источник">${icon('link', { size: 13 })} ${esc(label)}</button>
+        </section>
+    `;
 }
 
 function makeContext(kind, title, summary, cast) {

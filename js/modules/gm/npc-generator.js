@@ -166,22 +166,40 @@ export class NPCGenerator {
         const hpPercent = Math.max(0, Math.min(100, (npc.currentHp / t.derived.hp) * 100));
         const severePercent = Math.max(0, Math.min(100, (t.derived.severe / t.derived.hp) * 100));
         const description = npc.description ?? t.description ?? '';
-        const ctx = this.activeContext;
-        const activeIndex = ctx ? Math.max(0, Math.min(ctx.cast.length - 1, ctx.activeIndex || 0)) : 0;
+        const linked = !!this.activeContext;
+        const collapsed = !!this.activeContext?.collapsed;
+        const ctx = linked && !collapsed ? this.activeContext : null;
+        const activeIndex = linked ? Math.max(0, Math.min(this.activeContext.cast.length - 1, this.activeContext.activeIndex || 0)) : 0;
+        const hint = document.getElementById('npcLinkHint');
+        if (hint) hint.hidden = linked;
         const contextBar = ctx ? `
-            <section class="npc-link-bar" data-npc-link aria-label="Привязка к источнику">
-                <div class="npc-link-info">
-                    <span class="tg-eyebrow">${icon(ctx.icon || 'link', { size: 12 })} Привязано · ${escapeHtml(ctx.kindLabel || 'Источник')}</span>
-                    <strong class="npc-link-title">${escapeHtml(ctx.title || '')}</strong>
-                    ${ctx.summary ? `<span class="npc-link-summary">${escapeHtml(ctx.summary)}</span>` : ''}
+            <section class="npc-link-bar" data-npc-link aria-label="Подборка NPC из источника">
+                <div class="npc-link-head">
+                    <div class="npc-link-info">
+                        <span class="tg-eyebrow">${icon(ctx.icon || 'link', { size: 12 })} Подборка NPC · ${escapeHtml(ctx.kindLabel || 'Источник')}</span>
+                        <strong class="npc-link-title">${escapeHtml(ctx.title || '')}</strong>
+                        ${ctx.summary ? `<span class="npc-link-summary">${escapeHtml(ctx.summary)}</span>` : ''}
+                    </div>
+                    <button type="button" class="gm-lib-btn npc-link-close" data-npc-link-close title="Свернуть подборку — карточка и привязка к источнику останутся">${icon('x', { size: 12 })} Свернуть</button>
                 </div>
-                <div class="npc-link-cast" role="group" aria-label="Роли из источника">
+                <p class="npc-link-help">${icon('info', { size: 12 })} <span><strong>Шаг 1.</strong> Выберите персонажа из списка — карточка ниже пересоберётся под его роль. <strong>Шаг 2.</strong> Кнопка «Другое имя» перегенерирует имя, сохранив роль и привязку к источнику.</span></p>
+                <div class="npc-link-cast" role="group" aria-label="Персонажи из источника">
                     ${ctx.cast.map((item, idx) => {
-                        const roleName = item.name ? `${item.label}: ${item.name}` : item.label;
-                        return `<button type="button" class="npc-link-role${idx === activeIndex ? ' is-active' : ''}" data-link-index="${idx}" title="${escapeHtml(item.description || item.role || '')}" aria-pressed="${idx === activeIndex}">${escapeHtml(roleName)}</button>`;
+                        const roleName = item.name || item.label || 'NPC';
+                        const roleSub = item.name
+                            ? [item.role, item.label].filter(Boolean).join(' · ')
+                            : (item.role || '');
+                        const sideClass = item.side === 'enemy' ? ' is-enemy' : item.side === 'ally' ? ' is-ally' : '';
+                        const isActive = idx === activeIndex;
+                        return `<button type="button" class="npc-link-role${isActive ? ' is-active' : ''}${sideClass}" data-link-index="${idx}" title="${escapeHtml(item.description || item.role || '')}" aria-pressed="${isActive}">
+                            <span class="npc-link-role-top">
+                                <span class="npc-link-role-name">${escapeHtml(roleName)}</span>
+                                ${item.tierLabel ? `<span class="npc-link-role-tier">${escapeHtml(item.tierLabel)}</span>` : ''}
+                            </span>
+                            ${roleSub ? `<span class="npc-link-role-sub">${escapeHtml(roleSub)}</span>` : ''}
+                        </button>`;
                     }).join('')}
                 </div>
-                <button type="button" class="gm-lib-btn npc-link-close" data-npc-link-close title="Скрыть привязку" aria-label="Скрыть привязку">${icon('x', { size: 12 })}</button>
             </section>
         ` : '';
         const sourceBadge = npc.source ? `<span class="npc-source tg-badge npc-source-badge" title="${escapeHtml([npc.source.kindLabel, npc.source.title, npc.source.summary].filter(Boolean).join(' · '))}">${icon('link', { size: 11 })} ${escapeHtml(npc.source.kindLabel || 'Источник')}: ${escapeHtml(npc.source.title || '')}</span>` : '';
@@ -255,10 +273,11 @@ export class NPCGenerator {
                 <p class="npc-description tg-desc">${escapeHtml(description)}</p>
 
                 <footer class="npc-controls tg-card-foot">
+                    ${collapsed ? `<button class="npc-reopen-link tg-btn" type="button" title="Показать подборку персонажей из источника">${icon('link', { size: 13 })} Показать подборку</button>` : ''}
                     <button class="npc-save-btn tg-btn" type="button" title="Сохранить карточку в библиотеку Мастера">${icon('save', { size: 13 })} Сохранить</button>
                     <button class="npc-copy-btn tg-btn" type="button" title="Скопировать статблок в буфер обмена">${icon('clipboardList', { size: 13 })} Статблок</button>
                     <button class="npc-print-btn tg-btn" type="button" title="Открыть карточку для печати">${icon('fileText', { size: 13 })} Печать</button>
-                    <button class="regenerate-npc-btn tg-btn tg-btn--accent" type="button">${icon('dice', { size: 13 })} Сгенерировать другого</button>
+                    <button class="regenerate-npc-btn tg-btn tg-btn--accent" type="button" title="${linked ? 'Новое имя для выбранной роли — привязка к источнику сохранится' : 'Сгенерировать нового случайного NPC'}">${icon('dice', { size: 13 })} ${linked ? 'Другое имя' : 'Сгенерировать другого'}</button>
                 </footer>
             </article>
         `;
@@ -276,7 +295,13 @@ export class NPCGenerator {
             });
         });
         container.querySelector('[data-npc-link-close]')?.addEventListener('click', () => {
-            this.activeContext = null;
+            if (!this.activeContext) return;
+            this.activeContext.collapsed = true;
+            this.render(npc);
+        });
+        container.querySelector('.npc-reopen-link')?.addEventListener('click', () => {
+            if (!this.activeContext) return;
+            this.activeContext.collapsed = false;
             this.render(npc);
         });
 

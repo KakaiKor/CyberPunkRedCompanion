@@ -7,9 +7,35 @@ import { EncounterGenerator } from './encounter-generator.js';
 import { ScreamSheetGenerator } from './scream-sheet-generator.js';
 import { initNpcLibrary } from './npc-library.js';
 import { registerNpcLinkHandler } from './npc-link.js';
+import { icon } from '../ui/icons.js';
 
 function openSubTab(sub) {
     document.querySelector(`#tab-gm .sub-tab-btn[data-sub="${sub}"]`)?.click();
+}
+
+function ensureNpcLinkHint() {
+    if (document.getElementById('npcLinkHint')) return;
+    const result = document.getElementById('npcResult');
+    if (!result) return;
+    const hint = document.createElement('div');
+    hint.id = 'npcLinkHint';
+    hint.className = 'npc-link-hint';
+    hint.innerHTML = `
+        <span class="npc-link-hint-icon">${icon('lightbulb', { size: 16 })}</span>
+        <div class="npc-link-hint-copy">
+            <strong>Нужен NPC из сценария, контракта или встречи?</strong>
+            <span>Создайте источник в разделе «Сюжет и мир» и нажмите там «Подобрать NPC» — готовые роли и контекст появятся здесь.</span>
+        </div>
+        <div class="npc-link-hint-actions">
+            <button type="button" class="gm-lib-btn" data-goto="gm-story-generator">Сценарии</button>
+            <button type="button" class="gm-lib-btn" data-goto="gm-contract-advanced">Контракты</button>
+            <button type="button" class="gm-lib-btn" data-goto="gm-encounters">Встречи</button>
+        </div>
+    `;
+    hint.querySelectorAll('[data-goto]').forEach((btn) => {
+        btn.addEventListener('click', () => openSubTab(btn.dataset.goto));
+    });
+    result.before(hint);
 }
 
 export function initGM() {
@@ -35,6 +61,7 @@ export function initGM() {
             }
         }
     });
+    ensureNpcLinkHint();
     NPCGenerator.restore();
     MookGenerator.restore();
 

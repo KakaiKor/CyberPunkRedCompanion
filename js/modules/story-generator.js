@@ -2,6 +2,7 @@
 import { AdvancedContractGenerator } from './gm/advanced-contract-generator.js';
 import { EncounterGenerator } from './gm/encounter-generator.js';
 import { NPCGenerator } from './gm/npc-generator.js';
+import { buildScenarioContext, renderNpcLinkCta } from './gm/npc-link.js';
 import { icon } from './ui/icons.js';
 
 // Импортируем данные битов (те, что мы создали)
@@ -625,6 +626,8 @@ static getDetailsForBeat(beatType, tags = []) {
             `;
         }
 
+        const npcCta = renderNpcLinkCta(buildScenarioContext(story));
+
         return `
             <article class="sw-card sw-story-card" data-tone="${diffTone}">
                 <header class="sw-card-head">
@@ -646,6 +649,7 @@ static getDetailsForBeat(beatType, tags = []) {
                     </div>
                 </header>
                 <div class="sw-card-body sw-story-body">
+                    ${npcCta}
                     <section class="sw-panel sw-brief">
                         <h5 class="sw-panel-label">${icon('briefcase', { size: 13 })} Брифинг</h5>
                         <dl class="sw-facts">
@@ -666,9 +670,6 @@ static getDetailsForBeat(beatType, tags = []) {
                 <footer class="sw-card-foot">
                     <span class="sw-footnote">${icon('activity', { size: 11 })} Сгенерировано: ${esc(generatedAt)}</span>
                     <span class="sw-footnote">${icon('target', { size: 11 })} Ранг: ${esc(contract.recommendedRank || '—')}</span>
-                    <div class="sw-foot-actions">
-                        <button type="button" class="na-btn na-btn--small na-btn--accent sw-btn npc-link-btn" title="Открыть генератор NPC с персонажами, врагами и заказчиком из сценария">${icon('link', { size: 13 })} NPC по сценарию</button>
-                    </div>
                 </footer>
             </article>
         `;

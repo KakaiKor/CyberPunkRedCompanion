@@ -1,7 +1,7 @@
 // modules/gm/encounter-generator.js
 import { icon } from '../ui/icons.js';
 import { escapeHtml } from './npc-rules.js';
-import { openNpcLink, buildEncounterContext } from './npc-link.js';
+import { openNpcLink, buildEncounterContext, renderNpcLinkCta } from './npc-link.js';
 
 const TIME_LABELS = { day: 'День', evening: 'Вечер', night: 'Ночь' };
 const ZONE_LABELS = {
@@ -144,6 +144,7 @@ export class EncounterGenerator {
         const title = escapeHtml(encounter.title);
         const description = escapeHtml(encounter.description);
         const threat = escapeHtml(encounter.threat);
+        const npcContext = buildEncounterContext(encounter);
 
         container.innerHTML = `
             <article class="sw-card sw-encounter" data-tone="${tone}">
@@ -164,11 +165,11 @@ export class EncounterGenerator {
                 </header>
                 <div class="sw-card-body">
                     <p class="sw-lead">${description}</p>
+                    ${renderNpcLinkCta(npcContext)}
                 </div>
                 <footer class="sw-card-foot">
                     <span class="sw-footnote">Бросок d100: ${roll} · ${escapeHtml(zoneLabel)} зона, ${escapeHtml(timeLabel.toLowerCase())}</span>
                     <div class="sw-foot-actions">
-                        <button type="button" class="na-btn na-btn--small na-btn--ghost sw-btn npc-link-btn" title="Открыть генератор NPC с участниками этой встречи">${icon('link', { size: 13 })} NPC из встречи</button>
                         <button type="button" class="na-btn na-btn--small na-btn--accent sw-btn reroll-encounter-btn">${icon('refresh', { size: 13 })} Другая встреча</button>
                     </div>
                 </footer>
@@ -176,7 +177,7 @@ export class EncounterGenerator {
         `;
         container.querySelector('.reroll-encounter-btn')?.addEventListener('click', () => this.generate());
         container.querySelector('.npc-link-btn')?.addEventListener('click', () => {
-            openNpcLink(buildEncounterContext(encounter));
+            openNpcLink(npcContext);
         });
     }
 }
