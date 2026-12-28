@@ -55,6 +55,7 @@ export class StoryGenerator {
             version: '1.0',
             generatedAt: new Date().toISOString(),
             title: story.title,
+            operationName: story.operationName || story.meta?.operationName || null,
             meta: story.meta,
             theme: story.theme || story.meta?.theme || null,
             antagonist: story.antagonist || null,
@@ -68,6 +69,7 @@ export class StoryGenerator {
                 type: beat.type,
                 beatType: beat.beatType,
                 text: beat.text,
+                twist: beat.twist || null,
                 details: beat.details || null
             })),
             climax: {
@@ -375,6 +377,7 @@ export class StoryGenerator {
                         <span class="tg-eyebrow">${icon('bookOpen', { size: 12 })} Бит-чарт · ${esc(complexityLabel)} сценарий</span>
                         <h4 class="sw-title">${esc(story.title || 'Без названия')}</h4>
                         <div class="sw-badges">
+                            ${story.operationName ? `<span class="sw-badge">${icon('crosshair', { size: 11 })} Операция «${esc(story.operationName)}»</span>` : ''}
                             <span class="sw-badge">${icon('clipboard', { size: 11 })} ${esc(contract.typeLabel || contract.type || 'Контракт')}</span>
                             <span class="sw-badge sw-badge--tone">${icon('target', { size: 11 })} ${esc(contract.difficultyLabel || contract.difficulty || '')}</span>
                             <span class="sw-badge">${icon('mask', { size: 11 })} Тон: ${esc(toneLabel)}</span>
