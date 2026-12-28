@@ -6,7 +6,8 @@ import {
     switchStorySubTab,
     refreshCampaignSelects,
     renderTree,
-    renderTimeline
+    renderTimeline,
+    renderIntegrationDetails
 } from './story-ui.js';
 import { renderBoard, clearBoard } from './story-board.js';
 
@@ -22,27 +23,8 @@ export function initStoryModule() {
     if (treeSelect && campaigns.length > 0) {
         treeSelect.value = campaigns[0].id;
         renderTree(campaigns[0].id);
-    }
-
-    const integrationSelect = document.getElementById('storyIntegrationSceneSelect');
-    if (integrationSelect && campaigns.length > 0) {
-        const allScenes = [];
-        campaigns.forEach(c => {
-            c.arcs.forEach(a => {
-                a.chapters.forEach(ch => {
-                    ch.scenes.forEach(s => {
-                        allScenes.push({ id: s.id, name: s.name, campaign: c.name });
-                    });
-                });
-            });
-        });
-        integrationSelect.innerHTML = '<option value="">— выберите сцену —</option>';
-        allScenes.forEach(s => {
-            const opt = document.createElement('option');
-            opt.value = s.id;
-            opt.textContent = `${s.name} (${s.campaign})`;
-            integrationSelect.appendChild(opt);
-        });
+    } else {
+        renderTree('');
     }
 
     const boardSelect = document.getElementById('storyBoardCampaignSelect');
@@ -57,6 +39,8 @@ export function initStoryModule() {
     if (timelineSelect && campaigns.length > 0) {
         timelineSelect.value = campaigns[0].id;
         renderTimeline(campaigns[0].id);
+    } else {
+        renderTimeline('');
     }
 
     // Фильтры дерева
@@ -190,7 +174,7 @@ function bindStoryEvents() {
         treeSelect.addEventListener('change', () => {
             const val = treeSelect.value;
             if (val) renderTree(val);
-            else document.getElementById('storyTreeContainer').innerHTML = `<p class="note">Выберите кампанию.</p>`;
+            else renderTree('');
         });
     }
 
@@ -210,7 +194,7 @@ function bindStoryEvents() {
         timelineSelect.addEventListener('change', () => {
             const val = timelineSelect.value;
             if (val) renderTimeline(val);
-            else document.getElementById('storyTimelineContainer').innerHTML = `<p class="note">Выберите кампанию.</p>`;
+            else renderTimeline('');
         });
     }
 
@@ -218,49 +202,7 @@ function bindStoryEvents() {
     const integrationSelect = document.getElementById('storyIntegrationSceneSelect');
     if (integrationSelect) {
         integrationSelect.addEventListener('change', () => {
-            const val = integrationSelect.value;
-            if (val) {
-                // Логика отображения деталей сцены в привязках
-                const details = document.getElementById('storyIntegrationDetails');
-                if (details) {
-                    const campaigns = getCampaigns();
-                    let found = null;
-                    campaigns.forEach(c => {
-                        c.arcs.forEach(a => {
-                            a.chapters.forEach(ch => {
-                                ch.scenes.forEach(s => {
-                                    if (s.id === val) found = { scene: s, arc: a, chapter: ch, campaign: c };
-                                });
-                            });
-                        });
-                    });
-                    if (found) {
-                        const s = found.scene;
-                        details.innerHTML = `
-                            <div class="card" style="margin-top:10px;">
-                                <h4>${escapeHtml(s.name)}</h4>
-                                <p><strong>Кампания:</strong> ${escapeHtml(found.campaign.name)}</p>
-                                <p><strong>Арка:</strong> ${escapeHtml(found.arc.name)}</p>
-                                <p><strong>Глава:</strong> ${escapeHtml(found.chapter.name)}</p>
-                                <p><strong>Тип:</strong> ${s.beatType || 'development'}</p>
-                                <p><strong>Статус:</strong> ${s.status || 'draft'}</p>
-                                <p><strong>Описание:</strong> ${escapeHtml(s.description || '—')}</p>
-                                <p><strong>Участники:</strong> ${(s.participants || []).join(', ') || '—'}</p>
-                                <p><strong>Локация:</strong> ${escapeHtml(s.location || '—')}</p>
-                                <p><strong>Архитектура сети:</strong> ${escapeHtml(s.netArchitectureId || '—')}</p>
-                                <p><strong>Шаблон встречи:</strong> ${escapeHtml(s.encounterTemplate || '—')}</p>
-                                <p><strong>Предыдущие сцены:</strong> ${(s.prerequisites || []).join(', ') || '—'}</p>
-                                <p><strong>Открывает:</strong> ${(s.unlocks || []).join(', ') || '—'}</p>
-                                ${s.gmNotes ? `<p><strong>Заметки GM:</strong> ${escapeHtml(s.gmNotes)}</p>` : ''}
-                            </div>
-                        `;
-                    } else {
-                        details.innerHTML = `<p class="note">Сцена не найдена.</p>`;
-                    }
-                }
-            } else {
-                document.getElementById('storyIntegrationDetails').innerHTML = `<p class="note">Выберите сцену.</p>`;
-            }
+            renderIntegrationDetails(integrationSelect.value);
         });
     }
 }
@@ -275,6 +217,11 @@ export function refreshStoryUI() {
     refreshCampaignSelects();
     const boardSelect = document.getElementById('storyBoardCampaignSelect');
     if (boardSelect && boardSelect.value) renderBoard(boardSelect.value);
+    else clearBoard();
     const timelineSelect = document.getElementById('storyTimelineCampaignSelect');
     if (timelineSelect && timelineSelect.value) renderTimeline(timelineSelect.value);
+    else renderTimeline('');
+    const treeSelect = document.getElementById('storyTreeCampaignSelect');
+    if (treeSelect && treeSelect.value) renderTree(treeSelect.value);
+    else renderTree('');
 }

@@ -682,91 +682,139 @@
             </div>
         </div>
         <div id="tab-story" class="main-pane">
-            <div class="sub-tabs">
-                <button class="sub-tab-btn active" data-sub="story-campaigns"><span data-icon="bookOpen" data-icon-size="16"></span> Кампании</button>
-                <button class="sub-tab-btn" data-sub="story-board"><span data-icon="map" data-icon-size="16"></span> Доска</button>
-                <button class="sub-tab-btn" data-sub="story-tree"><span data-icon="mapPin" data-icon-size="16"></span> Дерево</button>
-                <button class="sub-tab-btn" data-sub="story-timeline"><span data-icon="activity" data-icon-size="16"></span> Таймлайн</button>
-                <button class="sub-tab-btn" data-sub="story-integration"><span data-icon="zap" data-icon-size="16"></span> Привязки</button>
+            <div class="sub-tabs" role="tablist" aria-label="Разделы сценария">
+                <button class="sub-tab-btn active" data-sub="story-campaigns" type="button"><span data-icon="bookOpen" data-icon-size="16"></span> Кампании</button>
+                <button class="sub-tab-btn" data-sub="story-board" type="button"><span data-icon="map" data-icon-size="16"></span> Доска</button>
+                <button class="sub-tab-btn" data-sub="story-tree" type="button"><span data-icon="mapPin" data-icon-size="16"></span> Дерево</button>
+                <button class="sub-tab-btn" data-sub="story-timeline" type="button"><span data-icon="activity" data-icon-size="16"></span> Таймлайн</button>
+                <button class="sub-tab-btn" data-sub="story-integration" type="button"><span data-icon="zap" data-icon-size="16"></span> Привязки</button>
             </div>
 
             <!-- Панель: Кампании (список, создание, импорт/экспорт) -->
             <div id="story-campaigns" class="sub-pane active">
-                <div class="card">
-                    <h3>📁 Управление кампаниями</h3>
-                    <div class="button-group">
-                        <button id="storyNewCampaignBtn" class="cyber-btn">➕ Новая кампания</button>
-                        <button id="storyExportAllBtn" class="cyber-btn">📤 Экспорт всех</button>
-                        <button id="storyImportAllBtn" class="cyber-btn">📥 Импорт</button>
-                        <input type="file" id="storyImportFileInput" accept=".json" style="display:none">
-                    </div>
-                    <div id="storyCampaignList"></div>
+                <div class="na-page na-page--gm sw-page story-tab-page">
+                    <header class="na-page-head">
+                        <div class="na-page-copy">
+                            <span class="na-eyebrow"><span data-icon="bookOpen" data-icon-size="12"></span> Сценарий · Кампании</span>
+                            <h3>Кампании</h3>
+                            <p class="na-page-note">Архив историй Найт-Сити: арки, главы и сцены. Создайте кампанию с нуля, откройте её в дереве или на доске либо перенесите готовый сценарий из генератора.</p>
+                        </div>
+                        <div class="na-page-actions">
+                            <button id="storyNewCampaignBtn" class="na-btn na-btn--primary" type="button"><span data-icon="plus" data-icon-size="14"></span> Новая кампания</button>
+                            <button id="storyExportAllBtn" class="na-btn" type="button"><span data-icon="download" data-icon-size="14"></span> Экспорт всех</button>
+                            <button id="storyImportAllBtn" class="na-btn" type="button"><span data-icon="upload" data-icon-size="14"></span> Импорт</button>
+                            <input type="file" id="storyImportFileInput" accept=".json" style="display:none">
+                        </div>
+                    </header>
+                    <div id="storyCampaignList" class="story-campaign-list"></div>
                 </div>
             </div>
 
             <!-- Панель: Доска (визуальный редактор) -->
             <div id="story-board" class="sub-pane">
-                <div class="card">
-                    <h3>🗺️ Визуальная доска</h3>
-                    <div class="story-board-toolbar">
-                        <select id="storyBoardCampaignSelect">
-                            <option>— выберите кампанию —</option>
-                        </select>
-                        <button id="storyBoardZoomInBtn">🔍+</button>
-                        <button id="storyBoardZoomOutBtn">🔍−</button>
-                        <button id="storyBoardFitBtn">⊡ Вписать</button>
+                <div class="na-page na-page--gm sw-page story-tab-page">
+                    <header class="na-page-head">
+                        <div class="na-page-copy">
+                            <span class="na-eyebrow"><span data-icon="map" data-icon-size="12"></span> Сценарий · Доска</span>
+                            <h3>Визуальная доска</h3>
+                            <p class="na-page-note">Граф кампании: арки, главы и сцены со связями «требует» и «открывает». Клик по сцене открывает досье, двойной клик — редактирование в дереве.</p>
+                        </div>
+                    </header>
+                    <div class="na-gm-toolbar story-toolbar">
+                        <label class="na-field story-field--grow">Кампания
+                            <select id="storyBoardCampaignSelect" class="gm-text-input">
+                                <option value="">— выберите кампанию —</option>
+                            </select>
+                        </label>
+                        <div class="na-gm-actions story-toolbar-actions">
+                            <button id="storyBoardZoomInBtn" class="na-btn na-btn--small na-btn--icon" type="button" title="Приблизить" aria-label="Приблизить доску"><span data-icon="plus" data-icon-size="14"></span></button>
+                            <button id="storyBoardZoomOutBtn" class="na-btn na-btn--small na-btn--icon" type="button" title="Отдалить" aria-label="Отдалить доску"><span data-icon="minus" data-icon-size="14"></span></button>
+                            <button id="storyBoardFitBtn" class="na-btn na-btn--small" type="button" title="Вписать всю кампанию в экран"><span data-icon="target" data-icon-size="14"></span> Вписать</button>
+                        </div>
                     </div>
-                    <div id="storyBoardCanvas"
-                        style="width:100%; height:600px; background:#0d1117; border:1px solid #2a3342; border-radius:8px;">
+                    <div class="story-board-shell">
+                        <div id="storyBoardCanvas" class="story-board-canvas"></div>
                     </div>
                 </div>
             </div>
 
             <!-- Панель: Дерево (иерархический список) -->
             <div id="story-tree" class="sub-pane">
-                <div class="card">
-                    <h3>🌳 Иерархия сценария</h3>
-                    <select id="storyTreeCampaignSelect">
-                        <option>— выберите кампанию —</option>
-                    </select>
-                    <div class="story-tree-toolbar" style="display:flex; gap:10px; margin-bottom:10px; flex-wrap:wrap;">
-                        <input type="text" id="storyTreeSearch" placeholder="🔍 Поиск по названию/описанию..."
-                            style="flex:1; min-width:150px;">
-                        <select id="storyTreeStatusFilter">
-                            <option value="all">Все статусы</option>
-                            <option value="draft">Черновик</option>
-                            <option value="active">Активна</option>
-                            <option value="completed">Завершена</option>
-                            <option value="failed">Провалена</option>
-                            <option value="hidden">Скрыта</option>
-                        </select>
-                        <button id="storyImportSceneBtn" class="cyber-btn small">📥 Импорт сцены</button>
-                        <input type="file" id="storyImportSceneInput" accept=".json" style="display:none">
+                <div class="na-page na-page--gm sw-page story-tab-page">
+                    <header class="na-page-head">
+                        <div class="na-page-copy">
+                            <span class="na-eyebrow"><span data-icon="mapPin" data-icon-size="12"></span> Сценарий · Дерево</span>
+                            <h3>Иерархия сценария</h3>
+                            <p class="na-page-note">Структура кампании: арки → главы → сцены. Редактируйте описания, биты, статусы, участников и привязки к локациям, сетям и встречам, меняйте порядок сцен.</p>
+                        </div>
+                    </header>
+                    <div class="na-gm-toolbar story-toolbar">
+                        <label class="na-field story-field--grow">Кампания
+                            <select id="storyTreeCampaignSelect" class="gm-text-input">
+                                <option value="">— выберите кампанию —</option>
+                            </select>
+                        </label>
+                        <label class="na-field story-field--grow">Поиск
+                            <input type="text" id="storyTreeSearch" class="gm-text-input" placeholder="Название или описание…">
+                        </label>
+                        <label class="na-field">Статус
+                            <select id="storyTreeStatusFilter" class="gm-text-input">
+                                <option value="all">Все статусы</option>
+                                <option value="draft">Черновик</option>
+                                <option value="active">Активна</option>
+                                <option value="completed">Завершена</option>
+                                <option value="failed">Провалена</option>
+                                <option value="hidden">Скрыта</option>
+                            </select>
+                        </label>
+                        <div class="na-gm-actions story-toolbar-actions">
+                            <button id="storyImportSceneBtn" class="na-btn na-btn--small" type="button"><span data-icon="upload" data-icon-size="14"></span> Импорт сцены</button>
+                            <input type="file" id="storyImportSceneInput" accept=".json" style="display:none">
+                        </div>
                     </div>
-                    <div id="storyTreeContainer"></div>
+                    <div id="storyTreeContainer" class="story-tree-host"></div>
                 </div>
             </div>
 
             <!-- Панель: Таймлайн -->
             <div id="story-timeline" class="sub-pane">
-                <div class="card">
-                    <h3>⏳ Хронология событий</h3>
-                    <select id="storyTimelineCampaignSelect">
-                        <option>— выберите кампанию —</option>
-                    </select>
-                    <div id="storyTimelineContainer"></div>
+                <div class="na-page na-page--gm sw-page story-tab-page">
+                    <header class="na-page-head">
+                        <div class="na-page-copy">
+                            <span class="na-eyebrow"><span data-icon="activity" data-icon-size="12"></span> Сценарий · Таймлайн</span>
+                            <h3>Хронология событий</h3>
+                            <p class="na-page-note">Все сцены кампании по порядку: арка, глава, тип бита и статус. Быстрый переход к редактированию любой сцены прямо из хронологии.</p>
+                        </div>
+                    </header>
+                    <div class="na-gm-toolbar story-toolbar">
+                        <label class="na-field story-field--grow">Кампания
+                            <select id="storyTimelineCampaignSelect" class="gm-text-input">
+                                <option value="">— выберите кампанию —</option>
+                            </select>
+                        </label>
+                    </div>
+                    <div id="storyTimelineContainer" class="story-timeline-host"></div>
                 </div>
             </div>
 
             <!-- Панель: Привязки (интеграция) -->
             <div id="story-integration" class="sub-pane">
-                <div class="card">
-                    <h3>🔗 Связи с игровыми сущностями</h3>
-                    <p>Выберите сцену, чтобы увидеть связанных персонажей, локации, архитектуры сетей и встречи.</p>
-                    <select id="storyIntegrationSceneSelect">
-                        <option>— выберите сцену —</option>
-                    </select>
-                    <div id="storyIntegrationDetails"></div>
+                <div class="na-page na-page--gm sw-page story-tab-page">
+                    <header class="na-page-head">
+                        <div class="na-page-copy">
+                            <span class="na-eyebrow"><span data-icon="link" data-icon-size="12"></span> Сценарий · Привязки</span>
+                            <h3>Связи с игровыми сущностями</h3>
+                            <p class="na-page-note">Выберите сцену, чтобы увидеть её место в кампании, участников, локацию, архитектуру сети, шаблон встречи, зависимости и заметки мастера.</p>
+                        </div>
+                    </header>
+                    <div class="na-gm-toolbar story-toolbar">
+                        <label class="na-field story-field--grow">Сцена
+                            <select id="storyIntegrationSceneSelect" class="gm-text-input">
+                                <option value="">— выберите сцену —</option>
+                            </select>
+                        </label>
+                    </div>
+                    <div id="storyIntegrationDetails" class="story-integration-details"></div>
                 </div>
             </div>
         </div>

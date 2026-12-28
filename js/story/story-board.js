@@ -2,17 +2,111 @@
 
 import { getCampaign, getCampaigns } from './story-manager.js';
 import { renderTree, switchStorySubTab } from './story-ui.js';
+import { icon } from '../modules/ui/icons.js';
 
 let network = null;
 let currentCampaignId = null;
+let toolbarBound = false;
+
+const ico = (name, size = 14) => icon(name, { size });
+
+const STATUS_META = {
+    draft: { label: 'Черновик' },
+    active: { label: 'Активна' },
+    completed: { label: 'Завершена' },
+    failed: { label: 'Провалена' },
+    hidden: { label: 'Скрыта' }
+};
+
+const BEAT_META = {
+    hook: { label: 'Крюк' },
+    development: { label: 'Развитие' },
+    cliffhanger: { label: 'Клиффхэнгер' },
+    climax: { label: 'Кульминация' },
+    resolution: { label: 'Развязка' }
+};
+
+const BOARD_COLORS = {
+    font: '#e8ebf2',
+    fontFace: '"Arial Narrow", "Segoe UI", sans-serif',
+    arcBg: '#1b190b',
+    arcBorder: '#fcee0a',
+    chapterBg: '#171326',
+    chapterBorder: '#a78bfa',
+    sceneBg: '#0d141b',
+    edge: '#2b3142',
+    edgeHighlight: '#fcee0a',
+    prereq: '#fbbf24',
+    unlock: '#3ddc97',
+    status: {
+        draft: '#8a8c99',
+        active: '#fcee0a',
+        completed: '#3ddc97',
+        failed: '#ff5c77',
+        hidden: '#5a5e6b'
+    }
+};
+
+function statusLabel(status) {
+    return (STATUS_META[status] || STATUS_META.draft).label;
+}
+
+function beatLabel(beat) {
+    return (BEAT_META[beat] || BEAT_META.development).label;
+}
+
+function emptyBoardHtml(iconName, title, text) {
+    return `
+        <div class="tg-empty sw-empty story-empty story-board-empty">
+            <div class="tg-empty-icon">${ico(iconName, 22)}</div>
+            <div>
+                <strong>${title}</strong>
+                <p>${text}</p>
+            </div>
+        </div>`;
+}
+
+export function zoomBoard(factor) {
+    if (!network) return;
+    try {
+        const scale = network.getScale();
+        network.moveTo({ scale: scale * factor, animation: false });
+    } catch (e) { /* ignore */ }
+}
+
+export function fitBoard() {
+    if (!network) return;
+    try { network.fit({ animation: false }); } catch (e) { /* ignore */ }
+}
+
+export function refreshBoard() {
+    if (currentCampaignId) renderBoard(currentCampaignId);
+}
+
+function bindBoardToolbar() {
+    if (toolbarBound) return;
+    toolbarBound = true;
+    document.getElementById('storyBoardZoomInBtn')?.addEventListener('click', () => zoomBoard(1.2));
+    document.getElementById('storyBoardZoomOutBtn')?.addEventListener('click', () => zoomBoard(1 / 1.2));
+    document.getElementById('storyBoardFitBtn')?.addEventListener('click', fitBoard);
+}
 
 export function renderBoard(campaignId) {
     const container = document.getElementById('storyBoardCanvas');
     if (!container) return;
 
+    bindBoardToolbar();
+
+    if (!campaignId) {
+        clearBoard();
+        return;
+    }
+
     const campaign = getCampaign(campaignId);
     if (!campaign) {
-        container.innerHTML = `<p class="note">Кампания не найдена.</p>`;
+        if (network) { network.destroy(); network = null; }
+        currentCampaignId = null;
+        container.innerHTML = emptyBoardHtml('question', 'Кампания не найдена', 'Возможно, она была удалена или данные не загрузились.');
         return;
     }
 
@@ -26,20 +120,22 @@ export function renderBoard(campaignId) {
 }
 
 function createNetwork(container, campaign) {
+    container.innerHTML = '';
     const { nodes, edges } = buildGraphData(campaign);
 
     const options = {
         nodes: {
             shape: 'box',
-            margin: 10,
-            font: { color: '#f0e6d3', size: 14, face: 'Orbitron, sans-serif' },
+            margin: 12,
+            font: { color: BOARD_COLORS.font, size: 14, face: BOARD_COLORS.fontFace },
             borderWidth: 2,
-            shadow: true,
-            widthConstraint: { maximum: 200 }
+            shadow: { enabled: true, color: 'rgba(0,0,0,.45)', size: 8, x: 0, y: 3 },
+            widthConstraint: { maximum: 210 }
         },
         edges: {
             arrows: { to: { enabled: true, scaleFactor: 0.8 } },
-            color: { color: '#2a3342', highlight: '#f0c040' },
+            color: { color: BOARD_COLORS.edge, highlight: BOARD_COLORS.edgeHighlight },
+            font: { color: '#8a8c99', size: 10, face: BOARD_COLORS.fontFace, strokeWidth: 0, align: 'middle' },
             smooth: { type: 'cubicBezier', roundness: 0.2 }
         },
         physics: {
@@ -52,6 +148,10 @@ function createNetwork(container, campaign) {
     };
 
     network = new vis.Network(container, { nodes, edges }, options);
+
+    network.once('stabilizationIterationsDone', () => {
+        try { network.fit({ animation: false }); } catch (e) { /* ignore */ }
+    });
 
     network.on('click', function(params) {
         if (params.nodes.length > 0) {
@@ -74,13 +174,13 @@ function createNetwork(container, campaign) {
                     treeSelect.value = currentCampaignId;
                     treeSelect.dispatchEvent(new Event('change'));
                     setTimeout(() => {
-                        const container = document.getElementById('storyTreeContainer');
-                        if (container) {
+                        const treeContainer = document.getElementById('storyTreeContainer');
+                        if (treeContainer) {
                             const data = node.data;
                             const id = data.type === 'scene' ? `scene_${data.id}` :
                                        data.type === 'chapter' ? `chapter_${data.id}` :
                                        `arc_${data.id}`;
-                            container.dataset.editingId = id;
+                            treeContainer.dataset.editingId = id;
                             renderTree(currentCampaignId);
                         }
                     }, 100);
@@ -99,6 +199,15 @@ function updateNetworkData(campaign) {
     network.setOptions({ physics: { enabled: true, stabilization: { iterations: 50 } } });
 }
 
+function nodeColor(background, border) {
+    return {
+        background,
+        border,
+        highlight: { background, border: '#fff9a3' },
+        hover: { background, border: '#fff9a3' }
+    };
+}
+
 function buildGraphData(campaign) {
     const nodes = [];
     const edges = [];
@@ -109,11 +218,11 @@ function buildGraphData(campaign) {
         const arcId = `arc_${arc.id}`;
         nodes.push({
             id: arcId,
-            label: `📁 ${arc.name}`,
+            label: arc.name,
             data: { type: 'arc', id: arc.id, campaignId: campaign.id },
-            color: { background: '#1a2332', border: '#f0c040' },
+            color: nodeColor(BOARD_COLORS.arcBg, BOARD_COLORS.arcBorder),
             shape: 'box',
-            title: `Арка: ${arc.name}\nСтатус: ${arc.status || 'draft'}\nГлав: ${(arc.chapters || []).length}`
+            title: `Арка: ${arc.name}\nСтатус: ${statusLabel(arc.status)}\nГлав: ${(arc.chapters || []).length}`
         });
         nodeMap.set(arc.id, { id: arcId, type: 'arc' });
 
@@ -122,47 +231,37 @@ function buildGraphData(campaign) {
             const chapterId = `chapter_${chapter.id}`;
             nodes.push({
                 id: chapterId,
-                label: `📄 ${chapter.name}`,
+                label: chapter.name,
                 data: { type: 'chapter', id: chapter.id, arcId: arc.id, campaignId: campaign.id },
-                color: { background: '#2a1a33', border: '#a070c0' },
+                color: nodeColor(BOARD_COLORS.chapterBg, BOARD_COLORS.chapterBorder),
                 shape: 'box',
-                title: `Глава: ${chapter.name}\nСтатус: ${chapter.status || 'draft'}\nСцен: ${(chapter.scenes || []).length}`
+                title: `Глава: ${chapter.name}\nСтатус: ${statusLabel(chapter.status)}\nСцен: ${(chapter.scenes || []).length}`
             });
             nodeMap.set(chapter.id, { id: chapterId, type: 'chapter' });
 
-            edges.push({ from: arcId, to: chapterId, arrows: 'to', color: { color: '#2a3342' } });
+            edges.push({ from: arcId, to: chapterId, arrows: 'to', color: { color: BOARD_COLORS.edge, highlight: BOARD_COLORS.edgeHighlight } });
 
             const scenes = chapter.scenes || [];
             scenes.forEach(scene => {
                 const sceneId = `scene_${scene.id}`;
-                const beatLabels = {
-                    hook: '🔴 Крюк',
-                    development: '🟡 Развитие',
-                    cliffhanger: '🔵 Клиффхэнгер',
-                    climax: '🟣 Кульминация',
-                    resolution: '🟢 Развязка'
-                };
-                const beatLabel = scene.beatType ? beatLabels[scene.beatType] || scene.beatType : '';
-                const statusColors = {
-                    draft: '#6b7b8d',
-                    active: '#f0c040',
-                    completed: '#4caf50',
-                    failed: '#f44336',
-                    hidden: '#555'
-                };
-                const statusColor = statusColors[scene.status] || '#6b7b8d';
+                const statusColor = BOARD_COLORS.status[scene.status] || BOARD_COLORS.status.draft;
 
                 nodes.push({
                     id: sceneId,
-                    label: `🎬 ${scene.name}`,
+                    label: scene.name,
                     data: { type: 'scene', id: scene.id, chapterId: chapter.id, arcId: arc.id, campaignId: campaign.id },
-                    color: { background: '#1a2a1a', border: statusColor },
+                    color: nodeColor(BOARD_COLORS.sceneBg, statusColor),
                     shape: 'box',
-                    title: `Сцена: ${scene.name}\nТип: ${scene.beatType || 'development'}\nСтатус: ${scene.status || 'draft'}\nУчастников: ${(scene.participants || []).length}`
+                    title: `Сцена: ${scene.name}\nТип: ${beatLabel(scene.beatType)}\nСтатус: ${statusLabel(scene.status)}\nУчастников: ${(scene.participants || []).length}`
                 });
                 nodeMap.set(scene.id, { id: sceneId, type: 'scene' });
 
-                edges.push({ from: chapterId, to: sceneId, arrows: 'to', color: { color: '#2a3342' } });
+                edges.push({
+                    from: chapterId,
+                    to: sceneId,
+                    arrows: 'to',
+                    color: { color: scene.status === 'active' ? BOARD_COLORS.edgeHighlight : BOARD_COLORS.edge, highlight: BOARD_COLORS.edgeHighlight }
+                });
 
                 if (scene.prerequisites && scene.prerequisites.length > 0) {
                     scene.prerequisites.forEach(prereqId => {
@@ -172,7 +271,7 @@ function buildGraphData(campaign) {
                                 from: `scene_${prereqId}`,
                                 to: sceneId,
                                 arrows: 'to',
-                                color: { color: '#f0c040' },
+                                color: { color: BOARD_COLORS.prereq, highlight: BOARD_COLORS.edgeHighlight },
                                 dashes: true,
                                 label: 'требует'
                             });
@@ -188,7 +287,7 @@ function buildGraphData(campaign) {
                                 from: sceneId,
                                 to: `scene_${unlockId}`,
                                 arrows: 'to',
-                                color: { color: '#4caf50' },
+                                color: { color: BOARD_COLORS.unlock, highlight: BOARD_COLORS.edgeHighlight },
                                 dashes: true,
                                 label: 'открывает'
                             });
@@ -203,50 +302,26 @@ function buildGraphData(campaign) {
 }
 
 function addBoardControls(container) {
-    let controls = container.parentElement.querySelector('.board-controls');
+    const shell = container.parentElement;
+    if (!shell) return;
+    shell.classList.add('story-board-shell');
+
+    let controls = shell.querySelector('.board-controls');
     if (!controls) {
         controls = document.createElement('div');
         controls.className = 'board-controls';
-        controls.style.cssText = `
-            position: absolute;
-            bottom: 16px;
-            left: 50%;
-            transform: translateX(-50%);
-            display: flex;
-            gap: 8px;
-            background: rgba(13, 17, 23, 0.9);
-            padding: 8px 16px;
-            border-radius: 8px;
-            border: 1px solid #2a3342;
-            z-index: 10;
-        `;
         controls.innerHTML = `
-            <button class="cyber-btn small" id="boardZoomIn">🔍+</button>
-            <button class="cyber-btn small" id="boardZoomOut">🔍−</button>
-            <button class="cyber-btn small" id="boardFit">⊡ Вписать</button>
-            <button class="cyber-btn small" id="boardRefresh">🔄 Обновить</button>
+            <button class="na-btn na-btn--small na-btn--icon" type="button" id="boardZoomIn" title="Приблизить" aria-label="Приблизить">${ico('plus', 14)}</button>
+            <button class="na-btn na-btn--small na-btn--icon" type="button" id="boardZoomOut" title="Отдалить" aria-label="Отдалить">${ico('minus', 14)}</button>
+            <button class="na-btn na-btn--small na-btn--icon" type="button" id="boardFit" title="Вписать" aria-label="Вписать">${ico('target', 14)}</button>
+            <button class="na-btn na-btn--small na-btn--icon" type="button" id="boardRefresh" title="Обновить доску" aria-label="Обновить доску">${ico('refresh', 14)}</button>
         `;
-        container.parentElement.style.position = 'relative';
-        container.parentElement.appendChild(controls);
+        shell.appendChild(controls);
 
-        controls.querySelector('#boardZoomIn').addEventListener('click', () => {
-            if (network) {
-                const scale = network.getScale();
-                network.moveTo({ scale: scale * 1.2 });
-            }
-        });
-        controls.querySelector('#boardZoomOut').addEventListener('click', () => {
-            if (network) {
-                const scale = network.getScale();
-                network.moveTo({ scale: scale / 1.2 });
-            }
-        });
-        controls.querySelector('#boardFit').addEventListener('click', () => {
-            if (network) network.fit();
-        });
-        controls.querySelector('#boardRefresh').addEventListener('click', () => {
-            if (currentCampaignId) renderBoard(currentCampaignId);
-        });
+        controls.querySelector('#boardZoomIn').addEventListener('click', () => zoomBoard(1.2));
+        controls.querySelector('#boardZoomOut').addEventListener('click', () => zoomBoard(1 / 1.2));
+        controls.querySelector('#boardFit').addEventListener('click', fitBoard);
+        controls.querySelector('#boardRefresh').addEventListener('click', refreshBoard);
     }
 }
 
@@ -282,15 +357,15 @@ function showSceneInfoModal(data) {
         modal.className = 'modal-overlay';
         modal.style.display = 'none';
         modal.innerHTML = `
-            <div class="modal-content" style="max-width:600px;">
+            <div class="modal-content story-scene-modal">
                 <div class="modal-header">
-                    <span class="modal-title">🎬 Сцена</span>
-                    <button class="modal-close" id="closeSceneModalBtn">&times;</button>
+                    <span class="modal-title">${ico('activity', 16)} Сцена</span>
+                    <button class="modal-close" id="closeSceneModalBtn" type="button" title="Закрыть" aria-label="Закрыть">&times;</button>
                 </div>
-                <div class="modal-body" id="sceneModalBody"></div>
-                <div class="modal-footer">
-                    <button class="cyber-btn small" id="editSceneFromModalBtn">✏️ Редактировать</button>
-                    <button class="modal-close-btn" id="closeSceneModalFooterBtn">Закрыть</button>
+                <div class="modal-body story-scene-modal-body" id="sceneModalBody"></div>
+                <div class="modal-footer story-scene-modal-foot">
+                    <button class="na-btn na-btn--small na-btn--primary" id="editSceneFromModalBtn" type="button">${ico('pencil', 13)} Редактировать</button>
+                    <button class="na-btn na-btn--small" id="closeSceneModalFooterBtn" type="button">Закрыть</button>
                 </div>
             </div>
         `;
@@ -325,20 +400,38 @@ function showSceneInfoModal(data) {
 
 function fillSceneModal(modal, scene, arc, chapter, campaignId) {
     const body = document.getElementById('sceneModalBody');
+    const status = STATUS_META[scene.status] || STATUS_META.draft;
+    const beat = BEAT_META[scene.beatType] || BEAT_META.development;
+    const participants = (scene.participants || []).length ? scene.participants.join(', ') : '—';
+    const prerequisites = (scene.prerequisites || []).length ? scene.prerequisites.join(', ') : '—';
+    const unlocks = (scene.unlocks || []).length ? scene.unlocks.join(', ') : '—';
+
     body.innerHTML = `
-        <h4>${escapeHtml(scene.name)}</h4>
-        <p><strong>Тип бита:</strong> ${scene.beatType || 'development'}</p>
-        <p><strong>Статус:</strong> ${scene.status || 'draft'}</p>
-        <p><strong>Описание:</strong> ${escapeHtml(scene.description || '—')}</p>
-        <p><strong>Арка:</strong> ${escapeHtml(arc.name)} → <strong>Глава:</strong> ${escapeHtml(chapter.name)}</p>
-        <p><strong>Участники (ID):</strong> ${(scene.participants || []).join(', ') || '—'}</p>
-        <p><strong>Локация:</strong> ${escapeHtml(scene.location || '—')}</p>
-        <p><strong>Архитектура сети:</strong> ${escapeHtml(scene.netArchitectureId || '—')}</p>
-        <p><strong>Шаблон встречи:</strong> ${escapeHtml(scene.encounterTemplate || '—')}</p>
-        <p><strong>Предыдущие сцены:</strong> ${(scene.prerequisites || []).join(', ') || '—'}</p>
-        <p><strong>Открывает сцены:</strong> ${(scene.unlocks || []).join(', ') || '—'}</p>
-        <p><strong>Ветвления:</strong> ${scene.choices ? JSON.stringify(scene.choices) : '—'}</p>
-        ${scene.gmNotes ? `<p><strong>Заметки GM:</strong> ${escapeHtml(scene.gmNotes)}</p>` : ''}
+        <div class="story-modal-head">
+            <div class="story-modal-badges">
+                <span class="story-badge" data-status="${escapeHtml(scene.status || 'draft')}">${status.label}</span>
+                <span class="story-badge">${beat.label}</span>
+            </div>
+            <h4 class="story-modal-title">${escapeHtml(scene.name)}</h4>
+            <p class="story-modal-context">${escapeHtml(arc.name)} ${ico('chevronRight', 12)} ${escapeHtml(chapter.name)}</p>
+        </div>
+        <p class="sw-text">${scene.description ? escapeHtml(scene.description) : 'Описание не заполнено.'}</p>
+        <dl class="sw-facts">
+            <div class="sw-fact sw-fact--wide"><dt>Участники</dt><dd>${escapeHtml(participants)}</dd></div>
+            <div class="sw-fact"><dt>Локация</dt><dd>${escapeHtml(scene.location || '—')}</dd></div>
+            <div class="sw-fact"><dt>Архитектура сети</dt><dd>${escapeHtml(scene.netArchitectureId || '—')}</dd></div>
+            <div class="sw-fact"><dt>Шаблон встречи</dt><dd>${escapeHtml(scene.encounterTemplate || '—')}</dd></div>
+            <div class="sw-fact"><dt>Предыдущие сцены</dt><dd>${escapeHtml(prerequisites)}</dd></div>
+            <div class="sw-fact sw-fact--wide"><dt>Открывает сцены</dt><dd>${escapeHtml(unlocks)}</dd></div>
+        </dl>
+        ${scene.gmNotes ? `
+        <div class="sw-callout sw-callout--warn">
+            ${ico('lock', 15)}
+            <div>
+                <span>Заметки мастера</span>
+                <p>${escapeHtml(scene.gmNotes)}</p>
+            </div>
+        </div>` : ''}
     `;
     modal.dataset.sceneId = scene.id;
     modal.dataset.campaignId = campaignId;
@@ -346,8 +439,13 @@ function fillSceneModal(modal, scene, arc, chapter, campaignId) {
 }
 
 function escapeHtml(text) {
-    if (!text) return '';
-    return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    if (text === null || text === undefined) return '';
+    return String(text)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
 }
 
 export function clearBoard() {
@@ -355,9 +453,9 @@ export function clearBoard() {
         network.destroy();
         network = null;
     }
+    currentCampaignId = null;
     const container = document.getElementById('storyBoardCanvas');
     if (container) {
-        container.innerHTML = '<p class="note">Доска не инициализирована. Выберите кампанию.</p>';
+        container.innerHTML = emptyBoardHtml('map', 'Кампания не выбрана', 'Выберите кампанию в списке выше — доска построит граф арок, глав и сцен.');
     }
-    currentCampaignId = null;
 }
