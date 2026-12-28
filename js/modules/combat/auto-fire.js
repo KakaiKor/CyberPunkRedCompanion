@@ -251,7 +251,7 @@ export class AutoFireUI {
                     Бросок: ${ref}+${skill}+${d10} = ${attackRoll}<br>
                     СЛ: ${sl}, превышение: ${excess} (ограничено ×${multiplier} → ${effectiveExcess})<br>
                     Урон 2d6: [${r1},${r2}] = ${damageRoll} × ${effectiveExcess} = ${rawDamage}<br>
-                    Броня цели: ${armorOriginal} → поглощено ${armor}; итоговый урон: <strong>${finalDamage} ПЗ</strong><br>
+                    Броня цели: ${armorOriginal} → поглощено ${Math.min(rawDamage, armor)}; итоговый урон: <strong>${finalDamage} ПЗ</strong><br>
                     ${isCritical ? '<span style="color:#ff3c5f;">💥 КРИТИЧЕСКАЯ ТРАВМА! (две шестёрки)</span>' : ''}
                 </div>
             `;

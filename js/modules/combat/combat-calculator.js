@@ -35,7 +35,7 @@ export class CombatCalculatorUI {
                     </div>
                     <div class="damage-roll-armor">
                         ${cold ? '⚔️ Холодное оружие — половина ОС (округление вверх):<br>' : ''}
-                        ОС брони цели: ${armorOriginal} → поглощено ${armor}
+                        ОС брони цели: ${armorOriginal} → поглощено ${Math.min(total, armor)}
                     </div>
                     <div class="damage-roll-final">
                         💥 Итоговый урон: <strong>${finalDamage} ПЗ</strong>
@@ -61,7 +61,7 @@ export class CombatCalculatorUI {
                     skill: weaponName ? `Урон: ${weaponName}` : 'Урон',
                     total: finalDamage,
                     d10: total,       // сумма кубов урона
-                    mod: -armor,      // сколько поглотила броня
+                    mod: -Math.min(total, armor), // сколько поглотила броня
                     success: isCrit,  // критическая травма
                     kind: 'damage',
                     sixes: sixes,
