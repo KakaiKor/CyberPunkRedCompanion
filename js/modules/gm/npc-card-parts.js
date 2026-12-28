@@ -2,6 +2,7 @@
 // Общие элементы карточек NPC и противников: оружие с расшифровкой атаки,
 // навыки с формулой «характеристика + ранг» и кнопки броска атаки.
 import { icon } from '../ui/icons.js';
+import { renderRangeSelect, resolveWeaponDV } from '../combat/range-dv.js';
 import {
     STAT_LABELS, escapeHtml, getWeaponAttackDetails, formatWeaponLine, getSkillStat
 } from './npc-rules.js';
@@ -38,6 +39,7 @@ export function renderWeapons(entity) {
                 ${meta ? `<span class="tg-weapon-tech">· ${escapeHtml(meta)}</span>` : ''}
                 <button type="button" class="tg-roll-btn" data-roll-weapon="${idx}" title="${escapeHtml(hint)}" aria-label="Бросить атаку: ${escapeHtml(w.name)}">${icon('dice', { size: 12 })} Бросок</button>
             </div>
+            ${renderRangeSelect(w, idx)}
             <div class="tg-roll-result" data-roll-result="${idx}" role="status" aria-live="polite" hidden></div>
         </div>`;
     }).join('');
@@ -94,7 +96,20 @@ export function bindWeaponRolls(container, entity) {
             const outcomeText = roll.outcome
                 ? ` <span class="tg-roll-note">${roll.outcome.label}: ${roll.outcome.type === 'crit' ? '+' : '−'}${roll.outcome.bonus} → ${roll.final}</span>`
                 : '';
-            resultEl.innerHTML = `<span class="tg-roll-formula">${escapeHtml(formula)} =</span> <strong>${roll.total}</strong>${outcomeText}`;
+            // Попадание/промах по СЛ дистанции (если оружие дальнее или холодное).
+            let verdictHtml = '';
+            const weaponEl = btn.closest('.tg-weapon');
+            const rangeSel = weaponEl?.querySelector('.tg-range-select');
+            const dvInfo = resolveWeaponDV(weapon, rangeSel?.value || '');
+            if (dvInfo.status === 'off-range') {
+                verdictHtml = ` <span class="tg-roll-verdict tg-roll-verdict--off">ВНЕ ДАЛИЧНОСТИ</span>`;
+            } else if (dvInfo.status === 'ranged' || dvInfo.status === 'melee') {
+                const hit = roll.final >= dvInfo.dv;
+                const verdictClass = hit ? 'tg-roll-verdict--hit' : 'tg-roll-verdict--miss';
+                const verdictText = hit ? 'ПОПАДАНИЕ' : 'ПРОМАХ';
+                verdictHtml = ` <span class="tg-roll-verdict ${verdictClass}">${verdictText} (СЛ ${dvInfo.dv}, ${dvInfo.label})</span>`;
+            }
+            resultEl.innerHTML = `<span class="tg-roll-formula">${escapeHtml(formula)} =</span> <strong>${roll.total}</strong>${outcomeText}${verdictHtml}`;
             resultEl.classList.toggle('is-crit', roll.outcome?.type === 'crit');
             resultEl.classList.toggle('is-fumble', roll.outcome?.type === 'fumble');
             resultEl.hidden = false;

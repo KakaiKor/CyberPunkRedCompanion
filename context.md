@@ -1042,3 +1042,42 @@ css/gameplay/combat-help.css — стили травм, урона, кнопок
 - Прогресс-бары ПЗ/ЧЕЛ обновляются вместе с чипсами, пульсируют в критическом состоянии.
 - «Персонаж» (сводка ХАР) заполняется из `finalStats` (учитывает импланты, броню).
 - Магазин: карточки с бейджами цен, плашка «Без фиксера», 🤝 для >100 eb.
+## Дальние атаки: единая таблица СЛ (DV) для дальних оружия
+
+### Новый модуль
+
+Файл: `js/modules/combat/range-dv.js`
+
+Экспортирует:
+
+* `RANGES` — список диапазонов: 0–6, 7–12, 13–25, 26–50, 51–100, 101–200, 201–400, 401–800 м.
+* `RANGE_DV` — таблица СЛ по диапазону для категорий: `pistol`, `smg`, `shotgun`, `rifle`, `sniper`, `bow`, `grenade`, `rocket`.
+* `MELEE_DV = 13` — СЛ холодного оружия (при отсутствии уклонения цели).
+* `rangeCategoryFor(weapon)` — категория дальнего оружия по имени/навыку (null для холодного или неизвестного).
+* `resolveWeaponDV(weapon, rangeLabel)` — разрешение ДЛ: `{ status: 'ranged' | 'off-range' | 'melee' | 'unknown', dv, label }`.
+* `renderRangeSelect(weapon, idx)` — HTML селекта «Дистанция» для дальних оружий; для холодного оружия выводит подсказку «ручной бой · СЛ 13».
+
+Значения СЛ взяты из Core Rulebook (таблица СЛ для дальних атак). Дубликат устранён: `combat-formulas.js` (`fillDistanceTable`) и `distance-calculator.js` теперь импортируют этот модуль.
+
+### Карточки NPC и моков
+
+Файл: `js/modules/gm/npc-card-parts.js`
+
+* В секцию «Оружие» каждой дальней оружия добавлен компактный селект «Дистанция» (по умолчанию 0–6 м).
+* При клике по «Бросок» результат дополняется вердиктом попадания относительно выбранного СЛ:
+  * `ПОПАДАНИЕ (СЛ 13, 0–6 м)`
+  * `ПРОМАХ (СЛ 15, 7–12 м)`
+  * `ВНЕ ДАЛИЧНОСТИ`
+* Для холодного оружия (флаг `melee: true`) таблица дистанций не используется; вердикт сравнивается с `MELEE_DV = 13` и подписывается «ручной».
+
+### Изменённые файлы
+
+* `js/modules/combat/range-dv.js` — новый модуль.
+* `js/modules/gm/npc-card-parts.js` — селект дистанции, вердикт попадания/промаха в результате броска.
+* `js/modules/combat/combat-formulas.js` — `fillDistanceTable` берёт данные из `js/modules/combat/range-dv.js`.
+* `js/modules/combat/distance-calculator.js` — `RANGES`/`RANGE_DV` из `js/modules/combat/range-dv.js`.
+* `css/tarot-skin.css` — стили `.tg-weapon-range`, `.tg-range-select`, `.tg-range-label`, `.tg-range-hint`, `.tg-roll-verdict` и его модификаторы.
+
+### Проверка
+
+Запуск: `run-all-tests.ps1 -Tests @('npc-card-probe.mjs')` — все проверки зелёные.

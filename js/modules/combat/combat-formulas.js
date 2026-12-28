@@ -1,6 +1,7 @@
 import { loadCharacter } from '../../storage.js';
 import { rangedWeapons, meleeWeapons } from '../../data.js';
 import { getImplantWeapons, findImplantWeapon } from '../../data/implant-weapons.js';
+import { RANGE_DV } from './range-dv.js';
 export class CombatFormulas {
             constructor() {
         // Глобальный доступ для inline-onclick на кнопке 📏 (страховка от потери контекста)
@@ -86,21 +87,21 @@ export class CombatFormulas {
         const container = document.getElementById('distanceTable');
         if (!container) return;
         const weapons = [
-            { name: "Пистолет", values: [13, 15, 20, 25, 30, 30, "—", "—"] },
-            { name: "Пистолет-пулемёт", values: [15, 13, 15, 20, 25, 25, 30, "—"] },
-            { name: "Дробовик", values: [13, 15, 20, 25, 30, 35, "—", "—"] },
-            { name: "Штурмовая винтовка", values: [17, 16, 15, 13, 15, 20, 25, 30] },
-            { name: "Снайперская винтовка", values: [30, 25, 25, 20, 15, 16, 17, 20] },
-            { name: "Лук/арбалет", values: [15, 13, 15, 17, 20, 22, "—", "—"] },
-            { name: "Гранатомёт", values: [16, 15, 15, 17, 20, 22, 25, "—"] },
-            { name: "Ракетница", values: [17, 16, 15, 15, 20, 20, 25, 30] }
+            { name: "Пистолет", category: "pistol" },
+            { name: "Пистолет-пулемёт", category: "smg" },
+            { name: "Дробовик", category: "shotgun" },
+            { name: "Штурмовая винтовка", category: "rifle" },
+            { name: "Снайперская винтовка", category: "sniper" },
+            { name: "Лук/арбалет", category: "bow" },
+            { name: "Гранатомёт", category: "grenade" },
+            { name: "Ракетница", category: "rocket" }
         ];
         let html = `<div class="table-wrapper"><table class="cyber-table">
             <thead><tr><th>Оружие</th><th>0-6м</th><th>7-12м</th><th>13-25м</th><th>26-50м</th><th>51-100м</th><th>101-200м</th><th>201-400м</th><th>401-800м</th></tr></thead>
             <tbody>`;
         weapons.forEach(w => {
             html += `<tr><td><strong>${w.name}</strong></td>`;
-            w.values.forEach(v => html += `<td>${v}</td>`);
+            (RANGE_DV[w.category] || []).forEach(v => html += `<td>${v == null ? '—' : v}</td>`);
             html += `</tr>`;
         });
         html += `</tbody>
