@@ -34,7 +34,7 @@ export class CombatCalculatorUI {
                         <strong>${diceString}</strong> → [${rolls.join(', ')}] = <strong>${total}</strong>
                     </div>
                     <div class="damage-roll-armor">
-                        ${cold ? '⚔️ Холодное оружие — ОС делится на 2:<br>' : ''}
+                        ${cold ? '⚔️ Холодное оружие — половина ОС (округление вверх):<br>' : ''}
                         ОС брони цели: ${armorOriginal} → поглощено ${armor}
                     </div>
                     <div class="damage-roll-final">

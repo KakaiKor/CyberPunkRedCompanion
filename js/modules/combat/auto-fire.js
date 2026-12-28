@@ -75,6 +75,7 @@ export class AutoFireUI {
                         <span id="afDistanceVal">25</span>
                     </label>
                     <label>ОС брони цели: <input type="number" id="afArmor" value="11" min="0" step="1"></label>
+                    <label><input type="checkbox" id="afColdWeaponCheck"> Холодное (½ ОС, округление вверх)</label>
                 </div>
 
                 <!-- Таблица СЛ для автоогня (динамическая) -->
@@ -216,6 +217,9 @@ export class AutoFireUI {
         const category = selectedWeapon.category;
         const distance = parseInt(document.getElementById('afDistance')?.value || '25');
         const armor = parseInt(document.getElementById('afArmor')?.value || '0');
+        const armorOriginal = armor;
+        const cold = document.getElementById('afColdWeaponCheck')?.checked || false;
+        if (cold) armor = Math.ceil(armor / 2);
 
         const sl = this.getSL(category, distance);
         const attackRoll = ref + skill + d10;
@@ -247,7 +251,7 @@ export class AutoFireUI {
                     Бросок: ${ref}+${skill}+${d10} = ${attackRoll}<br>
                     СЛ: ${sl}, превышение: ${excess} (ограничено ×${multiplier} → ${effectiveExcess})<br>
                     Урон 2d6: [${r1},${r2}] = ${damageRoll} × ${effectiveExcess} = ${rawDamage}<br>
-                    Броня цели: ${armor} → <strong>итоговый урон: ${finalDamage} ПЗ</strong><br>
+                    Броня цели: ${armorOriginal} → поглощено ${armor}; итоговый урон: <strong>${finalDamage} ПЗ</strong><br>
                     ${isCritical ? '<span style="color:#ff3c5f;">💥 КРИТИЧЕСКАЯ ТРАВМА! (две шестёрки)</span>' : ''}
                 </div>
             `;
