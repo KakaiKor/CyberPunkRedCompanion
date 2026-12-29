@@ -1119,7 +1119,7 @@ css/gameplay/combat-help.css — стили травм, урона, кнопок
 
 ### Модель данных нетраннера
 
-* `js/data/net-decks.js` — справочник кибердек (`cyberdecks`, `DEFAULT_DECK_ID`, `findCyberdeckRecord`): Стандартная (7 слотов, 500 eb), Militech Paraline (8, 800), Raven Microcyber (9, 1200), Tetratronic Rippler (10, 1600), NetWatch Netdriver (12, 2400).
+* `js/data/net-decks.js` — справочник кибердек (`cyberdecks`, `DEFAULT_DECK_ID`, `findCyberdeckRecord`): одна кибердека по Core Rulebook — «Кибердека», 7 слотов, 500 eb (совпадает с предметом «Кибердека» в `js/data.js`).
 * `js/modules/netrunning-store.js` — состояние и миграция: `char.cyberdecks` (купленные деки `{id, name, slots, programs}`), `char.activeCyberdeckId`, `char.netPrograms` (купленные программы), `char.cyberdeck` — зеркало активной деки для обратной совместимости. `migrateNetrunningState()` мягко переносит старые сохранения с `char.cyberdeck` в купленные; новые нетраннеры стартуют без деки и программ. Чёрный лёд занимает 2 слота (`getProgramSlotCost`). Функции: `ownsProgram`, `ownsDeck`, `addOwnedProgram`, `addOwnedDeck`, `setActiveDeck`.
 * `js/modules/wizard/character-builder.js`, `js/modules/character-helper.js` — убрано автосоздание стартовой кибердеки у нетраннера (остаётся только `interfaceRank`).
 
