@@ -1660,3 +1660,199 @@ body.cyberpunk-theme .item-category.cat-expensive {
     color: #ff9a3c;
 }
 body.cyberpunk-theme .item-fixer { color: #ffd700; }
+
+/* ============================================================
+   МАГАЗИН — КОЛИЧЕСТВО И КОРЗИНА (мультипокупка)
+   ============================================================ */
+.shop-container .shop-buy-row {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+    margin-top: auto;
+}
+.shop-container .shop-buy-row .buy-btn {
+    flex: 1 1 auto;
+    margin-top: 0;
+}
+.shop-container .shop-item-card .buy-btn.is-locked,
+.shop-container .shop-item-card .buy-btn:disabled {
+    opacity: .6;
+    cursor: not-allowed;
+}
+.shop-qty {
+    display: inline-flex;
+    align-items: center;
+    flex: 0 0 auto;
+    background: #0f1219;
+    border: 1px solid #2a3342;
+    border-radius: 8px;
+    overflow: hidden;
+}
+.shop-qty-btn {
+    width: 28px;
+    min-height: 32px;
+    border: none;
+    background: transparent;
+    color: #e0e0e0;
+    cursor: pointer;
+    font-size: 1rem;
+    line-height: 1;
+}
+.shop-qty-btn:hover {
+    background: #2a3342;
+    color: #fff;
+}
+.shop-qty-input {
+    width: 46px;
+    height: 32px;
+    border: none;
+    background: transparent;
+    color: #fff;
+    text-align: center;
+    font-size: .85rem;
+    font-weight: 600;
+    -moz-appearance: textfield;
+    appearance: textfield;
+}
+.shop-qty-input::-webkit-outer-spin-button,
+.shop-qty-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+.shop-cart {
+    margin: 0 0 16px;
+    padding: 12px 14px;
+    background: #141821;
+    border: 1px solid #2a3342;
+    border-radius: 12px;
+}
+.shop-cart-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+.shop-cart-head h4 {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #ff9a3c;
+    font-size: .95rem;
+}
+.shop-cart-count {
+    color: #9aa4bf;
+    font-weight: 400;
+    font-size: .78rem;
+}
+.shop-cart-clear {
+    background: none;
+    border: none;
+    color: #9aa4bf;
+    cursor: pointer;
+    font-size: .78rem;
+    text-decoration: underline;
+}
+.shop-cart-clear:hover { color: #ff3c5f; }
+.shop-cart-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.shop-cart-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 6px 8px;
+    background: #0f1219;
+    border-radius: 8px;
+}
+.shop-cart-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1 1 140px;
+    min-width: 0;
+}
+.shop-cart-info strong {
+    color: #e0e0e0;
+    font-size: .85rem;
+    overflow-wrap: anywhere;
+}
+.shop-cart-info span {
+    color: #7a8699;
+    font-size: .72rem;
+}
+.shop-cart-qty {
+    color: #9aa4bf;
+    font-size: .82rem;
+    min-width: 34px;
+    text-align: center;
+}
+.shop-cart-line {
+    font-family: 'Consolas', 'Monaco', monospace;
+    color: #34d399;
+    font-weight: 700;
+    font-size: .82rem;
+    white-space: nowrap;
+    min-width: 64px;
+    text-align: right;
+}
+.shop-cart-remove {
+    width: 26px;
+    height: 26px;
+    border: none;
+    border-radius: 6px;
+    background: #2a1a2a;
+    color: #ff7a90;
+    cursor: pointer;
+    font-size: 1rem;
+    line-height: 1;
+}
+.shop-cart-remove:hover {
+    background: #ff3c5f;
+    color: #fff;
+}
+.shop-cart-foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid #2a3342;
+}
+.shop-cart-total {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    flex-wrap: wrap;
+    color: #9aa4bf;
+    font-size: .85rem;
+}
+.shop-cart-total strong {
+    color: #34d399;
+    font-family: 'Consolas', 'Monaco', monospace;
+    font-size: 1.1rem;
+}
+.shop-cart-short {
+    color: #f87171;
+    font-style: normal;
+    font-size: .78rem;
+}
+.shop-container .shop-cart-checkout {
+    margin-top: 0;
+    padding: 9px 16px;
+    border-radius: 8px;
+}
+.shop-container .shop-cart-checkout:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+}
+body.cyberpunk-theme .shop-cart { border-color: rgba(57, 255, 20, .3); }
+body.cyberpunk-theme .shop-cart-head h4 { color: #39ff14; }
+body.cyberpunk-theme .shop-cart-line,
+body.cyberpunk-theme .shop-cart-total strong { color: #39ff14; }

@@ -97,6 +97,8 @@ export class ShopUI {
         this.activeCategory = 'weapons';
         this.searchTerm = '';
         this.groupOpen = {};
+        // Корзина: мультипокупка разных товаров и количеств одним списанием.
+        this.cart = [];
         // Запоминаем состояние «свёрнуто/развёрнуто» групп при клике по заголовку
         this.container.addEventListener('click', (e) => {
             const head = e.target.closest?.('.shop-group-head');
@@ -194,6 +196,7 @@ export class ShopUI {
                         <input type="search" id="shopSearchInput" value="${esc(this.searchTerm)}" placeholder="Поиск по названию, описанию, эффекту…" autocomplete="off">
                     </label>
                 </div>
+                ${this.renderCart()}
                 <div class="shop-results-bar">
                     <span class="shop-results-cat">${category ? `${icon(category.icon, { size: 13, className: 'icon' })} ${esc(category.name)}` : '—'}</span>
                     <span class="shop-results-count" id="shopResultCount">${this.getFilteredItems().length} из ${category ? category.items.length : 0}</span>
@@ -318,8 +321,8 @@ export class ShopUI {
             if (item.effect) detailsHtml += `<div class="item-desc">${esc(item.effect)}</div>`;
         } else if (categoryId === 'ammo') {
             detailsHtml = `<div class="item-details">${esc(item.effect || '')}</div>`;
-            // Для боеприпасов цена указана за 10 штук
-            detailsHtml += `<div class="item-desc">${fmtMoney(priceValue)} eb за 10 шт.</div>`;
+            // Патроны продаются по 10 шт., гранаты — поштучно.
+            detailsHtml += `<div class="item-desc">${fmtMoney(priceValue)} eb ${this.isAmmoPack10(item) ? 'за 10 шт.' : 'за шт.'}</div>`;
         } else if (categoryId === 'attachments') {
             detailsHtml = `<div class="item-details">${esc(item.effect)}</div>`;
         } else if (categoryId === 'netrunning') {
@@ -348,11 +351,13 @@ export class ShopUI {
         }
         const priceCat = this.getPriceCategory(priceValue);
         const needsFixer = priceValue > 100;
-        const payload = esc(JSON.stringify({ name: item.name, cost: priceValue, type: categoryId }));
+        const ammoUnit = categoryId === 'ammo' ? (this.isAmmoPack10(item) ? 'pack10' : 'piece') : null;
+        const payloadObj = { name: item.name, cost: priceValue, type: categoryId, ...(ammoUnit ? { ammoUnit } : {}) };
+        const payload = esc(JSON.stringify(payloadObj));
         const headLabel = group ? group.label : category.name;
         const headIcon = group ? group.icon : category.icon;
         const lockedTitle = requirementsLocked ? ` title="Сначала установите: ${esc(missingRequirements.join(', '))}"` : '';
-        const disabled = requirementsLocked || owned;
+        const buyControls = this.renderCardBuyControls(item, payload, owned, requirementsLocked, categoryId, ammoUnit);
         return `
             <article class="shop-item-card${requirementsLocked ? ' is-locked' : ''}${owned ? ' is-owned' : ''}" data-price="${priceCat.key}" data-item="${payload}"${lockedTitle}>
                 <div class="shop-card-head">
@@ -366,11 +371,7 @@ export class ShopUI {
                     ${needsFixer && !owned ? `<span class="item-fixer" title="Без фиксера недоступно">${icon('user', { size: 12, className: 'icon' })} нужен фиксер</span>` : ''}
                 </div>
                 <div class="item-body">${detailsHtml || '<div class="item-details">Без описания</div>'}${requirementsHtml}</div>
-                <button type="button" class="buy-btn${disabled ? ' is-locked' : ''}" data-item="${payload}"${disabled ? ' disabled aria-disabled="true"' : ''}>${owned
-                    ? `${icon('check', { size: 14, className: 'icon' })} Куплено`
-                    : requirementsLocked
-                        ? `${icon('lock', { size: 14, className: 'icon' })} Заблокировано`
-                        : `${icon('plus', { size: 14, className: 'icon' })} Купить`}</button>
+                ${buyControls}
             </article>
         `;
     }
@@ -389,239 +390,395 @@ export class ShopUI {
                 const grid = document.getElementById('shopItemsGrid');
                 if (grid) grid.innerHTML = this.renderItems();
                 this.updateResultCount();
-                this.attachBuyEvents();
+                this.attachItemEvents();
             });
         }
         attachTherapyPanel(this.container);
-        this.attachBuyEvents();
+        this.attachItemEvents();
+        this.attachQtyEvents();
+        this.attachCartEvents();
     }
 
-    attachBuyEvents() {
-        document.querySelectorAll('.buy-btn').forEach(btn => {
-            btn.removeEventListener('click', this._buyHandler);
-            this._buyHandler = () => {
+    attachItemEvents() {
+        this.container.querySelectorAll('.add-cart-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
                 const itemData = JSON.parse(btn.dataset.item);
-                this.confirmBuy(itemData);
-            };
-            btn.addEventListener('click', this._buyHandler);
+                const row = btn.closest('.shop-buy-row');
+                const input = row ? row.querySelector('.shop-qty-input') : null;
+                this.addToCart(itemData, input ? input.value : 1);
+            });
         });
     }
 
-    async confirmBuy(item) {
-        // Убедимся, что цена число
+    isQtyEditable(item) {
+        // Броня ограничена слотами, импланты и нетраннинг покупаются по одному.
+        return !['cyberware', 'netrunning', 'armor'].includes(item.type);
+    }
+
+    isAmmoPack10(item) {
+        // В каталоге патроны указаны ценой за 10 шт., гранаты — за гранату.
+        return !/за\s*гранату/i.test(String(item.cost || ''));
+    }
+
+    getAmmoUnit(item) {
+        if (item.ammoUnit) return item.ammoUnit;
+        if (item.type === 'ammo') return this.isAmmoPack10(item) ? 'pack10' : 'piece';
+        return null;
+    }
+
+    getEntryTotal(entry) {
+        const cost = Number(entry.cost) || 0;
+        // Патроны: цена в каталоге за 10 шт. Гранаты и прочее — за штуку.
+        if (entry.type === 'ammo' && entry.ammoUnit === 'pack10') return Math.ceil((cost / 10) * entry.qty);
+        return cost * entry.qty;
+    }
+
+    getCartTotal() {
+        return this.cart.reduce((sum, entry) => sum + this.getEntryTotal(entry), 0);
+    }
+
+    getCartEntry(key) {
+        return this.cart.find(entry => entry.key === key) || null;
+    }
+
+    renderCardBuyControls(item, payload, owned, requirementsLocked, categoryId, ammoUnit) {
+        if (owned) {
+            return `<button type="button" class="buy-btn is-locked" data-item="${payload}" disabled aria-disabled="true">${icon('check', { size: 14, className: 'icon' })} Куплено</button>`;
+        }
+        if (requirementsLocked) {
+            return `<button type="button" class="buy-btn is-locked" data-item="${payload}" disabled aria-disabled="true">${icon('lock', { size: 14, className: 'icon' })} Заблокировано</button>`;
+        }
+        const key = `${categoryId}::${item.name}`;
+        const entry = this.getCartEntry(key);
+        const qtyEditable = this.isQtyEditable({ type: categoryId });
+        const isPack10 = categoryId === 'ammo' && ammoUnit === 'pack10';
+        const defaultQty = isPack10 ? 10 : 1;
+        const step = isPack10 ? 10 : 1;
+        const addDisabled = Boolean(entry) && !qtyEditable;
+        const addLabel = addDisabled
+            ? `${icon('check', { size: 14, className: 'icon' })} В корзине`
+            : entry && qtyEditable
+                ? `${icon('plus', { size: 14, className: 'icon' })} Добавить ещё`
+                : `${icon('plus', { size: 14, className: 'icon' })} В корзину`;
+        const stepper = qtyEditable ? `
+            <div class="shop-qty" data-qty-widget>
+                <button type="button" class="shop-qty-btn" data-qty-step="-${step}" aria-label="Меньше">−</button>
+                <input type="number" class="shop-qty-input" value="${defaultQty}" min="${step}" step="${step}" aria-label="Количество" inputmode="numeric">
+                <button type="button" class="shop-qty-btn" data-qty-step="${step}" aria-label="Больше">+</button>
+            </div>` : '';
+        return `
+            <div class="shop-buy-row">
+                ${stepper}
+                <button type="button" class="buy-btn add-cart-btn${addDisabled ? ' is-locked' : ''}" data-item="${payload}"${addDisabled ? ' disabled aria-disabled="true"' : ''}>${addLabel}</button>
+            </div>`;
+    }
+
+    renderCart() {
+        if (!this.cart.length) return '';
+        const char = this.getCharacter();
+        const total = this.getCartTotal();
+        const money = Number(char.money) || 0;
+        const rows = this.cart.map(entry => {
+            const editable = !['cyberware', 'netrunning', 'armor'].includes(entry.type);
+            const isPack10 = entry.type === 'ammo' && entry.ammoUnit === 'pack10';
+            const step = isPack10 ? 10 : 1;
+            const unit = isPack10 ? 'за 10 шт.' : 'за шт.';
+            const line = this.getEntryTotal(entry);
+            const qtyControl = editable ? `
+                <div class="shop-qty shop-qty--cart" data-qty-widget>
+                    <button type="button" class="shop-qty-btn" data-cart-step="-${step}" aria-label="Меньше">−</button>
+                    <input type="number" class="shop-qty-input" value="${entry.qty}" min="${step}" step="${step}" aria-label="Количество" inputmode="numeric">
+                    <button type="button" class="shop-qty-btn" data-cart-step="${step}" aria-label="Больше">+</button>
+                </div>` : `<span class="shop-cart-qty">×${entry.qty}</span>`;
+            const meta = entry.type === 'ammo'
+                ? `${fmtMoney(entry.cost)} eb ${unit} · ${entry.qty} шт.`
+                : `${fmtMoney(entry.cost)} eb ${unit}`;
+            return `
+                <div class="shop-cart-row" data-cart-key="${esc(entry.key)}">
+                    <div class="shop-cart-info">
+                        <strong>${esc(entry.name)}</strong>
+                        <span>${meta}</span>
+                    </div>
+                    ${qtyControl}
+                    <span class="shop-cart-line">${fmtMoney(line)} eb</span>
+                    <button type="button" class="shop-cart-remove" data-cart-remove="${esc(entry.key)}" title="Убрать из корзины" aria-label="Убрать ${esc(entry.name)}">×</button>
+                </div>`;
+        }).join('');
+        const enough = money >= total;
+        return `
+            <section class="shop-cart" id="shopCart" aria-label="Корзина">
+                <div class="shop-cart-head">
+                    <h4>${icon('briefcase', { size: 16, className: 'icon' })} Корзина <span class="shop-cart-count">${this.cart.length} поз.</span></h4>
+                    <button type="button" class="shop-cart-clear" id="shopCartClear">Очистить</button>
+                </div>
+                <div class="shop-cart-rows">${rows}</div>
+                <div class="shop-cart-foot">
+                    <div class="shop-cart-total">
+                        <span>Итого</span>
+                        <strong>${fmtMoney(total)} eb</strong>
+                        ${enough ? '' : `<em class="shop-cart-short">Не хватает ${fmtMoney(total - money)} eb</em>`}
+                    </div>
+                    <button type="button" class="buy-btn shop-cart-checkout" id="shopCartCheckout"${enough ? '' : ' disabled aria-disabled="true"'}>${icon('check', { size: 14, className: 'icon' })} Купить всё (${fmtMoney(total)} eb)</button>
+                </div>
+            </section>`;
+    }
+
+    attachQtyEvents() {
+        this.container.querySelectorAll('.shop-qty').forEach(widget => {
+            const input = widget.querySelector('.shop-qty-input');
+            if (!input) return;
+            const stepVal = Math.max(1, parseInt(input.getAttribute('step') || '1', 10) || 1);
+            const normalize = (raw) => {
+                let value = parseInt(raw, 10);
+                if (isNaN(value) || value < stepVal) value = stepVal;
+                if (stepVal > 1) value = Math.ceil(value / stepVal) * stepVal;
+                return value;
+            };
+            const isCart = Boolean(widget.closest('.shop-cart'));
+            const applyCartQty = () => {
+                const key = widget.closest('.shop-cart-row')?.dataset.cartKey;
+                if (key) {
+                    input.value = normalize(input.value);
+                    this.setCartQty(key, input.value);
+                }
+            };
+            widget.querySelectorAll('.shop-qty-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const delta = parseInt(btn.dataset.qtyStep ?? btn.dataset.cartStep ?? '0', 10) || 0;
+                    input.value = normalize((parseInt(input.value, 10) || 0) + delta);
+                    if (isCart) applyCartQty();
+                });
+            });
+            input.addEventListener('change', () => {
+                input.value = normalize(input.value);
+                if (isCart) applyCartQty();
+            });
+        });
+    }
+
+    attachCartEvents() {
+        const clearBtn = document.getElementById('shopCartClear');
+        if (clearBtn) {
+            clearBtn.addEventListener('click', () => {
+                this.cart = [];
+                this.render();
+            });
+        }
+        this.container.querySelectorAll('[data-cart-remove]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                this.cart = this.cart.filter(entry => entry.key !== btn.dataset.cartRemove);
+                this.render();
+            });
+        });
+        const checkoutBtn = document.getElementById('shopCartCheckout');
+        if (checkoutBtn) checkoutBtn.addEventListener('click', () => this.checkoutCart());
+    }
+
+    setCartQty(key, rawQty) {
+        const entry = this.getCartEntry(key);
+        if (!entry) return;
+        const step = entry.type === 'ammo' && entry.ammoUnit === 'pack10' ? 10 : 1;
+        let qty = parseInt(rawQty, 10);
+        if (isNaN(qty) || qty < step) qty = step;
+        if (step > 1) qty = Math.ceil(qty / step) * step;
+        entry.qty = qty;
+        this.render();
+    }
+
+    addToCart(item, rawQty) {
         const cost = Number(item.cost);
         if (isNaN(cost)) {
-            await dialogAlert('Неверная цена товара.', { title: 'Ошибка', kind: 'error' });
+            dialogAlert('Неверная цена товара.', { title: 'Ошибка', kind: 'error' });
             return;
         }
-
-        let message = `Купить «${item.name}» за ${cost} eb?`;
-        let title = 'Подтверждение покупки';
-        let kind = 'question';
-        let confirmText = 'Купить';
-
-        if (item.type === 'cyberware') {
-            const char = this.getCharacter();
-            const installed = Array.isArray(char.cyberware) ? char.cyberware : [];
-            if (installed.includes(item.name)) {
-                await dialogAlert(`Имплант «${item.name}» уже установлен.`, { title: 'Уже установлен', kind: 'warning' });
+        const qtyEditable = this.isQtyEditable(item);
+        const ammoUnit = this.getAmmoUnit(item);
+        const isPack10 = item.type === 'ammo' && ammoUnit === 'pack10';
+        let qty = qtyEditable ? parseInt(rawQty, 10) : 1;
+        if (isNaN(qty) || qty <= 0) {
+            if (qtyEditable) {
+                dialogAlert('Некорректное количество. Введите целое число больше нуля.', { title: 'Ошибка', kind: 'error' });
                 return;
             }
-            if (!getImplantRecord(item.name)) {
-                await dialogAlert(`Имплант «${item.name}» не найден в справочнике.`, { title: 'Ошибка', kind: 'error' });
-                return;
-            }
-            const missing = getMissingRequirements(item.name, installed);
-            if (missing.length) {
-                await dialogAlert(
-                    `Для установки «${item.name}» сначала установите: ${missing.join(', ')}.`,
-                    { title: 'Не выполнены требования', kind: 'warning' }
-                );
-                return;
-            }
-            const implant = getImplantRecord(item.name);
-            const loss = getImplantHumanityLoss(item.name);
-            const penalty = getImplantMaxPenalty(item.name);
-            title = 'Установка импланта';
-            kind = 'warning';
-            confirmText = 'Установить';
-            message = [
-                `Установить имплант «${item.name}» за ${cost} eb?`,
-                '',
-                `Потеря человечности: −${loss} ПЧ`,
-                `Снижение максимума ЧЕЛ: −${penalty}${implant ? `\nТип: ${implant.type} · Установка: ${implant.install}` : ''}`
-            ].join('\n');
+            qty = 1;
         }
-
-        const ok = await dialogConfirm(message, { title, kind, confirmText, cancelText: 'Отмена' });
-        if (ok) await this.buyItem(item);
+        if (isPack10 && qty % 10 !== 0) {
+            // Патроны продаются пачками по 10 шт. — округляем вверх до пачки.
+            qty = Math.ceil(qty / 10) * 10;
+        }
+        const char = this.getCharacter();
+        if (item.type === 'netrunning') {
+            migrateNetrunningState(char);
+            const deck = findCyberdeckRecord(item.name);
+            const owned = deck ? ownsDeck(char, deck.id) : ownsProgram(char, item.name);
+            if (owned) {
+                dialogAlert(`${deck ? 'Кибердека' : 'Программа'} «${item.name}» уже куплена.`, { title: 'Уже куплено', kind: 'warning' });
+                return;
+            }
+        }
+        if (item.type === 'cyberware') {
+            const installed = Array.isArray(char.cyberware) ? char.cyberware : [];
+            if (installed.includes(item.name) || this.cart.some(e => e.type === 'cyberware' && e.name === item.name)) {
+                dialogAlert(`Имплант «${item.name}» уже установлен.`, { title: 'Уже установлен', kind: 'warning' });
+                return;
+            }
+        }
+        const key = `${item.type}::${item.name}`;
+        const existing = this.getCartEntry(key);
+        if (existing) {
+            if (qtyEditable) existing.qty += qty;
+            else return;
+        } else {
+            this.cart.push({ key, name: item.name, type: item.type, cost, qty, ammoUnit });
+        }
+        this.render();
     }
 
-    async buyItem(item) {
+    async checkoutCart() {
+        if (!this.cart.length) return;
         const char = this.getCharacter();
-        let cost = Number(item.cost);
-        let itemName = item.name;
-        let quantity = 1;
-        
-        if (item.type === 'ammo') {
-            const qty = await dialogPrompt(`Цена за 1 шт.: ${Math.floor(cost / 10)} eb`, {
-                title: `Сколько купить: ${item.name}?`,
-                kind: 'question',
-                inputLabel: 'Количество, шт.',
-                inputType: 'number',
-                value: '10',
-                confirmText: 'Купить'
-            });
-            if (qty === null) return;
-            quantity = parseInt(qty);
-            if (isNaN(quantity) || quantity <= 0) {
-                await dialogAlert('Некорректное количество. Введите целое число больше нуля.', { title: 'Ошибка', kind: 'error' });
-                return;
-            }
-            const pricePerUnit = cost / 10;
-            const totalCost = Math.ceil(pricePerUnit * quantity);
-            if (char.money < totalCost) {
-                await dialogAlert(`Недостаточно средств! Нужно ${totalCost} eb, у вас ${char.money} eb.`, { title: 'Не хватает денег', kind: 'error' });
-                return;
-            }
-            char.money -= totalCost;
-            char.money = Number(char.money);
-            itemName = `${item.name} x${quantity}`;
-            
-            // Группировка: ищем существующую запись с таким же базовым именем
-            if (!char.ammo) char.ammo = [];
-            const baseName = item.name;
-            const existingIndex = char.ammo.findIndex(entry => {
-                const entryBase = entry.replace(/\s*x\d+$/i, '').trim();
-                return entryBase === baseName;
-            });
-            if (existingIndex !== -1) {
-                const oldEntry = char.ammo[existingIndex];
-                const oldMatch = oldEntry.match(/x(\d+)$/i);
-                const oldQty = oldMatch ? parseInt(oldMatch[1]) : 0;
-                const newQty = oldQty + quantity;
-                char.ammo[existingIndex] = `${baseName} x${newQty}`;
-            } else {
-                char.ammo.push(itemName);
-            }
-            this.saveCharacter(char);
-            this.render();
-            await dialogAlert(`${quantity} шт. «${item.name}» куплено!`, { title: 'Покупка совершена', kind: 'success' });
+        const total = this.getCartTotal();
+        const money = Number(char.money) || 0;
+        if (money < total) {
+            await dialogAlert(`Недостаточно средств! Нужно ${total} eb, у вас ${char.money} eb.`, { title: 'Не хватает денег', kind: 'error' });
             return;
         }
 
-        // Киберимпланты: установка отнимает человечность и снижает её максимум.
-        if (item.type === 'cyberware') {
-            if (!Array.isArray(char.cyberware)) char.cyberware = [];
-            if (char.cyberware.includes(itemName)) {
-                await dialogAlert(`Имплант «${itemName}» уже установлен.`, { title: 'Уже установлен', kind: 'warning' });
+        // Проверяем импланты с учётом того, что они устанавливаются по очереди из корзины.
+        const installed = Array.isArray(char.cyberware) ? [...char.cyberware] : [];
+        for (const entry of this.cart.filter(e => e.type === 'cyberware')) {
+            if (installed.includes(entry.name)) {
+                await dialogAlert(`Имплант «${entry.name}» уже установлен.`, { title: 'Уже установлен', kind: 'warning' });
                 return;
             }
-            if (!getImplantRecord(itemName)) {
-                await dialogAlert(`Имплант «${itemName}» не найден в справочнике.`, { title: 'Ошибка', kind: 'error' });
+            if (!getImplantRecord(entry.name)) {
+                await dialogAlert(`Имплант «${entry.name}» не найден в справочнике.`, { title: 'Ошибка', kind: 'error' });
                 return;
             }
-            const missing = getMissingRequirements(itemName, char.cyberware);
+            const missing = getMissingRequirements(entry.name, installed);
             if (missing.length) {
+                await dialogAlert(`Для установки «${entry.name}» сначала установите: ${missing.join(', ')}.`, { title: 'Не выполнены требования', kind: 'warning' });
+                return;
+            }
+            installed.push(entry.name);
+        }
+
+        // Слоты брони: тело и голова.
+        const armorEntries = this.cart.filter(e => e.type === 'armor');
+        if (armorEntries.length) {
+            const armor = char.gear?.armor || { body: '', head: '' };
+            const freeSlots = (!armor.body ? 1 : 0) + (!armor.head ? 1 : 0);
+            const totalArmor = armorEntries.reduce((sum, e) => sum + e.qty, 0);
+            if (totalArmor > freeSlots) {
                 await dialogAlert(
-                    `Для установки «${itemName}» сначала установите: ${missing.join(', ')}.`,
-                    { title: 'Не выполнены требования', kind: 'warning' }
+                    freeSlots === 0
+                        ? 'У вас уже есть броня на тело и голову. Сначала продайте старую.'
+                        : `Свободно слотов брони: ${freeSlots}. Уберите лишнюю броню из корзины.`,
+                    { title: 'Слоты брони заняты', kind: 'warning' }
                 );
                 return;
             }
-            if (char.money < cost) {
-                await dialogAlert(`Недостаточно средств! Нужно ${cost} eb, у вас ${char.money} eb.`, { title: 'Не хватает денег', kind: 'error' });
-                return;
-            }
-            char.money = Number(char.money) - cost;
-            const installed = installCyberware(char, itemName);
-            this.saveCharacter(char);
-            this.render();
-            const lossLine = installed.loss > 0 ? `−${installed.loss} ПЧ` : 'без потери ЧЕЛ';
-            await dialogAlert([
-                `Имплант «${itemName}» установлен.`,
-                '',
-                `Человечность: ${installed.currentBefore} → ${installed.currentAfter} (${lossLine})`,
-                `Максимум ЧЕЛ: ${installed.maxBefore} → ${installed.maxAfter} (−${installed.maxPenalty})`,
-                `Списано: ${cost} eb · Осталось: ${char.money} eb`
-            ].join('\n'), { title: 'Имплант установлен', kind: 'success' });
-            return;
-        }
-        
-        // Нетраннинг: кибердеки и программы покупаются за eb и попадают в купленные.
-        if (item.type === 'netrunning' || (item.type === 'gear' && itemName === 'Кибердека')) {
-            migrateNetrunningState(char);
-            const deckRecord = findCyberdeckRecord(itemName);
-            const programRecord = deckRecord ? null : findProgramRecord(itemName);
-            if (!deckRecord && !programRecord) {
-                await dialogAlert(`«${itemName}» не найдено в справочнике нетраннинга.`, { title: 'Ошибка', kind: 'error' });
-                return;
-            }
-            const alreadyOwned = deckRecord ? ownsDeck(char, deckRecord.id) : ownsProgram(char, programRecord.name);
-            if (alreadyOwned) {
-                await dialogAlert(`${deckRecord ? 'Кибердека' : 'Программа'} «${itemName}» уже куплена.`, { title: 'Уже куплено', kind: 'warning' });
-                return;
-            }
-            if (char.money < cost) {
-                await dialogAlert(`Недостаточно средств! Нужно ${cost} eb, у вас ${char.money} eb.`, { title: 'Не хватает денег', kind: 'error' });
-                return;
-            }
-            char.money = Number(char.money) - cost;
-            const result = deckRecord ? addOwnedDeck(char, deckRecord.id) : addOwnedProgram(char, programRecord.name);
-            if (!result.ok) {
-                char.money += cost;
-                await dialogAlert(`Не удалось оформить покупку «${itemName}».`, { title: 'Ошибка', kind: 'error' });
-                return;
-            }
-            this.saveCharacter(char);
-            this.render();
-            const note = deckRecord
-                ? `Кибердека «${deckRecord.name}» (${deckRecord.slots} слотов) куплена и назначена активной.`
-                : `Программа «${programRecord.name}» куплена. Установите её на кибердеку в разделе «Нетраннер → Кибердека».`;
-            await dialogAlert(`${note}\n\nСписано: ${cost} eb · Осталось: ${char.money} eb`, { title: 'Покупка совершена', kind: 'success' });
-            return;
         }
 
-        // Для не-боеприпасов
-        if (char.money < cost) {
-            await dialogAlert(`Недостаточно средств! Нужно ${cost} eb, у вас ${char.money} eb.`, { title: 'Не хватает денег', kind: 'error' });
-            return;
+        // Нетраннинг: нельзя купить то, что уже есть, и неизвестные записи.
+        migrateNetrunningState(char);
+        for (const entry of this.cart.filter(e => e.type === 'netrunning')) {
+            const deck = findCyberdeckRecord(entry.name);
+            if (!deck && !findProgramRecord(entry.name)) {
+                await dialogAlert(`«${entry.name}» не найдено в справочнике нетраннинга.`, { title: 'Ошибка', kind: 'error' });
+                return;
+            }
+            const owned = deck ? ownsDeck(char, deck.id) : ownsProgram(char, entry.name);
+            if (owned) {
+                await dialogAlert(`${deck ? 'Кибердека' : 'Программа'} «${entry.name}» уже куплена.`, { title: 'Уже куплено', kind: 'warning' });
+                return;
+            }
         }
-        char.money -= cost;
-        char.money = Number(char.money);
-        
-        switch (item.type) {
-            case 'weapons':
+
+        const lines = this.cart.map(entry => {
+            const line = this.getEntryTotal(entry);
+            const suffix = entry.type === 'ammo' ? ` (${entry.qty} шт.)` : (entry.qty > 1 ? ` ×${entry.qty}` : '');
+            return `• ${entry.name}${suffix} — ${fmtMoney(line)} eb`;
+        });
+        const cyberLines = this.cart
+            .filter(e => e.type === 'cyberware')
+            .map(e => `  ${e.name}: −${getImplantHumanityLoss(e.name)} ПЧ, макс. ЧЕЛ −${getImplantMaxPenalty(e.name)}`);
+        const message = [
+            `Купить позиции из корзины на ${fmtMoney(total)} eb?`,
+            '',
+            ...lines,
+            ...(cyberLines.length ? ['', 'Импланты будут установлены сразу:', ...cyberLines] : []),
+            '',
+            `Баланс: ${fmtMoney(money)} → ${fmtMoney(money - total)} eb`
+        ].join('\n');
+        const ok = await dialogConfirm(message, {
+            title: 'Покупка из корзины',
+            kind: 'question',
+            confirmText: `Купить (${fmtMoney(total)} eb)`,
+            cancelText: 'Отмена'
+        });
+        if (!ok) return;
+
+        char.money = money - total;
+        const results = [];
+        for (const entry of this.cart) {
+            const qty = entry.qty;
+            if (entry.type === 'weapons') {
+                if (!char.gear) char.gear = {};
                 if (!char.gear.weapons) char.gear.weapons = [];
-                char.gear.weapons.push(itemName);
-                break;
-            case 'armor':
-                if (!char.gear.armor) char.gear.armor = { body: '', head: '' };
-                if (!char.gear.armor.body) char.gear.armor.body = itemName;
-                else if (!char.gear.armor.head) char.gear.armor.head = itemName;
-                else {
-                    char.money += cost;
-                    await dialogAlert('У вас уже есть броня на тело и голову. Сначала продайте старую.', { title: 'Слоты брони заняты', kind: 'warning' });
-                    this.saveCharacter(char);
-                    this.render();
-                    return;
-                }
-                break;
-            case 'gear':
+                for (let i = 0; i < qty; i++) char.gear.weapons.push(entry.name);
+            } else if (entry.type === 'gear') {
+                if (!char.gear) char.gear = {};
                 if (!char.gear.items) char.gear.items = [];
-                char.gear.items.push(itemName);
-                break;
-            case 'attachments':
+                for (let i = 0; i < qty; i++) char.gear.items.push(entry.name);
+            } else if (entry.type === 'attachments') {
                 if (!char.attachments) char.attachments = [];
-                char.attachments.push(itemName);
-                break;
-            default:
-                break;
+                for (let i = 0; i < qty; i++) char.attachments.push(entry.name);
+            } else if (entry.type === 'armor') {
+                if (!char.gear) char.gear = {};
+                if (!char.gear.armor) char.gear.armor = { body: '', head: '' };
+                for (let i = 0; i < qty; i++) {
+                    if (!char.gear.armor.body) char.gear.armor.body = entry.name;
+                    else if (!char.gear.armor.head) char.gear.armor.head = entry.name;
+                }
+            } else if (entry.type === 'ammo') {
+                if (!char.ammo) char.ammo = [];
+                const baseName = entry.name;
+                const existingIndex = char.ammo.findIndex(item =>
+                    String(item).replace(/\s*x\d+$/i, '').trim() === baseName
+                );
+                if (existingIndex !== -1) {
+                    const oldMatch = String(char.ammo[existingIndex]).match(/x(\d+)$/i);
+                    const oldQty = oldMatch ? parseInt(oldMatch[1], 10) : 0;
+                    char.ammo[existingIndex] = `${baseName} x${oldQty + qty}`;
+                } else {
+                    char.ammo.push(`${baseName} x${qty}`);
+                }
+            } else if (entry.type === 'cyberware') {
+                if (!Array.isArray(char.cyberware)) char.cyberware = [];
+                const installedInfo = installCyberware(char, entry.name);
+                results.push(`«${entry.name}» установлен (−${installedInfo.loss} ПЧ)`);
+            } else if (entry.type === 'netrunning') {
+                const deck = findCyberdeckRecord(entry.name);
+                const result = deck ? addOwnedDeck(char, deck.id) : addOwnedProgram(char, entry.name);
+                if (result && result.ok) {
+                    results.push(deck
+                        ? `Кибердека «${deck.name}» куплена и назначена активной`
+                        : `Программа «${entry.name}» куплена`);
+                }
+            }
         }
         this.saveCharacter(char);
+        this.cart = [];
         this.render();
-        await dialogAlert(`«${itemName}» куплен за ${cost} eb.`, { title: 'Покупка совершена', kind: 'success' });
+        await dialogAlert([
+            `Покупка совершена. Списано: ${fmtMoney(total)} eb.`,
+            ...(results.length ? ['', ...results.map(r => `• ${r}`)] : []),
+            '',
+            `Осталось: ${fmtMoney(char.money)} eb`
+        ].join('\n'), { title: 'Покупка совершена', kind: 'success' });
     }
+
 }
 
 const normText = (value) => String(value ?? '').toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').trim();
