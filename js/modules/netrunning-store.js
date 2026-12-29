@@ -129,6 +129,20 @@ export function migrateNetrunningState(char) {
         });
     });
 
+    // Старые персонажи из мастера: кибердека лежала в обычном снаряжении, хотя была
+    // оплачена из стартовых 2550 eb. Переносим её в купленные деки.
+    if (!char.cyberdecks.length && Array.isArray(char.gear?.items)) {
+        const gearDeckIdx = char.gear.items.indexOf('Кибердека');
+        const rec = gearDeckIdx >= 0 ? findCyberdeckRecord('Кибердека') : null;
+        if (rec) {
+            char.gear.items.splice(gearDeckIdx, 1);
+            const deck = { id: rec.id, name: rec.name, slots: rec.slots, programs: [] };
+            char.cyberdecks.push(deck);
+            char.activeCyberdeckId = deck.id;
+            changed = true;
+        }
+    }
+
     if (!char.activeCyberdeckId || !char.cyberdecks.some(d => d.id === char.activeCyberdeckId)) {
         const next = char.cyberdecks[0] || null;
         const nextId = next ? next.id : null;

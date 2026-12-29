@@ -18,6 +18,7 @@ import { saveCharacter as persistCharacter, loadCharacter as loadSavedCharacter 
 import { icon } from '../ui/icons.js';
 import { getRequirements, areRequirementsMet } from '../../data/cyberware-requirements.js';
 import { computeHumanity } from '../humanity-rules.js';
+import { findCyberdeckRecord } from '../../data/net-decks.js';
 
 /* ---------- КОНСТАНТЫ ---------- */
 const BUDGET_STATS = 62;
@@ -127,8 +128,8 @@ const PACKS = {
     },
     'Нетраннер': {
         title: 'Комплект взломщика',
-        desc: 'Разъём, нейролинк и минимум брони. Кибердеку и программы купите в Рынке → Нетраннинг.',
-        items: ['Нейролинк', 'Интерфейсный разъём', 'Киберглаз', 'Средний пистолет', 'Набор отмычек', 'Кевлар']
+        desc: 'Кибердека, разъём и минимум брони. Остальное добудете в Сети.',
+        items: ['Кибердека', 'Нейролинк', 'Интерфейсный разъём', 'Киберглаз', 'Средний пистолет', 'Набор отмычек', 'Кевлар']
     },
     'Техник': {
         title: 'Мастерская в рюкзаке',
@@ -172,8 +173,8 @@ const PACKS = {
     }
 };
 
-// Дополнения к набору роли. Кибердека сюда не входит: она покупается только в Рынке → Нетраннинг.
-const EXTRA_NAMES = ['Агент', 'Медсканер', 'Сумка медтеха', 'Мультитул', 'Набор отмычек', 'Рация', 'Фонарь'];
+// Дополнения к набору роли.
+const EXTRA_NAMES = ['Агент', 'Кибердека', 'Медсканер', 'Сумка медтеха', 'Мультитул', 'Набор отмычек', 'Рация', 'Фонарь'];
 const GEAR_FILTERS = ['Все', 'Оружие', 'Импланты', 'Снаряжение'];
 const IMPLANT_GROUPS = [
     { key: 'нейро', label: 'Нейроимпланты', icon: 'brain' },
@@ -207,8 +208,6 @@ for (const c of detailedCyberware) {
     CATALOG.push({ name: c.name, cat: 'Импланты', sub: c.type, install: c.install || '', cost: c.cost, hum: humanityOf(c.humanity), armor: 0, note: c.effect || c.type || '' });
 }
 for (const g of gearItems) {
-    // Кибердека не продаётся в мастере создания — только в Рынке → Нетраннинг.
-    if (g.name === 'Кибердека') continue;
     CATALOG.push({ name: g.name, cat: 'Снаряжение', cost: g.cost, hum: 0, armor: 0, note: g.category || '' });
 }
 const ITEM_BY_NAME = new Map(CATALOG.map(item => [item.name, item]));
@@ -1840,6 +1839,13 @@ export class CharacterBuilder {
         const misc = gear.items
             .filter(i => i.cat !== 'Оружие' && i.cat !== 'Импланты' && i.cat !== 'Броня')
             .map(i => i.name);
+        // Кибердека оплачена из стартовых 2550 eb, но хранится в нетраннерском состоянии,
+        // а не в обычном снаряжении.
+        const deckRecord = misc.includes('Кибердека') ? findCyberdeckRecord('Кибердека') : null;
+        const gearItems = misc.filter(name => name !== 'Кибердека');
+        const ownedDeck = deckRecord
+            ? { id: deckRecord.id, name: deckRecord.name, slots: deckRecord.slots, programs: [] }
+            : null;
 
         const stats = { ...this.state.stats };
         const maxHp = getHP(stats.BODY || 6, stats.WILL || 6);
@@ -1857,7 +1863,7 @@ export class CharacterBuilder {
             gear: {
                 weapons,
                 armor: { body: bodyArmor, head: headArmor },
-                items: misc
+                items: gearItems
             },
             style: [],
             lifestyle: '100',
@@ -1877,16 +1883,14 @@ export class CharacterBuilder {
         // Обратная совместимость: отдельные поля характеристик.
         Object.assign(char, stats);
 
+        char.cyberdecks = ownedDeck ? [ownedDeck] : [];
+        char.activeCyberdeckId = ownedDeck ? ownedDeck.id : null;
+        char.cyberdeck = ownedDeck;
+        char.netPrograms = [];
         if (this.state.role === 'Нетраннер') {
-            // Кибердека и программы покупаются на рынке (Рынок → Нетраннинг).
-            char.cyberdeck = null;
-            char.cyberdecks = [];
-            char.netPrograms = [];
-            char.activeCyberdeckId = null;
             char.interfaceRank = this.state.roleRank || 4;
         } else {
             char.interfaceRank = 0;
-            char.cyberdeck = null;
         }
 
         persistCharacter(char);
