@@ -187,17 +187,12 @@ export class CombatFormulas {
 
     let resultHtml = '';
     if (isHit) {
-        let excessText = '';
-        if (excess >= 10) excessText = ` (блестяще! +${excess})`;
-        else if (excess >= 5) excessText = ` (уверенно, +${excess})`;
-        else excessText = ` (в притирку, +${excess})`;
-
         resultHtml = `
             <div class="combat-roll-result combat-roll-result--hit">
-                <div class="combat-roll-result__head">✅ ПОПАДАНИЕ!${excessText}</div>
+                <div class="combat-roll-result__head">✅ ПОПАДАНИЕ! <small>запас +${excess} сверх СЛ</small></div>
                 <div class="combat-roll-result__formula">${attackDesc} = <strong>${attackValue}</strong></div>
-                <div class="combat-roll-result__meta">Против СЛ ${target}</div>
-                <div class="combat-roll-result__note">→ Переходи к броску урона. Не забудь про ОС брони цели.</div>
+                <div class="combat-roll-result__meta">Против СЛ ${target}: ${attackValue} − ${target} = запас +${excess}</div>
+                <div class="combat-roll-result__note">Запас сверх СЛ — не бонус к урону: попадание одно, урон оружия от него не меняется. Большой запас даёт преимущество только в автоогне (ограничивает множитель урона). → Переходи к броску урона. Не забудь про ОС брони цели.</div>
             </div>
             ${traumaBlock}
         `;
