@@ -248,6 +248,7 @@ export class AutoFireUI {
             const r2 = Math.floor(Math.random() * 6) + 1;
             const damageRoll = r1 + r2;
             let rawDamage = damageRoll * effectiveExcess;
+            const absorbed = Math.min(rawDamage, armor);
             let finalDamage = Math.max(0, rawDamage - armor);
             const isCritical = (r1 === 6 && r2 === 6);
             resultHtml = `
@@ -257,7 +258,7 @@ export class AutoFireUI {
                     <div class="combat-roll-result__formula">Бросок: ${ref}+${skill}+${d10} = ${attackRoll}</div>
                     <div class="combat-roll-result__meta">СЛ: ${sl}, превышение: ${excess} (ограничено ×${multiplier} → ${effectiveExcess})</div>
                     <div class="combat-roll-result__formula">Урон 2d6: [${r1},${r2}] = ${damageRoll} × ${effectiveExcess} = ${rawDamage}</div>
-                    <div class="combat-roll-result__meta">Броня цели: ${armorOriginal} → поглощено ${Math.min(rawDamage, armor)}; итоговый урон: <strong>${finalDamage} ПЗ</strong></div>
+                    <div class="combat-roll-result__meta">Броня цели: ${cold ? `ОС ${armorOriginal} → ½ для холодного оружия = ${armor}` : `ОС ${armorOriginal}`} → поглощено ${absorbed} из ${rawDamage}; итог: ${rawDamage} − ${absorbed} = <strong>${finalDamage} ПЗ</strong>${finalDamage > 0 ? '' : ' (броня поглотила весь урон)'}</div>
                     ${isCritical ? '<div class="combat-roll-result__crit">💥 КРИТИЧЕСКАЯ ТРАВМА! (две шестёрки)</div>' : ''}
                 </div>
             `;

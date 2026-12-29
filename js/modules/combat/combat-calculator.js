@@ -20,25 +20,40 @@ export class CombatCalculatorUI {
         rollDamageBtn.addEventListener('click', () => {
             const diceString = damageDiceSelect?.value || '2d6';
             const { total, rolls, sixes } = this.rollDice(diceString);
-            let armor = parseInt(armorInput?.value) || 0;
+            const armorOriginal = parseInt(armorInput?.value) || 0;
             const cold = coldCheck?.checked || false;
-            if (cold) armor = Math.ceil(armor / 2);
-            const finalDamage = Math.max(0, total - armor);
+            const armorEffective = cold ? Math.ceil(armorOriginal / 2) : armorOriginal;
+            const absorbed = Math.min(total, armorEffective);
+            const finalDamage = Math.max(0, total - armorEffective);
 
             const isCrit = sixes >= 2;
-            const armorOriginal = parseInt(armorInput?.value) || 0;
 
             let html = `
                 <div class="damage-roll-result">
-                    <div class="damage-roll-formula">
-                        <strong>${diceString}</strong> → [${rolls.join(', ')}] = <strong>${total}</strong>
+                    <div class="damage-roll-step">
+                        <span class="damage-roll-label">1 · Бросок урона</span>
+                        <div class="damage-roll-formula">
+                            <strong>${diceString}</strong> → [${rolls.join(', ')}] = <strong>${total}</strong> урона
+                        </div>
                     </div>
-                    <div class="damage-roll-armor">
-                        ${cold ? '⚔️ Холодное оружие — половина ОС (округление вверх):<br>' : ''}
-                        ОС брони цели: ${armorOriginal} → поглощено ${Math.min(total, armor)}
+                    <div class="damage-roll-step">
+                        <span class="damage-roll-label">2 · Броня цели</span>
+                        <div class="damage-roll-armor">
+                            ${cold
+                                ? `⚔️ Холодное оружие: ОС ${armorOriginal} → половина ОС (округление вверх) = <strong>${armorEffective}</strong><br>`
+                                : `ОС брони цели: <strong>${armorOriginal}</strong><br>`}
+                            Броня поглощает <strong>${absorbed}</strong> из ${total} урона
+                        </div>
+                    </div>
+                    <div class="damage-roll-step">
+                        <span class="damage-roll-label">3 · Расчёт</span>
+                        <div class="damage-roll-calc">${total} (бросок) − ${absorbed} (поглотила броня) = <strong>${finalDamage} ПЗ</strong></div>
                     </div>
                     <div class="damage-roll-final">
                         💥 Итоговый урон: <strong>${finalDamage} ПЗ</strong>
+                        <span class="damage-roll-final-note">${finalDamage > 0
+                            ? `Цель теряет ${finalDamage} ПЗ.`
+                            : 'Броня поглотила весь удар — цель не теряет ПЗ.'}</span>
                     </div>
             `;
 
@@ -61,12 +76,13 @@ export class CombatCalculatorUI {
                     skill: weaponName ? `Урон: ${weaponName}` : 'Урон',
                     total: finalDamage,
                     d10: total,       // сумма кубов урона
-                    mod: -Math.min(total, armor), // сколько поглотила броня
+                    mod: -absorbed, // сколько поглотила броня
                     success: isCrit,  // критическая травма
                     kind: 'damage',
                     sixes: sixes,
                     rawTotal: total,
-                    armor: armorOriginal
+                    armor: armorOriginal,
+                    effectiveArmor: armorEffective
                 }
             }));
         });

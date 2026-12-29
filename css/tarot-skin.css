@@ -12775,6 +12775,23 @@ body .skill-check-card .skill-check-diff-row.is-fail .dv-result {
     margin-bottom: 12px;
 }
 
+#combat-formulas .damage-hint {
+    margin: 0 0 12px;
+    padding: 8px 10px;
+    border-left: 2px solid rgba(var(--accent-rgb), .55);
+    background: rgba(var(--accent-rgb), .05);
+    font-family: var(--mono);
+    font-size: 10px;
+    line-height: 1.55;
+    letter-spacing: .01em;
+    color: var(--faint);
+}
+
+#combat-formulas .damage-hint strong {
+    color: var(--accent-2);
+    font-weight: 600;
+}
+
 #combat-formulas .damage-roll-result {
     margin-top: 14px;
     padding: 12px 14px;
@@ -12784,11 +12801,28 @@ body .skill-check-card .skill-check-diff-row.is-fail .dv-result {
     background: rgba(255, 255, 255, .025);
 }
 
+#combat-formulas .damage-roll-step {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding-bottom: 8px;
+    margin-bottom: 8px;
+    border-bottom: 1px dashed var(--line);
+}
+
+#combat-formulas .damage-roll-label {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--faint);
+}
+
 #combat-formulas .damage-roll-formula {
     font-family: var(--mono);
     font-size: 11.5px;
     color: var(--dim);
-    margin-bottom: 6px;
+    margin-bottom: 0;
 }
 
 #combat-formulas .damage-roll-formula strong {
@@ -12798,12 +12832,31 @@ body .skill-check-card .skill-check-diff-row.is-fail .dv-result {
 #combat-formulas .damage-roll-armor {
     font-family: var(--mono);
     font-size: 10.5px;
+    line-height: 1.55;
+    color: var(--dim);
+    margin-bottom: 0;
+}
+
+#combat-formulas .damage-roll-armor strong {
+    color: var(--text);
+}
+
+#combat-formulas .damage-roll-calc {
+    font-family: var(--mono);
+    font-size: 11.5px;
     line-height: 1.5;
-    color: var(--faint);
-    margin-bottom: 8px;
+    color: var(--text);
+}
+
+#combat-formulas .damage-roll-calc strong {
+    color: var(--accent-2);
 }
 
 #combat-formulas .damage-roll-final {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 10px;
     font-size: 12.5px;
     font-weight: 600;
     color: var(--dim);
@@ -12814,6 +12867,15 @@ body .skill-check-card .skill-check-diff-row.is-fail .dv-result {
     font-family: var(--display);
     font-size: 1.35em;
     letter-spacing: .03em;
+}
+
+#combat-formulas .damage-roll-final-note {
+    flex: 1 1 100%;
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 400;
+    letter-spacing: .02em;
+    color: var(--faint);
 }
 
 #combat-formulas .damage-roll-crit {

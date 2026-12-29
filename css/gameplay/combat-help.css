@@ -341,12 +341,47 @@ body.cyberpunk-theme .attack-weapon-hint {
    УРОН И БРОНЯ — РЕЗУЛЬТАТ
    ============================================================ */
 
+.damage-hint {
+    margin: 0 0 12px;
+    padding: 8px 10px;
+    border-left: 2px solid rgba(255, 154, 60, 0.5);
+    background: rgba(255, 154, 60, 0.05);
+    font-size: 0.8rem;
+    line-height: 1.5;
+    color: #9aa4bf;
+}
+.damage-hint strong { color: #ffb066; }
 .damage-roll-result {
     padding: 10px 14px;
     background: rgba(255, 154, 60, 0.06);
     border-left: 3px solid #ff9a3c;
     border-radius: 6px;
     margin-top: 10px;
+}
+.damage-roll-step {
+    padding-bottom: 8px;
+    margin-bottom: 8px;
+    border-bottom: 1px dashed rgba(255, 255, 255, 0.1);
+}
+.damage-roll-label {
+    display: block;
+    margin-bottom: 3px;
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #7d879e;
+}
+.damage-roll-calc {
+    font-family: 'Consolas', 'Monaco', monospace;
+    font-size: 0.85rem;
+    color: #c8d2e0;
+}
+.damage-roll-final-note {
+    display: block;
+    margin-top: 3px;
+    font-size: 0.8rem;
+    font-weight: 400;
+    color: #9aa4bf;
 }
 .damage-roll-formula {
     font-family: 'Consolas', 'Monaco', monospace;
