@@ -1286,8 +1286,12 @@ label {
     min-width: 0;
 }
 #combat-formulas.active .combat-range-card,
-#combat-formulas.active > #autoFireCard {
+#combat-formulas.active > #autoFireCard,
+#combat-formulas.active > #soloAwarenessCard {
     grid-column: 1 / -1;
+}
+#combat-formulas.active > #soloAwarenessCard[hidden] {
+    display: none;
 }
 
 #combat-formulas .info-block:empty {
@@ -2032,6 +2036,7 @@ label {
     }
     #combat-formulas.active .combat-range-card,
     #combat-formulas.active > #autoFireCard,
+    #combat-formulas.active > #soloAwarenessCard,
     #combat-crit > .crit-tables-details {
         grid-column: auto;
     }

@@ -1,6 +1,7 @@
 // modules/combat/auto-fire.js
 import { rangedWeapons } from '../../data.js';
 import { loadCharacter } from '../../storage.js';
+import { getSoloBonuses } from './solo-awareness.js';
 
 export class AutoFireUI {
     constructor() {
@@ -376,9 +377,11 @@ export class AutoFireUI {
         if (cold) armor = Math.ceil(armor / 2);
 
         const sl = this.getSL(category, distance);
-        const attackRoll = ref + skill + d10;
+        const soloBonus = getSoloBonuses(loadCharacter()).attack;
+        const attackRoll = ref + skill + d10 + soloBonus;
         const excess = attackRoll - sl;
         const isHit = (excess > 0 && sl !== 999);
+        const soloFormula = soloBonus > 0 ? ` + ${soloBonus} (Точная атака)` : '';
 
         let resultHtml = '';
         if (!isHit) {
@@ -386,7 +389,7 @@ export class AutoFireUI {
                 <div class="combat-roll-result combat-roll-result--miss">
                     <div class="combat-roll-result__head">❌ ПРОМАХ!</div>
                     <div class="combat-roll-result__meta">Оружие: ${selectedWeapon.name}</div>
-                    <div class="combat-roll-result__formula">Бросок: ${ref} (РЕФ) + ${skill} (Автоогонь) + ${d10} = ${attackRoll}</div>
+                    <div class="combat-roll-result__formula">Бросок: ${ref} (РЕФ) + ${skill} (Автоогонь) + ${d10}${soloFormula} = ${attackRoll}</div>
                     <div class="combat-roll-result__meta">СЛ: ${sl} (дистанция ${distance} м)</div>
                 </div>
             `;
@@ -403,7 +406,7 @@ export class AutoFireUI {
                 <div class="combat-roll-result combat-roll-result--hit">
                     <div class="combat-roll-result__head">✅ ПОПАДАНИЕ!</div>
                     <div class="combat-roll-result__meta">Оружие: ${selectedWeapon.name} (множитель ×${multiplier})</div>
-                    <div class="combat-roll-result__formula">Бросок: ${ref}+${skill}+${d10} = ${attackRoll}</div>
+                    <div class="combat-roll-result__formula">Бросок: ${ref}+${skill}+${d10}${soloFormula} = ${attackRoll}</div>
                     <div class="combat-roll-result__meta">СЛ: ${sl}, превышение: ${excess} (ограничено ×${multiplier} → ${effectiveExcess})</div>
                     <div class="combat-roll-result__formula">Урон 2d6: [${r1},${r2}] = ${damageRoll} × ${effectiveExcess} = ${rawDamage}</div>
                     <div class="combat-roll-result__meta">Броня цели: ${cold ? `ОС ${armorOriginal} → ½ для холодного оружия = ${armor}` : `ОС ${armorOriginal}`} → поглощено ${absorbed} из ${rawDamage}; итог: ${rawDamage} − ${absorbed} = <strong>${finalDamage} ПЗ</strong>${finalDamage > 0 ? '' : ' (броня поглотила весь урон)'}</div>

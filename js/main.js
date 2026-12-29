@@ -23,6 +23,7 @@ import { ShopUI, InventoryUI } from './modules/market/shop.js';
 import { NetrunnerInterface } from './modules/netrunner-interface.js';
 import { NetArchitectureUI } from './modules/net-architecture-ui.js';
 import { AutoFireUI } from './modules/combat/auto-fire.js';
+import { SoloAwarenessUI } from './modules/combat/solo-awareness.js';
 import { RumorGenerator } from './modules/gm/rumor-generator.js';
 import { initStoryModule } from './story/story-main.js';
 import { StoryGenerator } from './modules/story-generator.js';
@@ -153,6 +154,7 @@ document.addEventListener('DOMContentLoaded', () => {
     updateAllTables();
     window.aiCompanion = new AICompanion();
     new AutoFireUI();
+    new SoloAwarenessUI();
     new TabManager();
     // new NightMarket();
     window.groupTracker = new GroupTracker();

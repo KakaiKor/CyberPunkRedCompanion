@@ -1,3 +1,6 @@
+import { loadCharacter } from '../../storage.js';
+import { getSoloBonuses } from './solo-awareness.js';
+
 export class InitiativeTracker {
     constructor() {
         this.entries = [];
@@ -26,12 +29,15 @@ export class InitiativeTracker {
         document.getElementById('initValue').value = '';
     }
     roll() {
-        const ref = prompt('Введите РЕФ персонажа:', '7');
+        const char = loadCharacter();
+        const defaultRef = char?.baseStats?.REF ?? '7';
+        const ref = prompt('Введите РЕФ персонажа:', String(defaultRef));
         if (ref) {
             const dice = Math.floor(Math.random() * 10) + 1;
-            const init = parseInt(ref) + dice;
+            const soloBonus = getSoloBonuses(char).initiative;
+            const init = parseInt(ref) + dice + soloBonus;
             document.getElementById('initValue').value = init;
-            alert(`Бросок d10 = ${dice}, инициатива = ${init}`);
+            alert(`Бросок d10 = ${dice}, инициатива = ${init}` + (soloBonus > 0 ? ` (Рефлекторная инициатива +${soloBonus})` : ''));
         }
     }
     remove(idx) {

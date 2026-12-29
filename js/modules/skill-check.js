@@ -3,6 +3,7 @@
 
 import { allSkills, roleTemplates } from '../data/skills-data.js';
 import { loadCharacter, saveCharacter } from '../storage.js';
+import { getSoloBonuses } from './combat/solo-awareness.js';
 
 const STAT_NAMES = {
     INT: 'ИНТ', REF: 'РЕФ', DEX: 'ЛВК', TECH: 'ТЕХ', COOL: 'КРУТ',
@@ -733,7 +734,9 @@ export class SkillCheckCalculator {
         const d10 = parseInt(this.d10El.value) || 0;
         const mod = parseInt(this.modEl.value) || 0;
         const luck = parseInt(this.luckEl.value) || 0;
-        const total = base + d10 + mod + luck;
+        // «Боевое чутьё» Соло: «Обнаружение угроз» даёт +N к проверкам Восприятия
+        const soloPerception = skillName === 'Восприятие' ? getSoloBonuses(char).perception : 0;
+        const total = base + d10 + mod + luck + soloPerception;
         this.currentTotal = total;
 
         if (this.formulaEl) {
@@ -743,6 +746,7 @@ export class SkillCheckCalculator {
                     <span>d10 ${d10}</span>
                     <span>мод ${mod}</span>
                     <span>УДЧ ${luck}</span>
+                    ${soloPerception > 0 ? `<span title="Боевое чутьё: Обнаружение угроз">БЧ +${soloPerception}</span>` : ''}
                     <span class="formula-eq">=</span>
                     <strong>${total}</strong>
                 </span>`;

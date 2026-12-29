@@ -2,6 +2,7 @@ import { loadCharacter } from '../../storage.js';
 import { rangedWeapons, meleeWeapons } from '../../data.js';
 import { getImplantWeapons, findImplantWeapon } from '../../data/implant-weapons.js';
 import { RANGE_DV, RANGES } from './range-dv.js';
+import { getSoloBonuses } from './solo-awareness.js';
 export class CombatFormulas {
             constructor() {
         // Глобальный доступ для inline-onclick на кнопке 📏 (страховка от потери контекста)
@@ -132,6 +133,8 @@ export class CombatFormulas {
     const char = loadCharacter();
     const traumaInfo = this.getTraumaPenalties(char, type);
     const allTraumas = (char && Array.isArray(char.traumas)) ? char.traumas : [];
+    const soloAttackBonus = getSoloBonuses(char).attack;
+    const soloAttackDesc = soloAttackBonus > 0 ? ` + ${soloAttackBonus} (Точная атака)` : '';
 
     let attackValue = 0;
     let attackDesc = "";
@@ -139,15 +142,17 @@ export class CombatFormulas {
     if (type === 'ranged') {
         const ref = parseInt(document.getElementById('refValue').value) || 0;
         const skill = parseInt(document.getElementById('rangedSkill').value) || 0;
-        attackValue = ref + skill + roll + mod + traumaInfo.total;
+        attackValue = ref + skill + roll + mod + traumaInfo.total + soloAttackBonus;
         attackDesc = `${ref} (РЕФ) + ${skill} (навык) + ${roll} (d10) + ${mod} (мод)`
-            + (traumaInfo.total !== 0 ? ` + ${traumaInfo.total} (травмы)` : '');
+            + (traumaInfo.total !== 0 ? ` + ${traumaInfo.total} (травмы)` : '')
+            + soloAttackDesc;
     } else {
         const dex = parseInt(document.getElementById('dexValue').value) || 0;
         const skill = parseInt(document.getElementById('meleeSkill').value) || 0;
-        attackValue = dex + skill + roll + mod + traumaInfo.total;
+        attackValue = dex + skill + roll + mod + traumaInfo.total + soloAttackBonus;
         attackDesc = `${dex} (ЛВК) + ${skill} (навык) + ${roll} (d10) + ${mod} (мод)`
-            + (traumaInfo.total !== 0 ? ` + ${traumaInfo.total} (травмы)` : '');
+            + (traumaInfo.total !== 0 ? ` + ${traumaInfo.total} (травмы)` : '')
+            + soloAttackDesc;
     }
 
     // СЛ из поля
@@ -225,7 +230,7 @@ export class CombatFormulas {
                 : skillName,
             total: attackValue,
             d10: roll,
-            mod: mod + traumaInfo.total,
+            mod: mod + traumaInfo.total + soloAttackBonus,
             success: isHit,
             kind: 'attack',
             sl: target,

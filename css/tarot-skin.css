@@ -5116,6 +5116,7 @@ html.cpr-dialog-open body {
 .na-floor-status--done { border-color: rgba(61, 220, 151, .45); background: rgba(61, 220, 151, .08); color: var(--ip); }
 .na-floor-body { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .na-floor-desc { margin: 0; font-size: 14px; line-height: 1.55; color: var(--text); overflow-wrap: anywhere; }
+.na-floor-story { margin: 0; font-size: 12px; line-height: 1.5; color: var(--dim); font-style: italic; overflow-wrap: anywhere; }
 .na-floor-chips { display: flex; flex-direction: row; flex-wrap: wrap; gap: 6px; }
 .na-chip {
     display: inline-flex;
@@ -13833,4 +13834,105 @@ body .skill-check-card .skill-check-diff-row.is-fail .dv-result {
  #shopCartContainer .shop-cart-row { gap: 8px; padding: 10px; }
  #shopCartContainer .shop-cart-line { min-width: 0; margin-left: auto; }
  #shopCartContainer .shop-cart-checkout { width: 100%; }
+}
+
+/* ─── Соло: «Боевое чутьё» ─────────────────────────────────────── */
+#combat-formulas .solo-awareness-card .solo-awareness-head {
+ display: flex;
+ align-items: flex-start;
+ justify-content: space-between;
+ gap: 14px;
+ flex-wrap: wrap;
+ margin-bottom: 10px;
+}
+#combat-formulas .solo-awareness-card h3 {
+ margin: 0 0 4px;
+}
+#combat-formulas .solo-awareness-summary {
+ margin: 0;
+ font-family: var(--mono);
+ font-size: 11px;
+ letter-spacing: .03em;
+ color: var(--dim);
+}
+#combat-formulas .solo-awareness-summary strong {
+ color: var(--accent-2);
+}
+#combat-formulas .solo-awareness-summary strong.is-over {
+ color: #ff5c74;
+}
+#combat-formulas .solo-awareness-active {
+ flex: 0 0 auto;
+ padding: 6px 10px;
+ border-left: 2px solid rgba(var(--accent-rgb), .55);
+ background: rgba(var(--accent-rgb), .05);
+ font-family: var(--mono);
+ font-size: 10px;
+ line-height: 1.4;
+ color: var(--dim);
+}
+#combat-formulas .solo-awareness-warning {
+ margin: 0 0 10px;
+ padding: 8px 10px;
+ border: 1px solid rgba(255, 92, 116, .55);
+ background: rgba(255, 92, 116, .08);
+ color: #ff8a9c;
+ font-size: 12px;
+}
+#combat-formulas .solo-awareness-grid {
+ display: grid;
+ grid-template-columns: repeat(2, minmax(0, 1fr));
+ gap: 10px;
+ margin-bottom: 10px;
+}
+#combat-formulas .solo-awareness-row {
+ display: flex;
+ flex-direction: column;
+ gap: 6px;
+ min-width: 0;
+ padding: 10px 12px;
+ border: 1px solid var(--line);
+ border-left: 2px solid rgba(var(--accent-rgb), .45);
+ background: var(--surface-3);
+}
+#combat-formulas .solo-awareness-name {
+ display: flex;
+ flex-direction: column;
+ gap: 3px;
+ font-size: 12px;
+ font-weight: 600;
+ color: var(--text);
+}
+#combat-formulas .solo-awareness-name small {
+ font-weight: 400;
+ font-size: 10.5px;
+ line-height: 1.4;
+ color: var(--dim);
+}
+#combat-formulas .solo-awareness-input {
+ width: 100%;
+ min-width: 0;
+ padding: 7px 9px;
+ border: 1px solid var(--line);
+ border-radius: 0;
+ background: var(--surface-2);
+ color: var(--text);
+ font-family: var(--mono);
+ font-size: 11.5px;
+}
+#combat-formulas .solo-awareness-input:focus {
+ outline: none;
+ border-color: var(--accent);
+ box-shadow: 0 0 0 1px rgba(var(--accent-rgb), .35);
+}
+#combat-formulas .solo-awareness-note {
+ margin: 0;
+ font-size: 11px;
+ line-height: 1.55;
+ color: var(--dim);
+}
+@media (max-width: 760px) {
+ #combat-formulas .solo-awareness-grid {
+ grid-template-columns: minmax(0, 1fr);
+ }
 }
