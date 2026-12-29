@@ -2,14 +2,7 @@ import { RANGES, RANGE_DV } from './range-dv.js';
 
 export class DistanceCalculator {
     constructor() {
-        const distTable = {
-            pistol: RANGE_DV.pistol,
-            smg: RANGE_DV.smg,
-            shotgun: RANGE_DV.shotgun,
-            rifle: RANGE_DV.rifle,
-            sniper: RANGE_DV.sniper,
-            bow: RANGE_DV.bow
-        };
+        const distTable = RANGE_DV;
         const weaponSelect = document.getElementById('weaponDistanceSelect');
         const slider = document.getElementById('distanceSlider');
         const update = () => {
@@ -30,7 +23,7 @@ export class DistanceCalculator {
                 goldenDiv.style.left = `${left}%`;
                 goldenDiv.style.width = `${width}%`;
                 goldenDiv.style.display = 'block';
-                goldenInfo.innerHTML = `✨ Золотая зона: ${RANGES[bestIdx].label} (СЛ = ${minSL})`;
+                goldenInfo.innerHTML = `✨ Золотая зона: ${RANGES[bestIdx].label} <strong>(СЛ ${minSL})</strong>`;
             } else if (goldenDiv) goldenDiv.style.display = 'none';
         };
         weaponSelect.addEventListener('change', update);

@@ -1091,3 +1091,26 @@ css/gameplay/combat-help.css — стили травм, урона, кнопок
 * `js/modules/combat/combat-calculator.js` — уточнена формулировка холодного оружия («половина ОС, округление вверх»).
 * `js/modules/combat/auto-fire.js` — добавлен чекбокс «Холодное (½ ОС, округление вверх)»; для холодного ОС делится на 2 с округлением вверх; строка результата показывает `Броня цели: N → поглощено M; итоговый урон: X ПЗ`.
 * `index.html` — метка чекбокса в блоке «Урон и броня» уточнена.
+
+## Бой: авто-бросок d10 и таро-стилистика вкладки
+
+### Авто-бросок d10 при расчёте атаки
+
+* `js/modules/combat/combat-formulas.js`: добавлен метод `rollD10Field()` — генерирует `1–10`, записывает в `#d10Roll` и на короткое время (480 мс) навешивает класс `is-rolling` для анимации вспышки. Используется и кнопкой `#rollAttackD10`, и `calculateAttack()`: при нажатии «Рассчитать атаку» бросок d10 выполняется автоматически, значение из поля больше не требуется вводить вручную.
+* `index.html`: у поля d10 подпись «d10 · бросок при расчёте» (`.attack-caption`), кнопка ручного броска `#rollAttackD10` сохранена.
+* `combat-formulas.js` и `auto-fire.js`: результаты атаки/автоогня переведены с inline-стилей на классы `.combat-roll-result`, `--hit`/`--miss`, `__head`, `__formula`, `__meta`, `__note`, `__crit`.
+
+### Единая таро-стилистика страницы «Бой»
+
+* `index.html`: карточки «Урон и броня» (`#damageCard`) и «Калькулятор дистанции» (`#distanceCard`) переверстаны на `.field-grid`/`.field`; чекбокс холодного оружия — `.combat-check-row`/`.combat-check`; в калькуляторе дистанции добавлены все 8 категорий оружия, шкала 0–800 м и блоки `.distance-stats` с `#slValue` и `#goldenZoneInfo`.
+* `js/modules/combat/auto-fire.js`: `getHTML()` без inline-стилей — сетка `.auto-fire-grid` (3 колонки), чекбокс `.combat-check`, таблица в `.auto-fire-table-wrap`; все ID (`afRef`, `afSkill`, `afD10`, `afWeaponSelect`, `afDistance`, `afDistanceVal`, `afArmor`, `afColdWeaponCheck`, `autoFireTableBody`, `calcAutoFireBtn`, `autoFireResult`, `#autoFireCard`) сохранены.
+* `js/modules/combat/distance-calculator.js`: `distTable = RANGE_DV` (поддержаны все категории, включая `bow`, `grenade`, `rocket`); подпись золотой зоны выделяет СЛ жирным.
+* `js/modules/combat/combat-formulas.js`: `fillDistanceTable()` строит таблицу из `RANGES`/`RANGE_DV` (единый источник).
+* `css/tarot-skin.css` (финальный слой): добавлен раздел стилей Боя — поля/селекты, чекбоксы `.combat-check` в акцентных цветах темы, range-слайдеры (`#distanceSlider`, `#afDistance`) с квадратным бегунком, `.distance-value`/`.auto-fire-distance-value`, шкала, `.distance-stats`, таблицы `#distanceTable` и `.auto-fire-table`, `.active-row` (перекрыт глобальный оранжевый `.active-row` из `netrunning.css` → акцент темы), результат бросков, анимация `d10RollFlash`, адаптив (3→2→1 колонки).
+
+### Проверка
+
+* `syntax-check.mjs` — 129 файлов, 0 ошибок.
+* `npc-card-probe.mjs` — 9/9, `names-machines-probe.mjs` — 9/9.
+* `test-humanity.mjs` (запуск с аргументами `url 1280 1000 false <prefix>`) — exit 0; геометрия `.attack-*`, `#calcAttackBtn`, карточек `.combat-col-main`/`.combat-col-side` сохранена.
+* CDP-проба: 8 кликов по «Рассчитать атаку» дают разные значения d10 (6 уникальных), `.combat-roll-result` отрисован, ошибок страницы нет.

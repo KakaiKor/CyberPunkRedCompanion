@@ -935,13 +935,14 @@
                     </div>
 
                     <div class="attack-row">
-                        <label>d10:
+                        <label>
+                            <span class="attack-caption">d10 <em>бросок при расчёте</em></span>
                             <div class="d10-wrap">
-                                <input type="number" id="d10Roll" value="5" min="1" max="10">
+                                <input type="number" id="d10Roll" value="5" min="1" max="10" title="Бросается автоматически при расчёте атаки; можно бросить вручную кнопкой справа">
                                 <button type="button" class="roll-d10-btn" id="rollAttackD10" title="Бросить d10"><span data-icon="dice" data-icon-size="14"></span></button>
                             </div>
                         </label>
-                        <label>Модификатор: <input id="modifiers" type="number" value="0" step="1" title="Ситуативные бонусы и штрафы (свет, дым, укрытие)"></label>
+                        <label><span>Модификатор</span><input id="modifiers" type="number" value="0" step="1" title="Ситуативные бонусы и штрафы (свет, дым, укрытие)"></label>
                     </div>
 
                                         <div class="attack-sl-row" id="attackSLRow">
@@ -961,8 +962,8 @@
                                 <!-- ===== УРОН И БРОНЯ ===== -->
                 <div class="card" id="damageCard">
                     <h3>💥 Урон и броня</h3>
-                    <div class="damage-row">
-                        <label>Тип урона:
+                    <div class="damage-row field-grid">
+                        <label class="field"><span>Тип урона</span>
                             <select id="damageDice">
                                 <option value="1d6">1d6</option>
                                 <option value="2d6">2d6</option>
@@ -973,32 +974,54 @@
                                 <option value="8d6">8d6</option>
                             </select>
                         </label>
-                        <label>ОС брони цели:
-                            <input type="number" id="armorInput" type="number" value="11" min="0" step="1">
+                        <label class="field"><span>ОС брони цели</span>
+                            <input type="number" id="armorInput" value="11" min="0" step="1">
                         </label>
-                        <label class="cold-checkbox-label">
-                            <input type="checkbox" id="coldWeaponCheck"> Холодное (½ ОС, округление вверх)
+                    </div>
+                    <div class="combat-check-row">
+                        <label class="cold-checkbox-label combat-check">
+                            <input type="checkbox" id="coldWeaponCheck">
+                            <span class="combat-check-copy">
+                                <strong>Холодное оружие</strong>
+                                <small>игнорирует половину ОС (округление вверх)</small>
+                            </span>
                         </label>
                     </div>
                     <button id="rollDamageBtn" class="cyber-btn"><span data-icon="explosion" data-icon-size="14"></span> Бросить урон</button>
                     <div id="damageResult" class="info-block"></div>
                 </div>
-                <div class="card">
+                <div class="card" id="distanceCard">
                     <h3>📏 Калькулятор дистанции</h3>
-                    <label>Тип оружия: <select id="weaponDistanceSelect">
+                    <label class="field"><span>Тип оружия</span>
+                        <select id="weaponDistanceSelect">
                             <option value="pistol">Пистолет</option>
-                            <option value="smg">ПП</option>
+                            <option value="smg">Пистолет-пулемёт</option>
                             <option value="shotgun">Дробовик</option>
-                            <option value="rifle">Винтовка</option>
-                            <option value="sniper">Снайперская</option>
-                        </select></label>
-                    <div class="distance-slider"><input type="range" id="distanceSlider" min="0" max="800"
-                            value="50"><span id="distanceValue">50</span> м</div>
-                    <div>Модификатор СЛ: <strong id="slValue">—</strong></div>
+                            <option value="rifle">Штурмовая винтовка</option>
+                            <option value="sniper">Снайперская винтовка</option>
+                            <option value="bow">Лук / арбалет</option>
+                            <option value="grenade">Гранатомёт</option>
+                            <option value="rocket">Ракетница</option>
+                        </select>
+                    </label>
+                    <div class="distance-slider">
+                        <input type="range" id="distanceSlider" min="0" max="800" value="50">
+                        <span class="distance-value"><output id="distanceValue">50</output> м</span>
+                    </div>
                     <div class="distance-chart">
                         <div id="goldenZone" class="golden-zone"></div>
                     </div>
-                    <div id="goldenZoneInfo"></div>
+                    <div class="distance-scale"><span>0 м</span><span>800 м</span></div>
+                    <div class="distance-stats">
+                        <div class="distance-stat">
+                            <span>Модификатор СЛ</span>
+                            <strong id="slValue">—</strong>
+                        </div>
+                        <div class="distance-stat distance-stat--golden">
+                            <span>Оптимальная дистанция</span>
+                            <div id="goldenZoneInfo" class="distance-golden-info">—</div>
+                        </div>
+                    </div>
                 </div>
                 </div>
                 <div class="card combat-range-card">

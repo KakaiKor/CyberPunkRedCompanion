@@ -1,7 +1,7 @@
 import { loadCharacter } from '../../storage.js';
 import { rangedWeapons, meleeWeapons } from '../../data.js';
 import { getImplantWeapons, findImplantWeapon } from '../../data/implant-weapons.js';
-import { RANGE_DV } from './range-dv.js';
+import { RANGE_DV, RANGES } from './range-dv.js';
 export class CombatFormulas {
             constructor() {
         // Глобальный доступ для inline-onclick на кнопке 📏 (страховка от потери контекста)
@@ -20,9 +20,7 @@ export class CombatFormulas {
 
         // Кнопка броска d10
         document.getElementById('rollAttackD10')?.addEventListener('click', () => {
-            const d10 = Math.floor(Math.random() * 10) + 1;
-            const input = document.getElementById('d10Roll');
-            if (input) input.value = d10;
+            this.rollD10Field();
         });
 
         // Выбор оружия из инвентаря
@@ -111,9 +109,24 @@ export class CombatFormulas {
         container.innerHTML = html;
     }
 
+    // Бросок d10: обновляет поле и коротко подсвечивает его
+    rollD10Field() {
+        const d10 = Math.floor(Math.random() * 10) + 1;
+        const input = document.getElementById('d10Roll');
+        if (input) {
+            input.value = d10;
+            input.classList.remove('is-rolling');
+            void input.offsetWidth;
+            input.classList.add('is-rolling');
+            setTimeout(() => input.classList.remove('is-rolling'), 480);
+        }
+        return d10;
+    }
+
         calculateAttack() {
     const type = document.getElementById('combatType').value;
-    const roll = parseInt(document.getElementById('d10Roll').value) || 1;
+    // Бросок d10 выполняется автоматически при расчёте атаки
+    const roll = this.rollD10Field();
     const mod = parseInt(document.getElementById('modifiers').value) || 0;
 
     const char = loadCharacter();
@@ -180,21 +193,21 @@ export class CombatFormulas {
         else excessText = ` (в притирку, +${excess})`;
 
         resultHtml = `
-            <div style="color:#39ff14;">
-                <strong>✅ ПОПАДАНИЕ!</strong>${excessText}<br>
-                <span style="font-family:monospace; font-size:0.85em;">${attackDesc} = <strong>${attackValue}</strong></span><br>
-                Против СЛ ${target}<br>
-                <span style="color:#9aa4bf; font-size:0.85em;">→ Переходи к броску урона. Не забудь про ОС брони цели.</span>
+            <div class="combat-roll-result combat-roll-result--hit">
+                <div class="combat-roll-result__head">✅ ПОПАДАНИЕ!${excessText}</div>
+                <div class="combat-roll-result__formula">${attackDesc} = <strong>${attackValue}</strong></div>
+                <div class="combat-roll-result__meta">Против СЛ ${target}</div>
+                <div class="combat-roll-result__note">→ Переходи к броску урона. Не забудь про ОС брони цели.</div>
             </div>
             ${traumaBlock}
         `;
     } else {
         const missBy = Math.abs(excess);
         resultHtml = `
-            <div style="color:#ff9a3c;">
-                <strong>❌ ПРОМАХ</strong> (не хватило ${missBy})<br>
-                <span style="font-family:monospace; font-size:0.85em;">${attackDesc} = <strong>${attackValue}</strong></span><br>
-                Против СЛ ${target}
+            <div class="combat-roll-result combat-roll-result--miss">
+                <div class="combat-roll-result__head">❌ ПРОМАХ <small>(не хватило ${missBy})</small></div>
+                <div class="combat-roll-result__formula">${attackDesc} = <strong>${attackValue}</strong></div>
+                <div class="combat-roll-result__meta">Против СЛ ${target}</div>
             </div>
             ${traumaBlock}
         `;
@@ -550,28 +563,12 @@ getTraumaPenalties(char, attackType = 'ranged') {
         const widget = document.getElementById('distanceWidget');
         if (!widget) return;
 
-        const DISTANCES = [
-            { label: '0–6 м',    max: 6 },
-            { label: '7–12 м',   max: 12 },
-            { label: '13–25 м',  max: 25 },
-            { label: '26–50 м',  max: 50 },
-            { label: '51–100 м', max: 100 },
-            { label: '101–200 м', max: 200 },
-            { label: '201–400 м', max: 400 },
-            { label: '401–800 м', max: 800 }
-        ];
+        const DISTANCES = RANGES.map(r => ({ label: r.label.replace('-', '–') }));
 
-        // Таблица СЛ по категориям оружия (из правил Cyberpunk RED, стр. 174)
-        const SL_TABLE = {
-            pistol:  [13, 15, 20, 25, 30, 30, '—', '—'],
-            smg:     [15, 13, 15, 20, 25, 25, 30, '—'],
-            shotgun: [13, 15, 20, 25, 30, 35, '—', '—'],
-            rifle:   [17, 16, 15, 13, 15, 20, 25, 30],
-            sniper:  [30, 25, 25, 20, 15, 16, 17, 20],
-            bow:     [15, 13, 15, 17, 20, 22, '—', '—'],
-            grenade: [16, 15, 15, 17, 20, 22, 25, '—'],
-            rocket:  [17, 16, 15, 15, 20, 20, 25, 30]
-        };
+        // Таблица СЛ по категориям оружия — единый источник js/modules/combat/range-dv.js
+        const SL_TABLE = Object.fromEntries(
+            Object.entries(RANGE_DV).map(([cat, row]) => [cat, row.map(v => v == null ? '—' : v)])
+        );
 
         const CATEGORY_LABELS = {
             pistol:  'Пистолет / ПП (одиночный)',

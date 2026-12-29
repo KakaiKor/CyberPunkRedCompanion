@@ -12643,3 +12643,654 @@ body .skill-check-card .skill-check-diff-row.is-fail .dv-result {
     #storySceneModal .modal-content.story-scene-modal { width: calc(100vw - 20px); max-width: none; }
 }
 
+
+/* ------------------------------------------------------------
+   БОЙ: калькуляторы атаки, урона, дистанции и автоматический огонь
+   Единая таро-стилистика для всех блоков вкладки «Быстрый бой».
+   ------------------------------------------------------------ */
+#combat-formulas .field > span {
+    font-family: var(--mono);
+    font-size: 9.5px;
+    font-weight: 500;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--faint);
+}
+
+#combat-formulas .card > .field {
+    margin-bottom: 14px;
+}
+
+#combat-formulas .card > .field > select,
+#combat-formulas .card > .field > input {
+    height: 42px;
+}
+
+/* Кнопки основных действий — на всю ширину карточки */
+#combat-formulas #rollDamageBtn,
+#combat-formulas #calcAutoFireBtn {
+    width: 100%;
+    height: 44px;
+    margin: 0;
+    justify-content: center;
+}
+
+#combat-formulas #attackResult:not(:empty),
+#combat-formulas #damageResult:not(:empty),
+#combat-formulas #autoFireResult:not(:empty) {
+    margin-top: 14px;
+}
+
+/* --- Чекбокс «Холодное оружие» --- */
+#combat-formulas .combat-check-row {
+    margin: 0 0 14px;
+}
+
+#combat-formulas .combat-check {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, .025);
+    cursor: pointer;
+    transition: border-color .2s, background .2s;
+}
+
+#combat-formulas .combat-check:hover {
+    border-color: rgba(var(--accent-rgb), .45);
+    background: rgba(var(--accent-rgb), .05);
+}
+
+#combat-formulas .combat-check input[type="checkbox"] {
+    -webkit-appearance: none;
+    appearance: none;
+    display: inline-grid;
+    place-content: center;
+    flex: 0 0 16px;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--line-strong) !important;
+    background: rgba(255, 255, 255, .03) !important;
+    box-shadow: none !important;
+    cursor: pointer;
+}
+
+#combat-formulas .combat-check input[type="checkbox"]::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    background: var(--accent);
+    transform: scale(0);
+    transition: transform .15s var(--ease);
+}
+
+#combat-formulas .combat-check input[type="checkbox"]:checked {
+    border-color: var(--accent) !important;
+}
+
+#combat-formulas .combat-check input[type="checkbox"]:checked::before {
+    transform: scale(1);
+}
+
+#combat-formulas .combat-check-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    line-height: 1.25;
+}
+
+#combat-formulas .combat-check-copy strong {
+    font-family: var(--sans);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0;
+    color: var(--text);
+}
+
+#combat-formulas .combat-check-copy small {
+    font-family: var(--mono);
+    font-size: 9.5px;
+    letter-spacing: .02em;
+    color: var(--faint);
+}
+
+/* --- Урон и броня --- */
+#combat-formulas .damage-row.field-grid {
+    grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+    margin-bottom: 12px;
+}
+
+#combat-formulas .damage-roll-result {
+    margin-top: 14px;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    border-radius: 0;
+    background: rgba(255, 255, 255, .025);
+}
+
+#combat-formulas .damage-roll-formula {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--dim);
+    margin-bottom: 6px;
+}
+
+#combat-formulas .damage-roll-formula strong {
+    color: var(--text);
+}
+
+#combat-formulas .damage-roll-armor {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    line-height: 1.5;
+    color: var(--faint);
+    margin-bottom: 8px;
+}
+
+#combat-formulas .damage-roll-final {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--dim);
+}
+
+#combat-formulas .damage-roll-final strong {
+    color: var(--hp);
+    font-family: var(--display);
+    font-size: 1.35em;
+    letter-spacing: .03em;
+}
+
+#combat-formulas .damage-roll-crit {
+    margin-top: 10px;
+    padding: 8px 12px;
+    border: 1px solid rgba(255, 92, 119, .45);
+    border-radius: 0;
+    background: rgba(255, 92, 119, .08);
+    color: #ffb3c0;
+    font-size: 11.5px;
+}
+
+/* --- Общий блок результата броска --- */
+#combat-formulas .combat-roll-result {
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--line-strong);
+    background: rgba(255, 255, 255, .025);
+    font-size: 12px;
+    line-height: 1.55;
+    color: var(--dim);
+}
+
+#combat-formulas .combat-roll-result--hit {
+    border-left-color: var(--ok);
+    background: rgba(61, 220, 151, .06);
+}
+
+#combat-formulas .combat-roll-result--miss {
+    border-left-color: var(--warn);
+    background: rgba(251, 191, 36, .05);
+}
+
+#combat-formulas .combat-roll-result__head {
+    margin-bottom: 4px;
+    font-family: var(--display);
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    line-height: 1.15;
+}
+
+#combat-formulas .combat-roll-result__head small {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 400;
+    letter-spacing: .02em;
+    text-transform: none;
+    opacity: .85;
+}
+
+#combat-formulas .combat-roll-result--hit .combat-roll-result__head {
+    color: #8ff0c8;
+}
+
+#combat-formulas .combat-roll-result--miss .combat-roll-result__head {
+    color: #fde68a;
+}
+
+#combat-formulas .combat-roll-result__formula {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text);
+    opacity: .85;
+}
+
+#combat-formulas .combat-roll-result__formula strong {
+    color: var(--accent-2);
+}
+
+#combat-formulas .combat-roll-result__meta {
+    font-size: 11.5px;
+    color: var(--dim);
+}
+
+#combat-formulas .combat-roll-result__meta strong {
+    color: var(--hp);
+    font-family: var(--display);
+    font-size: 1.2em;
+}
+
+#combat-formulas .combat-roll-result__note {
+    margin-top: 4px;
+    font-size: 10.5px;
+    font-style: italic;
+    color: var(--faint);
+}
+
+#combat-formulas .combat-roll-result__crit {
+    margin-top: 8px;
+    padding: 6px 10px;
+    border: 1px solid rgba(255, 92, 119, .45);
+    background: rgba(255, 92, 119, .08);
+    color: #ffb3c0;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: .04em;
+}
+
+/* --- Калькулятор дистанции --- */
+#combat-formulas input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 6px;
+    padding: 0;
+    border: 0 !important;
+    background: linear-gradient(90deg, rgba(var(--accent-rgb), .55), rgba(var(--accent-rgb), .16)) !important;
+    box-shadow: none !important;
+    accent-color: var(--accent);
+    cursor: pointer;
+}
+
+#combat-formulas input[type="range"]:focus {
+    box-shadow: none !important;
+}
+
+#combat-formulas input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    border: 2px solid var(--accent);
+    border-radius: 0;
+    background: var(--surface);
+    box-shadow: 0 0 0 4px rgba(var(--accent-rgb), .14);
+    cursor: pointer;
+}
+
+#combat-formulas input[type="range"]::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border: 2px solid var(--accent);
+    border-radius: 0;
+    background: var(--surface);
+    cursor: pointer;
+}
+
+#combat-formulas input[type="range"]::-moz-range-track {
+    height: 6px;
+    background: rgba(var(--accent-rgb), .3);
+}
+
+#combat-formulas .distance-slider {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 12px;
+    margin: 4px 0 12px;
+}
+
+#combat-formulas .distance-slider input[type="range"] {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+}
+
+#combat-formulas .distance-value {
+    flex: 0 0 auto;
+    min-width: 64px;
+    padding: 5px 8px;
+    border: 1px solid rgba(var(--accent-rgb), .3);
+    background: rgba(var(--accent-rgb), .07);
+    color: var(--accent-2);
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    white-space: nowrap;
+}
+
+#combat-formulas .distance-chart {
+    height: 8px;
+    margin: 0 0 14px;
+    border-radius: 0;
+    background: rgba(255, 255, 255, .08);
+    overflow: hidden;
+}
+
+#combat-formulas .golden-zone {
+    min-width: 6px;
+    border-radius: 0;
+    background: linear-gradient(90deg, rgba(var(--accent-rgb), .55), var(--accent));
+    opacity: .9;
+}
+
+#combat-formulas .distance-scale {
+    display: flex;
+    justify-content: space-between;
+    margin: -8px 0 12px;
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: .04em;
+    color: var(--faint);
+}
+
+#combat-formulas .distance-stats {
+    display: grid;
+    grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+    gap: 10px;
+}
+
+#combat-formulas .distance-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-left: 2px solid var(--line-strong);
+    background: rgba(255, 255, 255, .025);
+}
+
+#combat-formulas .distance-stat--golden {
+    border-left-color: var(--accent);
+}
+
+#combat-formulas .distance-stat > span {
+    font-family: var(--mono);
+    font-size: 9px;
+    font-weight: 500;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--faint);
+}
+
+#combat-formulas .distance-stat > strong {
+    font-family: var(--display);
+    font-size: 24px;
+    line-height: 1;
+    color: var(--accent);
+}
+
+#combat-formulas .distance-golden-info {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    line-height: 1.4;
+    color: var(--dim);
+}
+
+#combat-formulas .distance-golden-info strong {
+    color: var(--accent-2);
+}
+
+/* --- Таблица СЛ по дистанциям и таблица автоогня --- */
+#combat-formulas .combat-range-card .table-wrapper,
+#combat-formulas .auto-fire-table-wrap {
+    margin: 0;
+    border: 1px solid var(--line);
+    border-radius: 0;
+    background: var(--surface-3);
+    overflow-x: auto;
+}
+
+#combat-formulas #distanceTable .cyber-table {
+    width: 100%;
+    min-width: 720px;
+    margin: 0;
+    border-collapse: collapse;
+}
+
+#combat-formulas #distanceTable .cyber-table th,
+#combat-formulas #distanceTable .cyber-table td {
+    padding: 9px 8px;
+    text-align: center;
+    white-space: nowrap;
+}
+
+#combat-formulas #distanceTable .cyber-table th:first-child,
+#combat-formulas #distanceTable .cyber-table td:first-child {
+    text-align: left;
+    padding-left: 14px;
+}
+
+#combat-formulas #distanceTable .cyber-table td {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--dim);
+    font-variant-numeric: tabular-nums;
+}
+
+#combat-formulas #distanceTable .cyber-table td:first-child strong {
+    font-family: var(--sans);
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text);
+}
+
+#combat-formulas .combat-range-card > .note {
+    margin: 10px 0 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-family: var(--mono);
+    font-size: 10px;
+    font-style: italic;
+    color: var(--faint);
+}
+
+/* --- Автоматический огонь --- */
+#combat-formulas #autoFireCard h3 {
+    align-items: baseline;
+    gap: 8px;
+}
+
+#combat-formulas .combat-card-sub {
+    font-family: var(--mono);
+    font-size: 9.5px;
+    font-weight: 400;
+    letter-spacing: .08em;
+    color: var(--faint);
+    white-space: nowrap;
+}
+
+#combat-formulas .auto-fire-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+#combat-formulas .auto-fire-grid .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    margin: 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--dim);
+}
+
+#combat-formulas .auto-fire-grid .field input,
+#combat-formulas .auto-fire-grid .field select {
+    width: 100%;
+    height: 42px;
+    min-width: 0;
+}
+
+#combat-formulas .auto-fire-distance > span {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+#combat-formulas .auto-fire-distance-value {
+    display: inline-block;
+    min-width: 38px;
+    padding: 2px 6px;
+    border: 1px solid rgba(var(--accent-rgb), .3);
+    background: rgba(var(--accent-rgb), .07);
+    color: var(--accent-2);
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-align: center;
+}
+
+#combat-formulas .auto-fire-distance input[type="range"] {
+    height: 6px;
+    margin: 15px 0;
+}
+
+#combat-formulas .auto-fire-table-wrap {
+    margin: 14px 0 12px;
+}
+
+#combat-formulas .auto-fire-table {
+    width: 100%;
+    min-width: 680px;
+    margin: 0;
+    border-collapse: collapse;
+}
+
+#combat-formulas .auto-fire-table th,
+#combat-formulas .auto-fire-table td {
+    padding: 9px 10px;
+    text-align: center;
+    white-space: nowrap;
+}
+
+#combat-formulas .auto-fire-table th:first-child,
+#combat-formulas .auto-fire-table td:first-child {
+    text-align: left;
+    padding-left: 14px;
+}
+
+#combat-formulas .auto-fire-table td {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--dim);
+    font-variant-numeric: tabular-nums;
+}
+
+#combat-formulas .auto-fire-table td:first-child strong {
+    font-family: var(--sans);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+    white-space: normal;
+}
+
+#combat-formulas .auto-fire-table tr.active-row {
+    background-color: transparent;
+    border-left: 0;
+    box-shadow: none;
+}
+
+#combat-formulas .auto-fire-table tr.active-row td {
+    background: rgba(var(--accent-rgb), .10);
+    color: var(--accent-2);
+}
+
+#combat-formulas .auto-fire-table tr.active-row td:first-child strong {
+    color: var(--accent-2);
+}
+
+#combat-formulas .auto-fire-table tr.active-row td:first-child {
+    box-shadow: inset 2px 0 0 var(--accent);
+}
+
+#combat-formulas .auto-fire-table-wrap .note {
+    margin: 0;
+    padding: 9px 14px;
+    border-top: 1px solid var(--line);
+    background: rgba(255, 255, 255, .015);
+    font-family: var(--mono);
+    font-size: 10px;
+    font-style: italic;
+    color: var(--faint);
+}
+
+/* --- d10: подпись и подсветка броска --- */
+#combat-formulas .attack-caption {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+}
+
+#combat-formulas .attack-caption em {
+    font-family: var(--mono);
+    font-size: 9px;
+    font-style: normal;
+    font-weight: 500;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--faint);
+}
+
+@keyframes d10RollFlash {
+    0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(var(--accent-rgb), .45); }
+    40% { transform: scale(1.06); }
+    100% { transform: scale(1); box-shadow: 0 0 0 8px rgba(var(--accent-rgb), 0); }
+}
+
+#combat-formulas .d10-wrap input.is-rolling {
+    border-color: var(--accent) !important;
+    color: var(--accent) !important;
+    font-weight: 700;
+    animation: d10RollFlash .46s var(--ease);
+}
+
+/* --- Адаптив --- */
+@media (max-width: 720px) {
+    #combat-formulas .auto-fire-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    #combat-formulas .distance-stats {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 520px) {
+    #combat-formulas .auto-fire-grid,
+    #combat-formulas .damage-row.field-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    #combat-formulas .distance-slider {
+        flex-wrap: wrap;
+    }
+    #combat-formulas .distance-value {
+        margin-left: auto;
+    }
+}

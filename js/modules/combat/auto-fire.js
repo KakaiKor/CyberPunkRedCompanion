@@ -51,12 +51,12 @@ export class AutoFireUI {
 
     getHTML() {
         return `
-            <h3>🔥 Автоматический огонь (все виды оружия)</h3>
+            <h3>🔥 Автоматический огонь <span class="combat-card-sub">все виды оружия</span></h3>
             <div class="auto-fire-form">
-                <div class="form-row" style="display: flex; gap: 15px; flex-wrap: wrap; margin-bottom: 15px;">
-                    <label>РЕФ атакующего: <input type="number" id="afRef" value="6" min="2" max="10" step="1"></label>
-                    <label>Навык «Автоогонь»: <input type="number" id="afSkill" value="6" min="0" max="10" step="1"></label>
-                    <label>Бросок d10: 
+                <div class="auto-fire-grid">
+                    <label class="field"><span>РЕФ атакующего</span><input type="number" id="afRef" value="6" min="2" max="10" step="1"></label>
+                    <label class="field"><span>Навык «Автоогонь»</span><input type="number" id="afSkill" value="6" min="0" max="10" step="1"></label>
+                    <label class="field"><span>Бросок d10</span>
                         <select id="afD10">
                             <option value="0">🎲 Автоматический</option>
                             <option value="1">1</option><option value="2">2</option><option value="3">3</option>
@@ -65,24 +65,30 @@ export class AutoFireUI {
                             <option value="10">10</option>
                         </select>
                     </label>
-                </div>
-                <div class="form-row" style="display: flex; gap: 15px; flex-wrap: wrap; margin-bottom: 15px;">
-                    <label>Оружие:
+                    <label class="field auto-fire-weapon"><span>Оружие</span>
                         <select id="afWeaponSelect"></select>
                     </label>
-                    <label>Дистанция (м):
+                    <label class="field auto-fire-distance"><span>Дистанция, м <output id="afDistanceVal" class="auto-fire-distance-value">25</output></span>
                         <input type="range" id="afDistance" min="0" max="100" value="25" step="1">
-                        <span id="afDistanceVal">25</span>
                     </label>
-                    <label>ОС брони цели: <input type="number" id="afArmor" value="11" min="0" step="1"></label>
-                    <label><input type="checkbox" id="afColdWeaponCheck"> Холодное (½ ОС, округление вверх)</label>
+                    <label class="field"><span>ОС брони цели</span><input type="number" id="afArmor" value="11" min="0" step="1"></label>
+                </div>
+
+                <div class="combat-check-row">
+                    <label class="combat-check">
+                        <input type="checkbox" id="afColdWeaponCheck">
+                        <span class="combat-check-copy">
+                            <strong>Холодное оружие</strong>
+                            <small>игнорирует половину ОС (округление вверх)</small>
+                        </span>
+                    </label>
                 </div>
 
                 <!-- Таблица СЛ для автоогня (динамическая) -->
-                <div style="margin: 15px 0; overflow-x: auto;">
-                    <table class="cyber-table" style="min-width: 400px;">
+                <div class="auto-fire-table-wrap">
+                    <table class="cyber-table auto-fire-table">
                         <thead>
-                            <tr><th>Оружие / категория</th><th>0-6 м</th><th>7-12 м</th><th>13-25 м</th><th>26-50 м</th><th>51-100 м</th><th>Текущая СЛ</th><th>Множитель</th></tr>
+                            <tr><th>Оружие / категория</th><th>0–6 м</th><th>7–12 м</th><th>13–25 м</th><th>26–50 м</th><th>51–100 м</th><th>Текущая СЛ</th><th>Множитель</th></tr>
                         </thead>
                         <tbody id="autoFireTableBody">
                             <!-- строки будут добавлены динамически -->
@@ -91,8 +97,8 @@ export class AutoFireUI {
                     <p class="note">* Значения СЛ для автоматического огня (стр. 173 Core Rulebook).</p>
                 </div>
 
-                <button id="calcAutoFireBtn" class="cyber-btn">🎲 Открыть огонь</button>
-                <div id="autoFireResult" class="info-block" style="margin-top: 10px;"></div>
+                <button id="calcAutoFireBtn" class="cyber-btn"><span data-icon="explosion" data-icon-size="14"></span> Открыть огонь</button>
+                <div id="autoFireResult" class="info-block"></div>
             </div>
         `;
     }
@@ -229,11 +235,11 @@ export class AutoFireUI {
         let resultHtml = '';
         if (!isHit) {
             resultHtml = `
-                <div style="color:#ff9a3c;">
-                    <strong>❌ ПРОМАХ!</strong><br>
-                    Оружие: ${selectedWeapon.name}<br>
-                    Бросок: ${ref} (РЕФ) + ${skill} (Автоогонь) + ${d10} = ${attackRoll}<br>
-                    СЛ: ${sl} (дистанция ${distance} м)
+                <div class="combat-roll-result combat-roll-result--miss">
+                    <div class="combat-roll-result__head">❌ ПРОМАХ!</div>
+                    <div class="combat-roll-result__meta">Оружие: ${selectedWeapon.name}</div>
+                    <div class="combat-roll-result__formula">Бросок: ${ref} (РЕФ) + ${skill} (Автоогонь) + ${d10} = ${attackRoll}</div>
+                    <div class="combat-roll-result__meta">СЛ: ${sl} (дистанция ${distance} м)</div>
                 </div>
             `;
         } else {
@@ -245,14 +251,14 @@ export class AutoFireUI {
             let finalDamage = Math.max(0, rawDamage - armor);
             const isCritical = (r1 === 6 && r2 === 6);
             resultHtml = `
-                <div style="color:#00ffcc;">
-                    <strong>✅ ПОПАДАНИЕ!</strong><br>
-                    Оружие: ${selectedWeapon.name} (множитель ×${multiplier})<br>
-                    Бросок: ${ref}+${skill}+${d10} = ${attackRoll}<br>
-                    СЛ: ${sl}, превышение: ${excess} (ограничено ×${multiplier} → ${effectiveExcess})<br>
-                    Урон 2d6: [${r1},${r2}] = ${damageRoll} × ${effectiveExcess} = ${rawDamage}<br>
-                    Броня цели: ${armorOriginal} → поглощено ${Math.min(rawDamage, armor)}; итоговый урон: <strong>${finalDamage} ПЗ</strong><br>
-                    ${isCritical ? '<span style="color:#ff3c5f;">💥 КРИТИЧЕСКАЯ ТРАВМА! (две шестёрки)</span>' : ''}
+                <div class="combat-roll-result combat-roll-result--hit">
+                    <div class="combat-roll-result__head">✅ ПОПАДАНИЕ!</div>
+                    <div class="combat-roll-result__meta">Оружие: ${selectedWeapon.name} (множитель ×${multiplier})</div>
+                    <div class="combat-roll-result__formula">Бросок: ${ref}+${skill}+${d10} = ${attackRoll}</div>
+                    <div class="combat-roll-result__meta">СЛ: ${sl}, превышение: ${excess} (ограничено ×${multiplier} → ${effectiveExcess})</div>
+                    <div class="combat-roll-result__formula">Урон 2d6: [${r1},${r2}] = ${damageRoll} × ${effectiveExcess} = ${rawDamage}</div>
+                    <div class="combat-roll-result__meta">Броня цели: ${armorOriginal} → поглощено ${Math.min(rawDamage, armor)}; итоговый урон: <strong>${finalDamage} ПЗ</strong></div>
+                    ${isCritical ? '<div class="combat-roll-result__crit">💥 КРИТИЧЕСКАЯ ТРАВМА! (две шестёрки)</div>' : ''}
                 </div>
             `;
         }
