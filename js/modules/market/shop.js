@@ -395,9 +395,15 @@ export class ShopUI {
         const headIcon = group ? group.icon : category.icon;
         const lockedTitle = requirementsLocked ? ` title="Сначала установите: ${esc(missingRequirements.join(', '))}"` : '';
         const buyControls = this.renderCardBuyControls(item, payload, owned, requirementsLocked, categoryId, ammoUnit);
+        const inCart = Boolean(this.getCartEntry(`${categoryId}::${item.name}`));
+        const toggleDisabled = owned || requirementsLocked;
+        const toggleTitle = owned ? 'Куплено' : requirementsLocked ? 'Заблокировано' : inCart ? 'В корзине' : 'Добавить в корзину';
         return `
-            <article class="shop-item-card${requirementsLocked ? ' is-locked' : ''}${owned ? ' is-owned' : ''}" data-price="${priceCat.key}" data-item="${payload}"${lockedTitle}>
+            <article class="shop-item-card${requirementsLocked ? ' is-locked' : ''}${owned ? ' is-owned' : ''}${inCart ? ' is-selected' : ''}" data-price="${priceCat.key}" data-item="${payload}"${lockedTitle}>
                 <div class="shop-card-head">
+                    <label class="shop-card-check${toggleDisabled ? ' is-disabled' : ''}" title="${toggleTitle}">
+                        <input type="checkbox" class="cart-toggle" data-item="${payload}"${inCart ? ' checked' : ''}${toggleDisabled ? ' disabled' : ''} aria-label="Добавить в корзину: ${esc(item.name)}">
+                    </label>
                     <span class="shop-card-cat">${icon(headIcon, { size: 12, className: 'icon' })} ${esc(headLabel)}</span>
                     <span class="item-price">${fmtMoney(priceValue)} <small>eb</small></span>
                 </div>
@@ -439,8 +445,8 @@ export class ShopUI {
         this.container.querySelectorAll('.cart-toggle').forEach(cb => {
             cb.addEventListener('change', () => {
                 const itemData = JSON.parse(cb.dataset.item);
-                const row = cb.closest('.shop-buy-row');
-                const input = row ? row.querySelector('.shop-qty-input') : null;
+                const card = cb.closest('.shop-item-card');
+                const input = card ? card.querySelector('.shop-buy-row .shop-qty-input') : null;
                 if (cb.checked) {
                     this.addToCart(itemData, input ? input.value : 1);
                 } else {
@@ -495,20 +501,14 @@ export class ShopUI {
         const defaultQty = isPack10 ? 10 : 1;
         const step = isPack10 ? 10 : 1;
         const currentQty = entry ? entry.qty : defaultQty;
-        const label = owned ? 'Куплено' : requirementsLocked ? 'Заблокировано' : (entry ? 'Выбрано' : 'Выбрать');
-        const stepper = qtyEditable ? `
-            <div class="shop-qty" data-qty-widget>
-                <button type="button" class="shop-qty-btn" data-qty-step="-${step}" aria-label="Меньше">−</button>
-                <input type="number" class="shop-qty-input" value="${currentQty}" min="${step}" step="${step}" aria-label="Количество" inputmode="numeric">
-                <button type="button" class="shop-qty-btn" data-qty-step="${step}" aria-label="Больше">+</button>
-            </div>` : '';
+        if (!qtyEditable) return '';
         return `
             <div class="shop-buy-row">
-                ${stepper}
-                <label class="shop-select${disabled ? ' is-disabled' : ''}${entry ? ' is-selected' : ''}">
-                    <input type="checkbox" class="cart-toggle" data-item="${payload}"${entry ? ' checked' : ''}${disabled ? ' disabled' : ''}>
-                    <span class="shop-select-label">${label}</span>
-                </label>
+                <div class="shop-qty" data-qty-widget>
+                    <button type="button" class="shop-qty-btn" data-qty-step="-${step}" aria-label="Меньше">−</button>
+                    <input type="number" class="shop-qty-input" value="${currentQty}" min="${step}" step="${step}" aria-label="Количество" inputmode="numeric">
+                    <button type="button" class="shop-qty-btn" data-qty-step="${step}" aria-label="Больше">+</button>
+                </div>
             </div>`;
     }
 

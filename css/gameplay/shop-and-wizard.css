@@ -1857,47 +1857,28 @@ body.cyberpunk-theme .shop-cart-head h4 { color: #39ff14; }
 body.cyberpunk-theme .shop-cart-line,
 body.cyberpunk-theme .shop-cart-total strong { color: #39ff14; }
 
-/* Чекбокс выбора товара вместо кнопки «В корзину» */
-.shop-select {
+/* Чекбокс без надписи в левом верхнем углу карточки товара */
+.shop-card-check {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 7px;
-    flex: 1 1 auto;
-    min-height: 34px;
-    padding: 6px 10px;
-    background: #0f1219;
-    border: 1px solid #2a3342;
-    border-radius: 8px;
-    color: #cfd6e6;
-    font-size: .85rem;
-    font-weight: 600;
+    flex: 0 0 auto;
+    width: 22px;
+    height: 22px;
     cursor: pointer;
-    user-select: none;
-    transition: border-color .15s ease, color .15s ease, background .15s ease;
 }
-.shop-select:hover {
-    border-color: #ff9a3c;
-    color: #fff;
-}
-.shop-select input[type="checkbox"] {
-    width: 16px;
-    height: 16px;
+.shop-card-check input[type="checkbox"] {
+    width: 17px;
+    height: 17px;
     margin: 0;
     accent-color: #ff3c5f;
     cursor: pointer;
 }
-.shop-select.is-selected {
-    border-color: #ff9a3c;
-    background: rgba(255, 154, 60, .1);
-    color: #ffb066;
-}
-.shop-select.is-disabled {
-    opacity: .55;
-    cursor: not-allowed;
-}
-.shop-select.is-disabled input[type="checkbox"] {
-    cursor: not-allowed;
+.shop-card-check.is-disabled { opacity: .5; }
+.shop-card-check.is-disabled input[type="checkbox"] { cursor: not-allowed; }
+.shop-container .shop-item-card.is-selected {
+    border-color: rgba(255, 154, 60, .65);
+    box-shadow: inset 0 0 0 1px rgba(255, 154, 60, .25);
 }
 
 /* Пустая корзина в отдельной вкладке */
@@ -1946,10 +1927,9 @@ body.cyberpunk-theme .shop-cart-total strong { color: #39ff14; }
 }
 .market-cart-tab-count.is-empty { display: none; }
 body.cyberpunk-theme .market-cart-tab-count { background: #39ff14; color: #0a0c12; }
-body.cyberpunk-theme .shop-select:hover,
-body.cyberpunk-theme .shop-select.is-selected {
-    border-color: #39ff14;
-    color: #39ff14;
+body.cyberpunk-theme .shop-card-check input[type="checkbox"] { accent-color: #39ff14; }
+body.cyberpunk-theme .shop-container .shop-item-card.is-selected {
+    border-color: rgba(57, 255, 20, .65);
+    box-shadow: inset 0 0 0 1px rgba(57, 255, 20, .22);
 }
-body.cyberpunk-theme .shop-select input[type="checkbox"] { accent-color: #39ff14; }
 body.cyberpunk-theme .shop-cart-empty strong { color: #39ff14; }

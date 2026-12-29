@@ -22,21 +22,23 @@ export class TabManager {
     }
     initSubTabs() {
         document.querySelectorAll('.main-pane').forEach(container => {
-            const btns = container.querySelectorAll('.sub-tab-btn');
-            const panes = container.querySelectorAll('.sub-pane');
-            btns.forEach(btn => btn.addEventListener('click', () => {
+            container.querySelectorAll('.sub-tab-btn').forEach(btn => btn.addEventListener('click', () => {
                 const targetId = btn.dataset.sub;
                 const targetPane = container.querySelector(`#${targetId}`);
                 if (!targetPane) {
                     console.warn(`Подпанель с id="${targetId}" не найдена в`, container);
                     return;
                 }
-                btns.forEach(b => b.classList.remove('active'));
-                panes.forEach(p => p.classList.remove('active'));
+                // Запрашиваем списки заново: подвкладки/панели могут добавляться динамически.
+                container.querySelectorAll('.sub-tab-btn').forEach(b => b.classList.remove('active'));
+                container.querySelectorAll('.sub-pane').forEach(p => p.classList.remove('active'));
                 btn.classList.add('active');
                 targetPane.classList.add('active');
                 if (targetId === 'market-shop' && window.shopUI && typeof window.shopUI.render === 'function') {
                     window.shopUI.render();
+                }
+                if (targetId === 'market-cart' && window.shopUI && typeof window.shopUI.renderCartPanel === 'function') {
+                    window.shopUI.renderCartPanel();
                 }
                 if (targetId === 'char-inventory' && window.inventoryUI && typeof window.inventoryUI.render === 'function') {
                     window.inventoryUI.render();
