@@ -4734,6 +4734,15 @@ html.cpr-dialog-open body {
     color: var(--text);
 }
 .nr-empty p { margin: 4px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--dim); }
+.nr-empty p strong {
+    display: inline;
+    font-family: inherit;
+    font-size: inherit;
+    font-weight: 700;
+    letter-spacing: normal;
+    text-transform: none;
+    color: var(--text);
+}
 
 .nr-add-row {
     display: flex;
@@ -13293,4 +13302,33 @@ body .skill-check-card .skill-check-diff-row.is-fail .dv-result {
     #combat-formulas .distance-value {
         margin-left: auto;
     }
+}
+
+/* ===== Рынок: купленные программы и кибердеки; нетраннер ===== */
+#shopContainer .item-owned-badge {
+ display: inline-flex; align-items: center; gap: 4px;
+ font-family: var(--mono); font-size: 9px; letter-spacing: .06em; text-transform: uppercase;
+ color: var(--ok);
+}
+#shopContainer .item-owned-badge .cpr-icon { color: var(--ok); }
+#shopContainer .shop-item-card.is-owned { border-color: rgba(61, 220, 151, .28); }
+#shopContainer .shop-item-card.is-owned::before { background: var(--ok); box-shadow: 0 0 12px rgba(61, 220, 151, .4); }
+#shopContainer .shop-item-card.is-owned:hover { transform: none; }
+
+.nr-empty--deck-missing { align-items: flex-start; }
+.nr-empty-actions { margin-top: 10px; }
+.nr-deck-card {
+ display: flex; flex-direction: column; gap: 3px;
+ padding: 10px 12px; margin-bottom: 10px;
+ border: 1px solid var(--line); background: rgba(255, 255, 255, .025);
+}
+.nr-deck-card strong { font-family: var(--display); font-size: 15px; color: var(--text); }
+.nr-deck-card span { font-size: 11.5px; color: var(--dim); }
+.nr-deck-select-label {
+ display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px;
+ font-family: var(--mono); font-size: 9.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--faint);
+}
+.nr-deck-select-label select {
+ width: 100%; padding: 7px 9px; font-family: var(--body); font-size: 12.5px;
+ color: var(--text); background: rgba(0, 0, 0, .35); border: 1px solid var(--line);
 }

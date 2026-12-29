@@ -283,6 +283,36 @@ _escHtml(str) {
         if (current) select.value = current;
     }
 
+    // ─── Поиск записи оружия по имени ─────────────────────────
+    findWeaponRecord(weaponName, char = loadCharacter()) {
+        if (!weaponName || weaponName === '__manual__') return null;
+        const ranged = rangedWeapons.find(w => w.name === weaponName);
+        const melee = meleeWeapons.find(w => w.name === weaponName);
+        const implanted = !ranged && !melee && char && ((char.cyberware || []).includes(weaponName))
+            ? findImplantWeapon(weaponName)
+            : null;
+        const weapon = ranged || melee || implanted;
+        if (!weapon) return null;
+        return { weapon, ranged: Boolean(ranged), isImplant: Boolean(implanted) };
+    }
+
+    // ─── Подстановка урона в селект карточки «Урон и броня» ───
+    syncDamageDice(dmg) {
+        if (!dmg) return false;
+        const dice = String(dmg).trim().toLowerCase();
+        if (!/^\d+d\d+$/.test(dice)) return false;
+        const select = document.getElementById('damageDice');
+        if (!select) return false;
+        if (![...select.options].some(o => o.value === dice)) {
+            const opt = document.createElement('option');
+            opt.value = dice;
+            opt.textContent = dice;
+            select.appendChild(opt);
+        }
+        select.value = dice;
+        return true;
+    }
+
     // ─── Применение оружия к полям ────────────────────────────
     applyWeapon(weaponName) {
         if (!weaponName || weaponName === '__manual__') return;
@@ -291,17 +321,12 @@ _escHtml(str) {
         if (!char) return;
 
         // Ищем оружие в справочниках, затем среди установленных киберимплантов
-        const ranged = rangedWeapons.find(w => w.name === weaponName);
-        const melee = meleeWeapons.find(w => w.name === weaponName);
-        const implanted = !ranged && !melee && ((char.cyberware || []).includes(weaponName))
-            ? findImplantWeapon(weaponName)
-            : null;
-        const weapon = ranged || melee || implanted;
-
-        if (!weapon) {
+        const found = this.findWeaponRecord(weaponName, char);
+        if (!found) {
             // Не найдено — возможно, добавлено вручную
             return;
         }
+        const { weapon, ranged } = found;
 
         // Определяем тип атаки
         const typeSelect = document.getElementById('combatType');
@@ -336,6 +361,9 @@ _escHtml(str) {
 
             this.showWeaponHint(`Навык: ${skillKey} (уровень ${skillLevel}). Урон: ${weapon.dmg}.`);
         }
+
+        // Подставляем урон выбранного оружия в карточку «Урон и броня»
+        this.syncDamageDice(weapon.dmg);
 
         // Обновляем СЛ если есть подходящее поле
         this.suggestSL(weaponName, ranged);
@@ -518,7 +546,22 @@ getTraumaPenalties(char, attackType = 'ranged') {
         const names = traumas.map(t => t.name).join(', ');
         traumaHint = ` 🩹 Травмы: ${names}.`;
     }
-        this.showWeaponHint(`📥 Загружено из карточки: РЕФ ${ref}, ЛВК ${dex}.`);
+        // Если в селекте уже выбрано оружие — сохраняем информацию о его уроне
+        const selectedName = document.getElementById('attackWeaponSelect')?.value || '';
+        const selected = this.findWeaponRecord(selectedName, char);
+        let weaponHint = '';
+        if (selected) {
+            this.syncDamageDice(selected.weapon.dmg);
+            const skillKey = selected.ranged
+                ? selected.weapon.skill
+                : this.mapMeleeToSkill(selected.weapon);
+            const skillLevel = this.findSkillLevel(char, skillKey);
+            weaponHint = ` Выбранное оружие: ${selectedName} — Урон: ${selected.weapon.dmg}${selected.ranged && selected.weapon.mag ? `, магазин: ${selected.weapon.mag}` : ''}.`;
+            // Для сохранённого выбора также обновим навык под конкретное оружие
+            const skillInput = document.getElementById(selected.ranged ? 'rangedSkill' : 'meleeSkill');
+            if (skillInput) skillInput.value = skillLevel;
+        }
+        this.showWeaponHint(`📥 Загружено из карточки: РЕФ ${ref}, ЛВК ${dex}.${weaponHint}${traumaHint}`);
     }
 
     // ─── Показать подсказку под полями ────────────────────────

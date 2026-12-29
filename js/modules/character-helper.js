@@ -544,10 +544,7 @@ ${penaltyDisplay}
 
     // === ДЛЯ НЕТРАННЕРА: создаём кибердеку и интерфейс, если их нет ===
     if (char.role === "Нетраннер") {
-        if (!char.cyberdeck) {
-            char.cyberdeck = { slots: 7, programs: [] };
-            saveCharacter(char);
-        }
+        // Кибердека не выдаётся автоматически — её нужно купить на рынке.
         if (char.interfaceRank === undefined) {
             char.interfaceRank = char.roleRank || 4;
             saveCharacter(char);

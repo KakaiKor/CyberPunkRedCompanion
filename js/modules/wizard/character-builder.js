@@ -1876,7 +1876,11 @@ export class CharacterBuilder {
         Object.assign(char, stats);
 
         if (this.state.role === 'Нетраннер') {
-            char.cyberdeck = char.cyberdeck || { slots: 7, programs: [] };
+            // Кибердека и программы покупаются на рынке (Рынок → Нетраннинг).
+            char.cyberdeck = null;
+            char.cyberdecks = [];
+            char.netPrograms = [];
+            char.activeCyberdeckId = null;
             char.interfaceRank = this.state.roleRank || 4;
         } else {
             char.interfaceRank = 0;

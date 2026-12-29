@@ -7,13 +7,31 @@ import { installCyberware, removeCyberwareAt, getImplantRecord, getImplantHumani
 import { getRequirements, getMissingRequirements, getInstalledDependents } from '../../data/cyberware-requirements.js';
 import { renderHumanityTherapyPanel, attachTherapyPanel } from '../therapy.js';
 import { topUpMoney } from './money-dialog.js';
+import { programs as netPrograms } from '../../data/net-programs.js';
+import { cyberdecks as netDecks } from '../../data/net-decks.js';
+import {
+    migrateNetrunningState,
+    findProgramRecord,
+    findCyberdeckRecord,
+    addOwnedProgram,
+    addOwnedDeck,
+    ownsProgram,
+    ownsDeck
+} from '../netrunning-store.js';
 
 const ESC_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, ch => ESC_MAP[ch]);
 const fmtMoney = (value) => Number(value || 0).toLocaleString('ru-RU');
 
 // Категории магазина, которые показываем сгруппированными
-const SHOP_GROUP_FIELDS = { weapons: 'group', cyberware: 'type', gear: 'category' };
+const SHOP_GROUP_FIELDS = { weapons: 'group', cyberware: 'type', gear: 'category', netrunning: 'shopGroup' };
+const NETRUNNING_GROUP_ORDER = ['Кибердеки', 'Атакующие программы', 'Защитные программы', 'Усиливающие программы', 'Чёрный лёд'];
+const NETRUNNING_PROGRAM_GROUPS = {
+    'атакующая': 'Атакующие программы',
+    'защитная': 'Защитные программы',
+    'усиливающая': 'Усиливающие программы',
+    'чёрный лёд': 'Чёрный лёд'
+};
 const WEAPONS_GROUP_ORDER = ['Огнестрельное', 'Холодное'];
 const CYBERWARE_GROUP_ORDER = ['стилевые', 'нейро', 'оптика', 'аудио', 'внутренние', 'внешние', 'конечности', 'боргирование'];
 const GEAR_GROUP_ORDER = [
@@ -52,7 +70,13 @@ const SHOP_GROUP_META = {
     'Личное': { icon: 'user', hint: 'Гигиена и уход' },
     'Ограничение': { icon: 'lock', hint: 'Наручники и фиксация' },
     'Развлечения': { icon: 'gamepad', hint: 'Музыка и досуг' },
-    'Разное': { icon: 'briefcase', hint: 'Прочие предметы' }
+    'Разное': { icon: 'briefcase', hint: 'Прочие предметы' },
+    // Нетраннинг
+    'Кибердеки': { icon: 'cpu', hint: 'Кибердеки со слотами под программы' },
+    'Атакующие программы': { icon: 'crosshair', hint: 'Наносят урон программам и нетраннерам' },
+    'Защитные программы': { icon: 'shield', hint: 'Защищают кибердеку и мозг нетраннера' },
+    'Усиливающие программы': { icon: 'sparkles', hint: 'Дают бонусы к сетевым действиям' },
+    'Чёрный лёд': { icon: 'skull', hint: 'Занимают 2 слота кибердеки' }
 };
 
 export class ShopUI {
@@ -63,7 +87,8 @@ export class ShopUI {
             { id: 'weapons', name: 'Оружие', icon: 'pistol', items: [...rangedWeapons, ...meleeWeapons] },
             { id: 'armor', name: 'Броня', icon: 'shield', items: armors },
             { id: 'cyberware', name: 'Киберимпланты', icon: 'cpu', items: detailedCyberware },
-            { id: 'gear', name: 'Снаряжение', icon: 'briefcase', items: gearItems },
+            { id: 'gear', name: 'Снаряжение', icon: 'briefcase', items: gearItems.filter(i => i.name !== 'Кибердека') },
+            { id: 'netrunning', name: 'Нетраннинг', icon: 'cpu', items: [...netDecks.map(d => ({ ...d, shopGroup: 'Кибердеки' })), ...netPrograms.map(p => ({ ...p, shopGroup: NETRUNNING_PROGRAM_GROUPS[String(p.type || '').toLowerCase()] || 'Атакующие программы' }))] },
             { id: 'ammo', name: 'Боеприпасы', icon: 'target', items: ammoTypes },
             { id: 'attachments', name: 'Приспособления', icon: 'wrench', items: weaponAttachments }
         ];
@@ -194,7 +219,9 @@ export class ShopUI {
         const field = SHOP_GROUP_FIELDS[this.activeCategory];
         const order = this.activeCategory === 'weapons'
             ? WEAPONS_GROUP_ORDER
-            : this.activeCategory === 'cyberware' ? CYBERWARE_GROUP_ORDER : GEAR_GROUP_ORDER;
+            : this.activeCategory === 'cyberware'
+                ? CYBERWARE_GROUP_ORDER
+                : this.activeCategory === 'netrunning' ? NETRUNNING_GROUP_ORDER : GEAR_GROUP_ORDER;
         const map = new Map();
         for (const item of items) {
             const raw = this.activeCategory === 'weapons'
@@ -293,6 +320,29 @@ export class ShopUI {
             detailsHtml += `<div class="item-desc">${fmtMoney(priceValue)} eb за 10 шт.</div>`;
         } else if (categoryId === 'attachments') {
             detailsHtml = `<div class="item-details">${esc(item.effect)}</div>`;
+        } else if (categoryId === 'netrunning') {
+            if (findCyberdeckRecord(item.id || item.name)) {
+                detailsHtml = `<div class="item-details">${esc(item.slots)} слотов под программы · кибердека</div>`;
+                if (item.effect) detailsHtml += `<div class="item-desc">${esc(item.effect)}</div>`;
+            } else {
+                const parts = [String(item.type || 'программа')];
+                if (item.atk) parts.push(`АТК ${item.atk}`);
+                if (item.def) parts.push(`ЗАЩ ${item.def}`);
+                if (item.hp) parts.push(`ЦЕЛ ${item.hp}`);
+                if (item.damage && item.damage !== '0') parts.push(`УРОН ${item.damage}`);
+                const slotCost = String(item.type || '').toLowerCase().includes('лёд') ? 2 : 1;
+                parts.push(`${slotCost} слот${slotCost > 1 ? 'а' : ''}`);
+                detailsHtml = `<div class="item-details">${esc(parts.join(' • '))}</div>`;
+                if (item.effect) detailsHtml += `<div class="item-desc">${esc(item.effect.substring(0, 110))}${item.effect.length > 110 ? '…' : ''}</div>`;
+            }
+        }
+        let owned = false;
+        if (categoryId === 'netrunning') {
+            const char = this.getCharacter();
+            migrateNetrunningState(char);
+            owned = findCyberdeckRecord(item.id || item.name)
+                ? ownsDeck(char, item.id || item.name)
+                : ownsProgram(char, item.name);
         }
         const priceCat = this.getPriceCategory(priceValue);
         const needsFixer = priceValue > 100;
@@ -300,8 +350,9 @@ export class ShopUI {
         const headLabel = group ? group.label : category.name;
         const headIcon = group ? group.icon : category.icon;
         const lockedTitle = requirementsLocked ? ` title="Сначала установите: ${esc(missingRequirements.join(', '))}"` : '';
+        const disabled = requirementsLocked || owned;
         return `
-            <article class="shop-item-card${requirementsLocked ? ' is-locked' : ''}" data-price="${priceCat.key}" data-item="${payload}"${lockedTitle}>
+            <article class="shop-item-card${requirementsLocked ? ' is-locked' : ''}${owned ? ' is-owned' : ''}" data-price="${priceCat.key}" data-item="${payload}"${lockedTitle}>
                 <div class="shop-card-head">
                     <span class="shop-card-cat">${icon(headIcon, { size: 12, className: 'icon' })} ${esc(headLabel)}</span>
                     <span class="item-price">${fmtMoney(priceValue)} <small>eb</small></span>
@@ -309,12 +360,15 @@ export class ShopUI {
                 <h4 class="item-name">${esc(item.name)}</h4>
                 <div class="item-price-row">
                     <span class="item-category ${priceCat.className}">${priceCat.label}</span>
-                    ${needsFixer ? `<span class="item-fixer" title="Без фиксера недоступно">${icon('user', { size: 12, className: 'icon' })} нужен фиксер</span>` : ''}
+                    ${owned ? `<span class="item-owned-badge">${icon('check', { size: 12, className: 'icon' })} Куплено</span>` : ''}
+                    ${needsFixer && !owned ? `<span class="item-fixer" title="Без фиксера недоступно">${icon('user', { size: 12, className: 'icon' })} нужен фиксер</span>` : ''}
                 </div>
                 <div class="item-body">${detailsHtml || '<div class="item-details">Без описания</div>'}${requirementsHtml}</div>
-                <button type="button" class="buy-btn${requirementsLocked ? ' is-locked' : ''}" data-item="${payload}"${requirementsLocked ? ' disabled aria-disabled="true"' : ''}>${requirementsLocked
-                    ? `${icon('lock', { size: 14, className: 'icon' })} Заблокировано`
-                    : `${icon('plus', { size: 14, className: 'icon' })} Купить`}</button>
+                <button type="button" class="buy-btn${disabled ? ' is-locked' : ''}" data-item="${payload}"${disabled ? ' disabled aria-disabled="true"' : ''}>${owned
+                    ? `${icon('check', { size: 14, className: 'icon' })} Куплено`
+                    : requirementsLocked
+                        ? `${icon('lock', { size: 14, className: 'icon' })} Заблокировано`
+                        : `${icon('plus', { size: 14, className: 'icon' })} Купить`}</button>
             </article>
         `;
     }
@@ -492,6 +546,40 @@ export class ShopUI {
             return;
         }
         
+        // Нетраннинг: кибердеки и программы покупаются за eb и попадают в купленные.
+        if (item.type === 'netrunning' || (item.type === 'gear' && itemName === 'Кибердека')) {
+            migrateNetrunningState(char);
+            const deckRecord = findCyberdeckRecord(itemName);
+            const programRecord = deckRecord ? null : findProgramRecord(itemName);
+            if (!deckRecord && !programRecord) {
+                await dialogAlert(`«${itemName}» не найдено в справочнике нетраннинга.`, { title: 'Ошибка', kind: 'error' });
+                return;
+            }
+            const alreadyOwned = deckRecord ? ownsDeck(char, deckRecord.id) : ownsProgram(char, programRecord.name);
+            if (alreadyOwned) {
+                await dialogAlert(`${deckRecord ? 'Кибердека' : 'Программа'} «${itemName}» уже куплена.`, { title: 'Уже куплено', kind: 'warning' });
+                return;
+            }
+            if (char.money < cost) {
+                await dialogAlert(`Недостаточно средств! Нужно ${cost} eb, у вас ${char.money} eb.`, { title: 'Не хватает денег', kind: 'error' });
+                return;
+            }
+            char.money = Number(char.money) - cost;
+            const result = deckRecord ? addOwnedDeck(char, deckRecord.id) : addOwnedProgram(char, programRecord.name);
+            if (!result.ok) {
+                char.money += cost;
+                await dialogAlert(`Не удалось оформить покупку «${itemName}».`, { title: 'Ошибка', kind: 'error' });
+                return;
+            }
+            this.saveCharacter(char);
+            this.render();
+            const note = deckRecord
+                ? `Кибердека «${deckRecord.name}» (${deckRecord.slots} слотов) куплена и назначена активной.`
+                : `Программа «${programRecord.name}» куплена. Установите её на кибердеку в разделе «Нетраннер → Кибердека».`;
+            await dialogAlert(`${note}\n\nСписано: ${cost} eb · Осталось: ${char.money} eb`, { title: 'Покупка совершена', kind: 'success' });
+            return;
+        }
+
         // Для не-боеприпасов
         if (char.money < cost) {
             await dialogAlert(`Недостаточно средств! Нужно ${cost} eb, у вас ${char.money} eb.`, { title: 'Не хватает денег', kind: 'error' });

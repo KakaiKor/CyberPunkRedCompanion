@@ -1114,3 +1114,29 @@ css/gameplay/combat-help.css — стили травм, урона, кнопок
 * `npc-card-probe.mjs` — 9/9, `names-machines-probe.mjs` — 9/9.
 * `test-humanity.mjs` (запуск с аргументами `url 1280 1000 false <prefix>`) — exit 0; геометрия `.attack-*`, `#calcAttackBtn`, карточек `.combat-col-main`/`.combat-col-side` сохранена.
 * CDP-проба: 8 кликов по «Рассчитать атаку» дают разные значения d10 (6 уникальных), `.combat-roll-result` отрисован, ошибок страницы нет.
+
+## Нетраннинг: покупка кибердек и программ + урон оружия в атаке
+
+### Модель данных нетраннера
+
+* `js/data/net-decks.js` — справочник кибердек (`cyberdecks`, `DEFAULT_DECK_ID`, `findCyberdeckRecord`): Стандартная (7 слотов, 500 eb), Militech Paraline (8, 800), Raven Microcyber (9, 1200), Tetratronic Rippler (10, 1600), NetWatch Netdriver (12, 2400).
+* `js/modules/netrunning-store.js` — состояние и миграция: `char.cyberdecks` (купленные деки `{id, name, slots, programs}`), `char.activeCyberdeckId`, `char.netPrograms` (купленные программы), `char.cyberdeck` — зеркало активной деки для обратной совместимости. `migrateNetrunningState()` мягко переносит старые сохранения с `char.cyberdeck` в купленные; новые нетраннеры стартуют без деки и программ. Чёрный лёд занимает 2 слота (`getProgramSlotCost`). Функции: `ownsProgram`, `ownsDeck`, `addOwnedProgram`, `addOwnedDeck`, `setActiveDeck`.
+* `js/modules/wizard/character-builder.js`, `js/modules/character-helper.js` — убрано автосоздание стартовой кибердеки у нетраннера (остаётся только `interfaceRank`).
+
+### Рынок → Нетраннинг
+
+* `js/modules/market/shop.js` — новая категория `netrunning` («Нетраннинг», иконка `cpu`) с группами «Кибердеки», «Атакующие программы», «Защитные программы», «Усиливающие программы», «Чёрный лёд». Цена программы берётся из `cost` в `js/data/net-programs.js`.
+* `renderItemCard()` показывает слоты/характеристики/эффект; купленные позиции получают бейдж «Куплено» (`.item-owned-badge`, `.shop-item-card.is-owned`) и заблокированную кнопку.
+* `buyItem()` обрабатывает `item.type === 'netrunning'` и fallback для gear-предмета «Кибердека»: проверка дубликата, списание eb, `addOwnedDeck`/`addOwnedProgram`, уведомление, сохранение. Дублирующий предмет «Кибердека» скрыт из категории «Снаряжение».
+* `js/modules/netrunner-interface.js` — `#programSelect` показывает только купленные и ещё не установленные программы; установка проверяет покупку, дубликат и свободные слоты; снятие оставляет программу в купленных. Пустое состояние «Кибердека не куплена» с кнопкой перехода в `Рынок → Нетраннинг`; выбор активной деки `#activeDeckSelect`.
+
+### Урон оружия в калькуляторе атаки
+
+* `js/modules/combat/combat-formulas.js` — добавлены `findWeaponRecord()` и `syncDamageDice()`; `applyWeapon()` подставляет урон выбранного оружия в `#damageDice` (при отсутствии опции она добавляется динамически) и дублирует его в подсказке `.attack-weapon-hint`.
+* `loadFromCharacter()` больше не затирает подсказку: после «Из карточки» отображается `Выбранное оружие: … — Урон: …`, обновляется навык под оружие и добавляется `traumaHint`.
+
+### Стили и проверка
+
+* `css/tarot-skin.css` — стили купленных позиций магазина, пустого состояния нетраннера и выбора деки (`.item-owned-badge`, `.shop-item-card.is-owned`, `.nr-empty--deck-missing`, `.nr-empty-actions`, `.nr-deck-card`, `.nr-deck-select-label`), а также inline-`strong` внутри `.nr-empty p`.
+* `syntax-check.mjs` — 131 файл, 0 ошибок; `inv-test.mjs` — 22/22; `npc-card-probe.mjs` — 9/9; `names-machines-probe.mjs` — 9/9; `coherence-probe`, `generators-test`, `gm-test`, `dash-test`, `empty-state-test`, `dedup-check`, `story-world-test`, `group-psycho-test` — без регрессий.
+* CDP-проба: покупка кибердеки и программы, бейдж «Куплено», `#programSelect`, установка (1/7 слотов), урон после выбора оружия и после «Из карточки» — ошибок страницы нет.
