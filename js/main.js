@@ -777,7 +777,7 @@ if (openModalBtn && wizardModal) {
         };
 
         const printWelcome = () => {
-            addTerminalLine('EDGERUNNER INTERFACE v.0.0.1_beta', 'muted');
+            addTerminalLine('EDGERUNNER INTERFACE v.0.0.1.2_beta', 'muted');
             addTerminalLine('> Инициализация Cyberpunk RED Companion... OK', 'system');
             addTerminalLine('> Загрузка модулей: ХАР, Навыки, Снаряжение... OK', 'system');
             addTerminalLine('> Система готова. Введите "help" для списка команд.', 'system');
@@ -872,7 +872,7 @@ if (openModalBtn && wizardModal) {
                     terminalOutput.innerHTML = '';
                     break;
                 case 'version':
-                    addTerminalLine('EDGERUNNER INTERFACE v.0.0.1_beta · Cyberpunk RED Companion');
+                    addTerminalLine('EDGERUNNER INTERFACE v.0.0.1.2_beta · Cyberpunk RED Companion');
                     break;
                 case 'roll': {
                     if (!rest) {
