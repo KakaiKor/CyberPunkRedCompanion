@@ -1140,7 +1140,7 @@ css/gameplay/combat-help.css — стили травм, урона, кнопок
 
 ### Стили и проверка
 
-* `css/tarot-skin.css` — стили купленных позиций магазина, пустого состояния нетраннера и выбора деки (`.item-owned-badge`, `.shop-item-card.is-owned`, `.nr-empty--deck-missing`, `.nr-empty-actions`, `.nr-deck-card`, `.nr-deck-select-label`), а также inline-`strong` внутри `.nr-empty p`.
+* `css/tarot-skin.css` — стили купленных позиций магазина, пустого состояния нетраннера и выбора деки (`.item-owned-badge`, `.shop-item-card.is-owned`, `.nr-empty--deck-missing`, `.nr-empty-actions`, `.nr-deck-card`, `.nr-deck-select-label`), а также inline-`strong` внутри `.nr-empty p`. Корзина оформлена в общем стиле tarot-скина: `#shopCartContainer .shop-cart` (стеклянная панель со срезанным углом и акцентной линией), строки `.shop-cart-row`, квадратные степперы `.shop-qty`, кнопка `Купить всё` в акценте темы, пустое состояние `.shop-cart-empty`, счётчик на вкладке `.market-cart-tab-count`, выделенная карточка `.shop-item-card.is-selected` и чекбокс в акцентном цвете.
 * `syntax-check.mjs` — 131 файл, 0 ошибок; `inv-test.mjs` — 22/22; `npc-card-probe.mjs` — 9/9; `names-machines-probe.mjs` — 9/9; `coherence-probe`, `generators-test`, `gm-test`, `dash-test`, `empty-state-test`, `dedup-check`, `story-world-test`, `group-psycho-test` — без регрессий.
 * CDP-проба: покупка кибердеки и программы, бейдж «Куплено», `#programSelect`, установка (1/7 слотов), урон после выбора оружия и после «Из карточки» — ошибок страницы нет.
 * CDP-проба инвентаря: купленная кибердека видна в разделе «Нетраннинг» (7 слотов, занято 0/7), продажа деки убирает её из инвентаря и обнуляет `cyberdeck`/`activeCyberdeckId`, купленная программа остаётся в разделе; `inv-test.mjs` — 22/22.
