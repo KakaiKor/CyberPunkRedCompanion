@@ -558,8 +558,10 @@ ${penaltyDisplay}
     // === ДЛЯ НЕТРАННЕРА: создаём кибердеку и интерфейс, если их нет ===
     if (char.role === "Нетраннер") {
         // Кибердека не выдаётся автоматически — её нужно купить на рынке.
-        if (char.interfaceRank === undefined) {
-            char.interfaceRank = char.roleRank || 4;
+        // Ранг Интерфейса всегда соответствует ролевому рангу (в т.ч. после повышения за IP).
+        const rank = char.roleRank || 4;
+        if (char.interfaceRank !== rank) {
+            char.interfaceRank = rank;
             saveCharacter(char);
         }
     } else {

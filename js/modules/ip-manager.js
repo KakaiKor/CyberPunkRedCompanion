@@ -117,6 +117,10 @@ export function upgradeRoleRank(char, levels = 1) {
     }
 
     char.roleRank = targetRank;
+    // У нетраннера ролевой ранг = ранг Интерфейса (используется во вкладках «Нетраннер» и «Сеть»)
+    if (char.role === 'Нетраннер') {
+        char.interfaceRank = targetRank;
+    }
     char.ip.spent += totalCost;
     char.ip.available -= totalCost;
     char.ip.history.push({

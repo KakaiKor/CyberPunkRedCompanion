@@ -269,6 +269,8 @@ if (devContainer) {
             if (result.success) {
                 window.renderDevelopmentTab();
                 if (window.characterHelper) window.characterHelper.displaySavedCharacterCard();
+                // Оповещаем вкладки (Нетраннер, Сеть, быстрые статы и т.д.) о новом ранге
+                window.dispatchEvent(new Event('characterUpdated'));
                 await dialogAlert(result.message, { title: 'Ролевой ранг повышен', kind: 'success' });
             } else {
                 await dialogAlert(result.message, { title: 'Повышение недоступно', kind: 'error' });
@@ -289,6 +291,8 @@ if (devContainer) {
             if (result.success) {
                 window.renderDevelopmentTab();
                 if (window.characterHelper) window.characterHelper.displaySavedCharacterCard();
+                // Оповещаем вкладки (калькулятор проверок, быстрые статы и т.д.) о новом уровне навыка
+                window.dispatchEvent(new Event('characterUpdated'));
                 await dialogAlert(result.message, { title: 'Навык повышен', kind: 'success' });
             } else {
                 await dialogAlert(result.message, { title: 'Повышение недоступно', kind: 'error' });
