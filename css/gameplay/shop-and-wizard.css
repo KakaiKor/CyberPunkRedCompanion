@@ -1856,3 +1856,100 @@ body.cyberpunk-theme .shop-cart { border-color: rgba(57, 255, 20, .3); }
 body.cyberpunk-theme .shop-cart-head h4 { color: #39ff14; }
 body.cyberpunk-theme .shop-cart-line,
 body.cyberpunk-theme .shop-cart-total strong { color: #39ff14; }
+
+/* Чекбокс выбора товара вместо кнопки «В корзину» */
+.shop-select {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    flex: 1 1 auto;
+    min-height: 34px;
+    padding: 6px 10px;
+    background: #0f1219;
+    border: 1px solid #2a3342;
+    border-radius: 8px;
+    color: #cfd6e6;
+    font-size: .85rem;
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+    transition: border-color .15s ease, color .15s ease, background .15s ease;
+}
+.shop-select:hover {
+    border-color: #ff9a3c;
+    color: #fff;
+}
+.shop-select input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    accent-color: #ff3c5f;
+    cursor: pointer;
+}
+.shop-select.is-selected {
+    border-color: #ff9a3c;
+    background: rgba(255, 154, 60, .1);
+    color: #ffb066;
+}
+.shop-select.is-disabled {
+    opacity: .55;
+    cursor: not-allowed;
+}
+.shop-select.is-disabled input[type="checkbox"] {
+    cursor: not-allowed;
+}
+
+/* Пустая корзина в отдельной вкладке */
+.shop-cart-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 36px 16px;
+    text-align: center;
+    color: #9aa4bf;
+}
+.shop-cart-empty strong {
+    color: #ff9a3c;
+    font-size: 1.05rem;
+}
+.shop-cart-empty span {
+    max-width: 440px;
+    font-size: .85rem;
+    line-height: 1.4;
+}
+.shop-cart-empty .shop-cart-go-shop {
+    margin-top: 8px;
+    padding: 9px 16px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.shop-cart-empty .shop-cart-go-shop:hover { background: #ff3c5f; }
+
+/* Счётчик позиций на вкладке «Корзина» */
+.market-cart-tab-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: #ff3c5f;
+    color: #fff;
+    font-size: .68rem;
+    font-weight: 700;
+    line-height: 1;
+}
+.market-cart-tab-count.is-empty { display: none; }
+body.cyberpunk-theme .market-cart-tab-count { background: #39ff14; color: #0a0c12; }
+body.cyberpunk-theme .shop-select:hover,
+body.cyberpunk-theme .shop-select.is-selected {
+    border-color: #39ff14;
+    color: #39ff14;
+}
+body.cyberpunk-theme .shop-select input[type="checkbox"] { accent-color: #39ff14; }
+body.cyberpunk-theme .shop-cart-empty strong { color: #39ff14; }

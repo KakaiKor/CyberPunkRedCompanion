@@ -109,7 +109,44 @@ export class ShopUI {
                 this.groupOpen[`${this.activeCategory}|${group.dataset.group}`] = group.open;
             }, 0);
         });
+        this.ensureCartTab();
         this.render();
+    }
+
+    ensureCartTab() {
+        const marketPane = document.getElementById('tab-market');
+        if (!marketPane) return;
+        const subTabs = marketPane.querySelector('.sub-tabs');
+        if (subTabs && !subTabs.querySelector('.sub-tab-btn[data-sub="market-cart"]')) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'sub-tab-btn';
+            btn.dataset.sub = 'market-cart';
+            btn.innerHTML = `${icon('briefcase', { size: 16 })} <span>Корзина</span> <span class="market-cart-tab-count" id="marketCartTabCount"></span>`;
+            btn.addEventListener('click', () => this.openCartTab());
+            subTabs.appendChild(btn);
+        }
+        if (!document.getElementById('market-cart')) {
+            const pane = document.createElement('div');
+            pane.id = 'market-cart';
+            pane.className = 'sub-pane';
+            pane.innerHTML = `<div class="card"><div id="shopCartContainer"></div></div>`;
+            marketPane.appendChild(pane);
+        }
+        this.cartTab = subTabs ? subTabs.querySelector('.sub-tab-btn[data-sub="market-cart"]') : null;
+        this.cartContainer = document.getElementById('shopCartContainer');
+    }
+
+    openCartTab() {
+        const marketPane = document.getElementById('tab-market');
+        if (!marketPane) return;
+        marketPane.querySelectorAll('.sub-tab-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.sub === 'market-cart');
+        });
+        marketPane.querySelectorAll('.sub-pane').forEach(pane => {
+            pane.classList.toggle('active', pane.id === 'market-cart');
+        });
+        this.renderCartPanel();
     }
 
     getCharacter() {
@@ -196,7 +233,6 @@ export class ShopUI {
                         <input type="search" id="shopSearchInput" value="${esc(this.searchTerm)}" placeholder="Поиск по названию, описанию, эффекту…" autocomplete="off">
                     </label>
                 </div>
-                ${this.renderCart()}
                 <div class="shop-results-bar">
                     <span class="shop-results-cat">${category ? `${icon(category.icon, { size: 13, className: 'icon' })} ${esc(category.name)}` : '—'}</span>
                     <span class="shop-results-count" id="shopResultCount">${this.getFilteredItems().length} из ${category ? category.items.length : 0}</span>
@@ -209,6 +245,7 @@ export class ShopUI {
         `;
         this.container.innerHTML = html;
         this.attachEvents();
+        this.renderCartPanel();
     }
 
     isGroupedCategory() {
@@ -395,19 +432,27 @@ export class ShopUI {
         }
         attachTherapyPanel(this.container);
         this.attachItemEvents();
-        this.attachQtyEvents();
-        this.attachCartEvents();
+        this.attachQtyEvents(this.container);
     }
 
     attachItemEvents() {
-        this.container.querySelectorAll('.add-cart-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const itemData = JSON.parse(btn.dataset.item);
-                const row = btn.closest('.shop-buy-row');
+        this.container.querySelectorAll('.cart-toggle').forEach(cb => {
+            cb.addEventListener('change', () => {
+                const itemData = JSON.parse(cb.dataset.item);
+                const row = cb.closest('.shop-buy-row');
                 const input = row ? row.querySelector('.shop-qty-input') : null;
-                this.addToCart(itemData, input ? input.value : 1);
+                if (cb.checked) {
+                    this.addToCart(itemData, input ? input.value : 1);
+                } else {
+                    this.removeFromCart(`${itemData.type}::${itemData.name}`);
+                }
             });
         });
+    }
+
+    removeFromCart(key) {
+        this.cart = this.cart.filter(entry => entry.key !== key);
+        this.render();
     }
 
     isQtyEditable(item) {
@@ -442,35 +487,53 @@ export class ShopUI {
     }
 
     renderCardBuyControls(item, payload, owned, requirementsLocked, categoryId, ammoUnit) {
-        if (owned) {
-            return `<button type="button" class="buy-btn is-locked" data-item="${payload}" disabled aria-disabled="true">${icon('check', { size: 14, className: 'icon' })} Куплено</button>`;
-        }
-        if (requirementsLocked) {
-            return `<button type="button" class="buy-btn is-locked" data-item="${payload}" disabled aria-disabled="true">${icon('lock', { size: 14, className: 'icon' })} Заблокировано</button>`;
-        }
         const key = `${categoryId}::${item.name}`;
         const entry = this.getCartEntry(key);
-        const qtyEditable = this.isQtyEditable({ type: categoryId });
+        const disabled = owned || requirementsLocked;
+        const qtyEditable = !disabled && this.isQtyEditable({ type: categoryId });
         const isPack10 = categoryId === 'ammo' && ammoUnit === 'pack10';
         const defaultQty = isPack10 ? 10 : 1;
         const step = isPack10 ? 10 : 1;
-        const addDisabled = Boolean(entry) && !qtyEditable;
-        const addLabel = addDisabled
-            ? `${icon('check', { size: 14, className: 'icon' })} В корзине`
-            : entry && qtyEditable
-                ? `${icon('plus', { size: 14, className: 'icon' })} Добавить ещё`
-                : `${icon('plus', { size: 14, className: 'icon' })} В корзину`;
+        const currentQty = entry ? entry.qty : defaultQty;
+        const label = owned ? 'Куплено' : requirementsLocked ? 'Заблокировано' : (entry ? 'Выбрано' : 'Выбрать');
         const stepper = qtyEditable ? `
             <div class="shop-qty" data-qty-widget>
                 <button type="button" class="shop-qty-btn" data-qty-step="-${step}" aria-label="Меньше">−</button>
-                <input type="number" class="shop-qty-input" value="${defaultQty}" min="${step}" step="${step}" aria-label="Количество" inputmode="numeric">
+                <input type="number" class="shop-qty-input" value="${currentQty}" min="${step}" step="${step}" aria-label="Количество" inputmode="numeric">
                 <button type="button" class="shop-qty-btn" data-qty-step="${step}" aria-label="Больше">+</button>
             </div>` : '';
         return `
             <div class="shop-buy-row">
                 ${stepper}
-                <button type="button" class="buy-btn add-cart-btn${addDisabled ? ' is-locked' : ''}" data-item="${payload}"${addDisabled ? ' disabled aria-disabled="true"' : ''}>${addLabel}</button>
+                <label class="shop-select${disabled ? ' is-disabled' : ''}${entry ? ' is-selected' : ''}">
+                    <input type="checkbox" class="cart-toggle" data-item="${payload}"${entry ? ' checked' : ''}${disabled ? ' disabled' : ''}>
+                    <span class="shop-select-label">${label}</span>
+                </label>
             </div>`;
+    }
+
+    renderCartPanel() {
+        if (!this.cartContainer) return;
+        const count = this.cart.length;
+        const badge = document.getElementById('marketCartTabCount');
+        if (badge) {
+            badge.textContent = count ? String(count) : '';
+            badge.classList.toggle('is-empty', !count);
+        }
+        if (this.cartTab) this.cartTab.classList.toggle('has-items', count > 0);
+        if (!count) {
+            this.cartContainer.innerHTML = `
+                <div class="shop-cart-empty">
+                    ${icon('briefcase', { size: 26, className: 'icon' })}
+                    <strong>Корзина пуста</strong>
+                    <span>Отметьте товары галочкой в «Магазине» — они появятся здесь, и вы сможете купить всё одним разом.</span>
+                    <button type="button" class="buy-btn shop-cart-go-shop" id="shopCartGoShop">${icon('dollar', { size: 14, className: 'icon' })} В Магазин</button>
+                </div>`;
+        } else {
+            this.cartContainer.innerHTML = this.renderCart();
+        }
+        this.attachQtyEvents(this.cartContainer);
+        this.attachCartEvents();
     }
 
     renderCart() {
@@ -523,8 +586,9 @@ export class ShopUI {
             </section>`;
     }
 
-    attachQtyEvents() {
-        this.container.querySelectorAll('.shop-qty').forEach(widget => {
+    attachQtyEvents(root = this.container) {
+        if (!root) return;
+        root.querySelectorAll('.shop-qty').forEach(widget => {
             const input = widget.querySelector('.shop-qty-input');
             if (!input) return;
             const stepVal = Math.max(1, parseInt(input.getAttribute('step') || '1', 10) || 1);
@@ -535,28 +599,40 @@ export class ShopUI {
                 return value;
             };
             const isCart = Boolean(widget.closest('.shop-cart'));
-            const applyCartQty = () => {
-                const key = widget.closest('.shop-cart-row')?.dataset.cartKey;
-                if (key) {
-                    input.value = normalize(input.value);
-                    this.setCartQty(key, input.value);
+            const applyQty = () => {
+                input.value = normalize(input.value);
+                if (isCart) {
+                    const key = widget.closest('.shop-cart-row')?.dataset.cartKey;
+                    if (key) this.setCartQty(key, input.value);
+                    return;
+                }
+                // Если товар отмечен галочкой, изменение количества сразу обновляет корзину.
+                const card = widget.closest('.shop-item-card');
+                const toggle = card?.querySelector('.cart-toggle');
+                if (toggle?.checked && !toggle.disabled) {
+                    const item = JSON.parse(toggle.dataset.item);
+                    this.setCartQty(`${item.type}::${item.name}`, input.value);
                 }
             };
             widget.querySelectorAll('.shop-qty-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
                     const delta = parseInt(btn.dataset.qtyStep ?? btn.dataset.cartStep ?? '0', 10) || 0;
                     input.value = normalize((parseInt(input.value, 10) || 0) + delta);
-                    if (isCart) applyCartQty();
+                    applyQty();
                 });
             });
-            input.addEventListener('change', () => {
-                input.value = normalize(input.value);
-                if (isCart) applyCartQty();
-            });
+            input.addEventListener('change', applyQty);
         });
     }
 
     attachCartEvents() {
+        if (!this.cartContainer) return;
+        const goShopBtn = document.getElementById('shopCartGoShop');
+        if (goShopBtn) {
+            goShopBtn.addEventListener('click', () => {
+                document.querySelector('#tab-market .sub-tab-btn[data-sub="market-shop"]')?.click();
+            });
+        }
         const clearBtn = document.getElementById('shopCartClear');
         if (clearBtn) {
             clearBtn.addEventListener('click', () => {
@@ -564,7 +640,7 @@ export class ShopUI {
                 this.render();
             });
         }
-        this.container.querySelectorAll('[data-cart-remove]').forEach(btn => {
+        this.cartContainer.querySelectorAll('[data-cart-remove]').forEach(btn => {
             btn.addEventListener('click', () => {
                 this.cart = this.cart.filter(entry => entry.key !== btn.dataset.cartRemove);
                 this.render();
@@ -589,6 +665,7 @@ export class ShopUI {
         const cost = Number(item.cost);
         if (isNaN(cost)) {
             dialogAlert('Неверная цена товара.', { title: 'Ошибка', kind: 'error' });
+            this.render();
             return;
         }
         const qtyEditable = this.isQtyEditable(item);
@@ -598,6 +675,7 @@ export class ShopUI {
         if (isNaN(qty) || qty <= 0) {
             if (qtyEditable) {
                 dialogAlert('Некорректное количество. Введите целое число больше нуля.', { title: 'Ошибка', kind: 'error' });
+                this.render();
                 return;
             }
             qty = 1;
@@ -613,6 +691,7 @@ export class ShopUI {
             const owned = deck ? ownsDeck(char, deck.id) : ownsProgram(char, item.name);
             if (owned) {
                 dialogAlert(`${deck ? 'Кибердека' : 'Программа'} «${item.name}» уже куплена.`, { title: 'Уже куплено', kind: 'warning' });
+                this.render();
                 return;
             }
         }
@@ -620,13 +699,14 @@ export class ShopUI {
             const installed = Array.isArray(char.cyberware) ? char.cyberware : [];
             if (installed.includes(item.name) || this.cart.some(e => e.type === 'cyberware' && e.name === item.name)) {
                 dialogAlert(`Имплант «${item.name}» уже установлен.`, { title: 'Уже установлен', kind: 'warning' });
+                this.render();
                 return;
             }
         }
         const key = `${item.type}::${item.name}`;
         const existing = this.getCartEntry(key);
         if (existing) {
-            if (qtyEditable) existing.qty += qty;
+            if (qtyEditable) existing.qty = qty;
             else return;
         } else {
             this.cart.push({ key, name: item.name, type: item.type, cost, qty, ammoUnit });
