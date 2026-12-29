@@ -11,6 +11,7 @@ import { icon } from './ui/icons.js';
 import { dialogAlert } from './ui/dialog.js';
 import { openDamageDialog, showDamageOutcome } from './combat/damage-dialog.js';
 import { openReactionDialog, rollNpcReaction } from './combat/reaction-dialog.js';
+import { migrateNetrunningState, getUsedSlots } from './netrunning-store.js';
 
 const STAT_NAMES = {
     INT: 'ИНТ',
@@ -197,7 +198,7 @@ export class CharacterHelper {
         const { name, role, roleRank = 4, stats, skills, gear, cyberware, currentHp, maxHp, severe, humanity, empFrom, maxHumanity = null, deathSave, notes, avatar = '', money = 0, baseStats = null, ammo, armorPenalty = null, traumas = [] } = cardData;
         const container = document.getElementById('characterCardContainer');
         if (!container) return;
-const cardHtml = this.buildCharacterCardHTML({ name, alias: cardData.alias || '', role, roleRank, stats, skills, gear, cyberware, currentHp, maxHp, severe, humanity, empFrom, maxHumanity, deathSave, notes, avatar, money, baseStats, ammo, reputation: cardData.reputation, armorPenalty, traumas });
+const cardHtml = this.buildCharacterCardHTML({ name, alias: cardData.alias || '', role, roleRank, stats, skills, gear, cyberware, currentHp, maxHp, severe, humanity, empFrom, maxHumanity, deathSave, notes, avatar, money, baseStats, ammo, reputation: cardData.reputation, armorPenalty, traumas, cyberdecks: cardData.cyberdecks || [], netPrograms: cardData.netPrograms || [], cyberdeck: cardData.cyberdeck || null });
         container.innerHTML = cardHtml;
         this.attachCardEventHandlers();
         const editBtn = container.querySelector('.edit-card-btn');
@@ -206,7 +207,7 @@ const cardHtml = this.buildCharacterCardHTML({ name, alias: cardData.alias || ''
         if (syncBtn) syncBtn.addEventListener('click', () => this.syncFromTabs());
     }
 
-      buildCharacterCardHTML({ name, alias = '', role, roleRank, stats, skills, gear, cyberware, currentHp, maxHp, severe, humanity, empFrom, maxHumanity = null, deathSave, notes, avatar, money, baseStats, ammo = [], reputation = 0, armorPenalty = null, traumas = [] }) {
+      buildCharacterCardHTML({ name, alias = '', role, roleRank, stats, skills, gear, cyberware, currentHp, maxHp, severe, humanity, empFrom, maxHumanity = null, deathSave, notes, avatar, money, baseStats, ammo = [], reputation = 0, armorPenalty = null, traumas = [], cyberdecks = [], netPrograms = [], cyberdeck = null }) {
     // ===== ДЛЯ ОТЛАДКИ =====
     console.log('buildCharacterCardHTML получил armorPenalty:', armorPenalty);
     console.log('buildCharacterCardHTML получил baseStats:', baseStats);
@@ -368,6 +369,34 @@ const cardHtml = this.buildCharacterCardHTML({ name, alias: cardData.alias || ''
 
     const cyberHtml = (cyberware || []).map((c, idx) => `<li data-cyber-idx="${idx}">${icon('cpu', { size: 14 })} ${this.escapeHtml(c)}${this.buildCyberwareTooltip(c)}</li>`).join('');
     const gearHtmlItems = (gear.items || []).map((g, idx) => `<li data-gear-idx="${idx}">${icon('briefcase', { size: 14 })} ${this.escapeHtml(g)}</li>`).join('');
+
+    const deckList = (Array.isArray(cyberdecks) && cyberdecks.length ? cyberdecks : (cyberdeck ? [cyberdeck] : []));
+    const ownedProgramNames = Array.isArray(netPrograms) ? netPrograms : [];
+    const installedNames = new Set();
+    const netrunningEntries = [];
+    deckList.forEach((deck, idx) => {
+        const slots = Math.max(0, Number(deck?.slots) || 0);
+        const used = getUsedSlots(deck);
+        const installed = (Array.isArray(deck?.programs) ? deck.programs : [])
+            .map(p => (p && typeof p === 'object' ? p.name : p))
+            .filter(Boolean);
+        installed.forEach(n => installedNames.add(n));
+        netrunningEntries.push(`<li data-net-deck-idx="${idx}">${icon('cpu', { size: 14 })} <span><strong>${this.escapeHtml(deck?.name || 'Кибердека')}</strong> — ${slots} слотов, занято ${used}/${slots}${installed.length ? ` · установлено: ${this.escapeHtml(installed.join(', '))}` : ''}</span></li>`);
+    });
+    if (ownedProgramNames.length) {
+        const programsText = ownedProgramNames
+            .map(name => `${this.escapeHtml(name)}${installedNames.has(name) ? ' (установлена)' : ''}`)
+            .join(', ');
+        netrunningEntries.push(`<li data-net-programs>${icon('zap', { size: 14 })} <span>Программы: ${programsText}</span></li>`);
+    }
+    const netrunningHtml = netrunningEntries.length ? `
+    <div class="equipment-card" data-type="netrunning">
+        <h5>${icon('cpu', { size: 14 })} Нетраннинг</h5>
+        <ul class="compact" data-netrunning-list>
+            ${netrunningEntries.join('')}
+        </ul>
+    </div>
+` : '';
     const ammoList = this.getAmmoFromChar(ammo);
     let ammoHtml = '';
     if (ammoList.length > 0) {
@@ -502,6 +531,7 @@ ${penaltyDisplay}
                         <h5>${icon('briefcase', { size: 14 })} Снаряжение</h5>
                         <ul class="compact" data-gear-list>${gearHtmlItems || '<li>— нет —</li>'}</ul>
                     </div>
+                    ${netrunningHtml}
                     ${ammoHtml}
                 </div>
             </div>
@@ -552,6 +582,8 @@ ${penaltyDisplay}
     } else {
         if (char.interfaceRank === undefined) char.interfaceRank = 0;
     }
+
+    if (migrateNetrunningState(char)) saveCharacter(char);
 
     const baseStats = char.baseStats;
     const cyberware = char.cyberware || [];
@@ -618,6 +650,9 @@ ${penaltyDisplay}
         skills: skills,
         gear: gear,
         cyberware: cyberware,
+        cyberdecks: char.cyberdecks || [],
+        netPrograms: char.netPrograms || [],
+        cyberdeck: char.cyberdeck || null,
         currentHp: currentHp,
         maxHp: maxHp,
         severe: severe,
@@ -1111,6 +1146,7 @@ ${penaltyDisplay}
         const savedChar = loadCharacter() || {};
         this.buildCharacterCard({
             name, alias: savedChar.alias || '', role, roleRank: 4, stats, skills, gear, cyberware: gear.cyberware,
+            cyberdecks: savedChar.cyberdecks || [], netPrograms: savedChar.netPrograms || [], cyberdeck: savedChar.cyberdeck || null,
             currentHp: maxHp, maxHp, severe, humanity: humState.current, maxHumanity: humState.max, empFrom: humState.empFrom, deathSave, notes: '', avatar: '', money: 0
         });
     }
