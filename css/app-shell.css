@@ -1405,9 +1405,17 @@ label {
     color: var(--faint);
     line-height: 1.45;
 }
+#combat-formulas .attack-sl-row {
+    min-width: 0;
+    max-width: 100%;
+}
 #combat-formulas .distance-widget {
     flex: 1 1 100%;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
     margin: 0;
+    box-sizing: border-box;
 }
 #combat-formulas #calcAttackBtn {
     width: 100%;

@@ -1,10 +1,12 @@
 // modules/combat/auto-fire.js
 import { rangedWeapons } from '../../data.js';
+import { loadCharacter } from '../../storage.js';
 
 export class AutoFireUI {
     constructor() {
         this.weaponsList = this.getAutoFireWeapons();
         this.initUI();
+        window.autoFireUI = this;
     }
 
     // Собираем всё оружие, способное к автоогню, и извлекаем множитель
@@ -44,14 +46,21 @@ export class AutoFireUI {
             card.innerHTML = this.getHTML();
             container.appendChild(card);
             this.attachEvents();
-            this.populateWeaponSelect();
-            this.updateSLDisplay();
+            this.syncFromCharacter(true);
+            // Обновляем список оружия и данные при смене персонажа (импорт/снаряжение)
+            window.addEventListener('characterUpdated', () => {
+                this.syncFromCharacter(true);
+            });
         }
     }
 
     getHTML() {
         return `
-            <h3>🔥 Автоматический огонь <span class="combat-card-sub">все виды оружия</span></h3>
+            <h3>🔥 Автоматический огонь <span class="combat-card-sub">только оружие с автоогнём</span></h3>
+            <div class="auto-fire-toolbar">
+                <span class="auto-fire-source" id="afWeaponHint"></span>
+                <button type="button" id="afLoadFromCharBtn" class="cyber-btn small" title="Подтянуть РЕФ, навык «Автоогонь» и оружие из карточки персонажа"><span data-icon="download" data-icon-size="14"></span> Из карточки</button>
+            </div>
             <div class="auto-fire-form">
                 <div class="auto-fire-grid">
                     <label class="field"><span>РЕФ атакующего</span><input type="number" id="afRef" value="6" min="2" max="10" step="1"></label>
@@ -103,18 +112,149 @@ export class AutoFireUI {
         `;
     }
 
-    populateWeaponSelect() {
+    // ─── Оружие с автоогнём из инвентаря персонажа ───────────
+    getInventoryAutoFireWeapons() {
+        const char = loadCharacter();
+        const stored = ((char && char.gear && char.gear.weapons) || [])
+            .map(name => String(name || '').trim())
+            .filter(Boolean);
+        const result = [];
+        const seen = new Set();
+        for (const name of stored) {
+            const found = this.weaponsList.find(w => w.name.toLowerCase() === name.toLowerCase());
+            if (found && !seen.has(found.name)) {
+                seen.add(found.name);
+                result.push(found);
+            }
+        }
+        return result;
+    }
+
+    getFinalStat(statKey, fallback = 6) {
+        if (window.__finalStats && window.__finalStats[statKey] !== undefined) {
+            return window.__finalStats[statKey];
+        }
+        const char = loadCharacter();
+        if (char && char.baseStats && char.baseStats[statKey] !== undefined) {
+            return char.baseStats[statKey];
+        }
+        return fallback;
+    }
+
+    hasSkill(char, skillKey) {
+        if (!char || !char.skills) return false;
+        const lower = skillKey.toLowerCase();
+        return Object.keys(char.skills).some(k => k.toLowerCase() === lower || k.toLowerCase().includes(lower));
+    }
+
+    findSkillLevel(char, skillKey) {
+        if (!char || !char.skills) return 0;
+        if (char.skills[skillKey] !== undefined) return char.skills[skillKey];
+        const lower = skillKey.toLowerCase();
+        const found = Object.keys(char.skills).find(k => k.toLowerCase() === lower || k.toLowerCase().includes(lower));
+        return found ? char.skills[found] : 0;
+    }
+
+    populateWeaponSelect(preferredName = null) {
         const select = document.getElementById('afWeaponSelect');
         if (!select) return;
+
+        let prevName = null;
+        try {
+            prevName = select.value ? JSON.parse(select.value).name : null;
+        } catch (e) { prevName = null; }
+
+        const inventory = this.getInventoryAutoFireWeapons();
+        const invNames = new Set(inventory.map(w => w.name));
+        const catalogRest = this.weaponsList.filter(w => !invNames.has(w.name));
+
         select.innerHTML = '';
-        for (const w of this.weaponsList) {
-            const option = document.createElement('option');
-            option.value = JSON.stringify({ name: w.name, multiplier: w.multiplier, category: w.category });
-            option.textContent = `${w.name} (множитель ×${w.multiplier})`;
-            select.appendChild(option);
+        const addGroup = (label, list) => {
+            if (!list.length) return;
+            const group = document.createElement('optgroup');
+            group.label = label;
+            list.forEach(w => {
+                const option = document.createElement('option');
+                option.value = JSON.stringify({ name: w.name, multiplier: w.multiplier, category: w.category });
+                option.textContent = `${w.name} (множитель ×${w.multiplier})`;
+                group.appendChild(option);
+            });
+            select.appendChild(group);
+        };
+        if (inventory.length) addGroup('Из инвентаря', inventory);
+        addGroup(inventory.length ? 'Каталог (нет в инвентаре)' : 'Каталог оружия с автоогнём', catalogRest);
+
+        // Приоритет: явно переданное оружие → прежний выбор → первое из инвентаря → первое из каталога
+        const desired = preferredName || prevName;
+        const desiredName = desired && this.weaponsList.some(w => w.name === desired)
+            ? desired
+            : (inventory[0]?.name || this.weaponsList[0]?.name);
+        if (desiredName) {
+            const option = [...select.options].find(o => {
+                try { return JSON.parse(o.value).name === desiredName; } catch (e) { return false; }
+            });
+            if (option) select.value = option.value;
         }
-        // Выбираем первый по умолчанию
-        if (this.weaponsList.length > 0) select.selectedIndex = 0;
+    }
+
+    // ─── Подтянуть РЕФ, навык и оружие из карточки персонажа ──
+    syncFromCharacter(repopulate = true, preferredName = null) {
+        const char = loadCharacter();
+        if (repopulate) this.populateWeaponSelect(preferredName);
+        if (!char) {
+            this.updateSLDisplay();
+            this.updateSourceHint();
+            return;
+        }
+        const refInput = document.getElementById('afRef');
+        const skillInput = document.getElementById('afSkill');
+        if (refInput) refInput.value = this.getFinalStat('REF', 6);
+        if (skillInput && (this.hasSkill(char, 'Автоогонь') || this.findSkillLevel(char, 'Автоогонь') > 0)) {
+            skillInput.value = this.findSkillLevel(char, 'Автоогонь');
+        }
+        this.updateSLDisplay();
+        this.updateSourceHint();
+    }
+
+    // Вызывается из калькулятора атаки при выборе оружия из инвентаря
+    onAttackWeaponChange(weaponName, isRanged = true) {
+        if (!isRanged || !weaponName) return;
+        const weapon = this.weaponsList.find(w => w.name.toLowerCase() === String(weaponName).toLowerCase());
+        if (!weapon) return;
+        const select = document.getElementById('afWeaponSelect');
+        if (!select) return;
+        const option = [...select.options].find(o => {
+            try { return JSON.parse(o.value).name === weapon.name; } catch (e) { return false; }
+        });
+        if (!option) return;
+        select.value = option.value;
+        this.updateSLDisplay();
+        this.updateSourceHint();
+    }
+
+    updateSourceHint() {
+        const hint = document.getElementById('afWeaponHint');
+        if (!hint) return;
+        const char = loadCharacter();
+        if (!char) {
+            hint.textContent = 'Персонаж не загружен — выберите оружие из каталога вручную.';
+            return;
+        }
+        let selected = null;
+        try {
+            const raw = document.getElementById('afWeaponSelect')?.value;
+            if (raw) selected = JSON.parse(raw);
+        } catch (e) { selected = null; }
+        const invNames = new Set(this.getInventoryAutoFireWeapons().map(w => w.name));
+        const ref = document.getElementById('afRef')?.value ?? '—';
+        const skill = document.getElementById('afSkill')?.value ?? '—';
+        let weaponPart = '';
+        if (selected) {
+            weaponPart = invNames.has(selected.name)
+                ? ` Оружие: ${selected.name} (из инвентаря).`
+                : ` Оружие: ${selected.name} (из каталога — в инвентаре нет оружия с автоогнём).`;
+        }
+        hint.textContent = `📥 Из карточки: РЕФ ${ref}, «Автоогонь» ${skill}.${weaponPart}`;
     }
 
     // Определяем СЛ для конкретной категории оружия
@@ -198,8 +338,16 @@ export class AutoFireUI {
             });
         }
         if (weaponSelect) {
-            weaponSelect.addEventListener('change', () => this.updateSLDisplay());
+            weaponSelect.addEventListener('change', () => {
+                this.updateSLDisplay();
+                this.updateSourceHint();
+            });
         }
+        document.getElementById('afLoadFromCharBtn')?.addEventListener('click', () => {
+            const attackName = document.getElementById('attackWeaponSelect')?.value;
+            const preferred = attackName && this.weaponsList.some(w => w.name === attackName) ? attackName : null;
+            this.syncFromCharacter(true, preferred);
+        });
         const calcBtn = document.getElementById('calcAutoFireBtn');
         if (calcBtn) calcBtn.addEventListener('click', () => this.calculate());
     }

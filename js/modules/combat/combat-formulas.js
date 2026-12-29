@@ -274,8 +274,13 @@ _escHtml(str) {
 
         select.innerHTML = html;
 
-        // Восстанавливаем выбор
-        if (current) select.value = current;
+        // Восстанавливаем выбор; если оружие ещё не выбрано — подставляем первое из инвентаря
+        const hasCurrent = current && [...select.options].some(o => o.value === current);
+        if (hasCurrent) select.value = current;
+        else if (weaponOptions.length > 0) select.value = weaponOptions[0].name;
+
+        // Сразу применяем выбранное оружие, чтобы поля и урон были заполнены
+        if (select.value) this.applyWeapon(select.value);
     }
 
     // ─── Поиск записи оружия по имени ─────────────────────────
@@ -366,6 +371,10 @@ _escHtml(str) {
         const widget = document.getElementById('distanceWidget');
         if (widget && widget.style.display !== 'none') {
             this.renderDistanceWidget(weaponName);
+        }
+        // Синхронизируем карточку автоматического огня с выбранным оружием
+        if (window.autoFireUI?.onAttackWeaponChange) {
+            window.autoFireUI.onAttackWeaponChange(weaponName, ranged);
         }
     }
 
@@ -557,6 +566,13 @@ getTraumaPenalties(char, attackType = 'ranged') {
             if (skillInput) skillInput.value = skillLevel;
         }
         this.showWeaponHint(`📥 Загружено из карточки: РЕФ ${ref}, ЛВК ${dex}.${weaponHint}${traumaHint}`);
+
+        // Синхронизируем карточку автоматического огня (РЕФ, навык, оружие)
+        if (window.autoFireUI?.syncFromCharacter) {
+            const afWeapons = window.autoFireUI.weaponsList || [];
+            const afPreferred = selectedName && afWeapons.some(w => w.name === selectedName) ? selectedName : null;
+            window.autoFireUI.syncFromCharacter(true, afPreferred);
+        }
     }
 
     // ─── Показать подсказку под полями ────────────────────────

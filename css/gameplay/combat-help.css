@@ -740,6 +740,10 @@ body.cyberpunk-theme .trauma-affected { color: #ff0050; }
 .distance-widget {
     margin-top: 10px;
     padding: 12px 14px;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    overflow: hidden;
     background: #0a0c12;
     border: 1px solid #2a3342;
     border-radius: 8px;
@@ -765,8 +769,11 @@ body.cyberpunk-theme .trauma-affected { color: #ff0050; }
 }
 
 .dist-widget-scroll {
+    width: 100%;
+    max-width: 100%;
     overflow-x: auto;
     margin-bottom: 8px;
+    -webkit-overflow-scrolling: touch;
 }
 
 .dist-widget-table {

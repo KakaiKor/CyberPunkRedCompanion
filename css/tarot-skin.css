@@ -13192,6 +13192,36 @@ body .skill-check-card .skill-check-diff-row.is-fail .dv-result {
     white-space: nowrap;
 }
 
+#combat-formulas .auto-fire-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+}
+
+#combat-formulas .auto-fire-source {
+    flex: 1 1 260px;
+    min-width: 0;
+    padding: 8px 10px;
+    border-left: 2px solid rgba(var(--accent-rgb), .55);
+    border-radius: 2px;
+    background: rgba(var(--accent-rgb), .05);
+    font-family: var(--mono);
+    font-size: 10.5px;
+    line-height: 1.45;
+    color: var(--dim);
+}
+
+#combat-formulas .auto-fire-toolbar .cyber-btn.small {
+    flex: 0 0 auto;
+    height: 36px;
+    margin: 0;
+    padding: 0 14px;
+    white-space: nowrap;
+}
+
 #combat-formulas .auto-fire-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -13357,6 +13387,10 @@ body .skill-check-card .skill-check-diff-row.is-fail .dv-result {
     #combat-formulas .auto-fire-grid,
     #combat-formulas .damage-row.field-grid {
         grid-template-columns: minmax(0, 1fr);
+    }
+    #combat-formulas .auto-fire-toolbar .cyber-btn.small {
+        width: 100%;
+        justify-content: center;
     }
     #combat-formulas .distance-slider {
         flex-wrap: wrap;
