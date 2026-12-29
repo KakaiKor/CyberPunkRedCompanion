@@ -16,7 +16,9 @@ import {
     addOwnedProgram,
     addOwnedDeck,
     ownsProgram,
-    ownsDeck
+    ownsDeck,
+    getActiveDeck,
+    setActiveDeck
 } from '../netrunning-store.js';
 
 const ESC_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -662,6 +664,8 @@ export class InventoryUI {
             case 'item': return gearItems;
             case 'ammo': return ammoTypes;
             case 'attachment': return weaponAttachments;
+            case 'cyberdeck': return netDecks;
+            case 'netprogram': return netPrograms;
             default: return [];
         }
     }
@@ -856,6 +860,25 @@ export class InventoryUI {
             } else {
                 meta = 'Приспособление · позиция вне справочника';
             }
+        } else if (type === 'cyberdeck') {
+            iconName = 'cpu';
+            const slots = record?.slots || entry.slots || 7;
+            const installed = Array.isArray(entry.programs) ? entry.programs : [];
+            const usedSlots = installed.reduce((sum, p) => sum + ((String(p?.type || '').toLowerCase().includes('лёд') || String(p?.type || '').toLowerCase().includes('лед')) ? 2 : 1), 0);
+            meta = `Кибердека · ${slots} слотов · занято ${usedSlots}/${slots}`;
+            desc = installed.length
+                ? `Установлено: ${installed.map(p => p.name || p).join(', ')}`
+                : (record?.description || 'Слоты под программы');
+            extraSearch.push(record?.description, 'нетраннер', 'дека', ...installed.map(p => p.name || p));
+        } else if (type === 'netprogram') {
+            const pType = String(record?.type || '').toLowerCase();
+            iconName = pType.includes('лёд') || pType.includes('лед') ? 'skull'
+                : pType.includes('атак') ? 'crosshair'
+                : pType.includes('защит') ? 'shield'
+                : pType.includes('усил') ? 'sparkles' : 'cpu';
+            meta = `Программа · ${record?.type || 'нетраннинг'}`;
+            desc = record?.effect || '';
+            extraSearch.push(record?.type, record?.effect);
         }
 
         result.icon = iconName;
@@ -895,7 +918,24 @@ export class InventoryUI {
             return this.enrichEntry({ type: 'ammo', name, idx, qty: stack.qty });
         });
 
-        return [
+        migrateNetrunningState(char);
+        const deckEntries = (Array.isArray(char.cyberdecks) ? char.cyberdecks : []).map((deck, idx) => this.enrichEntry({
+            type: 'cyberdeck',
+            name: deck?.name || 'Кибердека',
+            idx,
+            qty: 1,
+            slots: deck?.slots,
+            programs: Array.isArray(deck?.programs) ? deck.programs : []
+        }));
+        const programEntries = (Array.isArray(char.netPrograms) ? char.netPrograms : []).map((name, idx) => this.enrichEntry({
+            type: 'netprogram',
+            name,
+            idx,
+            qty: 1
+        }));
+        const netrunningEntries = [...deckEntries, ...programEntries];
+
+        const sections = [
             { id: 'weapons', filter: 'weapons', title: 'Оружие', icon: 'pistol', entries: this.buildStackEntries(gear.weapons, 'weapon') },
             { id: 'armor', filter: 'armor', title: 'Броня', icon: 'shield', entries: armorEntries },
             { id: 'cyberware', filter: 'cyberware', title: 'Киберимпланты', icon: 'cpu', entries: cyberEntries },
@@ -903,6 +943,10 @@ export class InventoryUI {
             { id: 'ammo', filter: 'ammo', title: 'Боеприпасы', icon: 'target', entries: ammoEntries },
             { id: 'attachments', filter: 'attachments', title: 'Приспособления', icon: 'wrench', entries: this.buildStackEntries(char.attachments, 'attachment') }
         ];
+        if (netrunningEntries.length) {
+            sections.push({ id: 'netrunning', filter: 'netrunning', title: 'Нетраннинг', icon: 'cpu', entries: netrunningEntries });
+        }
+        return sections;
     }
 
     getVisibleSections(sections) {
@@ -1174,6 +1218,10 @@ export class InventoryUI {
             message = `Продать имплант «${name}» за ${price} eb?\n\nПотерянная человечность не вернётся — только пересчитается максимум ЧЕЛ.`;
         } else if (type === 'ammo') {
             message = `Продать «${name}» (${this.getAmmoStack(name).qty} шт.) за ${price} eb?`;
+        } else if (type === 'cyberdeck') {
+            message = `Продать кибердеку «${name}» за ${price} eb?\n\nУстановленные программы останутся купленными, но деку нужно будет купить снова.`;
+        } else if (type === 'netprogram') {
+            message = `Продать программу «${name}» за ${price} eb?\n\nЕсли она установлена на кибердеку, она будет снята.`;
         } else if (mode === 'all' && qty > 1) {
             message = `Продать все «${name}» (${qty} шт.) за ${price} eb?`;
         } else if (canStack && qty === 1) {
@@ -1260,6 +1308,39 @@ export class InventoryUI {
                 if (mode === 'all') char.attachments = char.attachments.filter(n => n !== name);
                 else char.attachments.splice(idx, 1);
                 break;
+            case 'cyberdeck': {
+                migrateNetrunningState(char);
+                if (!Number.isInteger(idx) || idx < 0 || idx >= char.cyberdecks.length) {
+                    await dialogAlert('Не удалось найти кибердеку в инвентаре. Обновите список.', { title: 'Продажа не выполнена', kind: 'error' });
+                    this.render();
+                    return;
+                }
+                const removed = char.cyberdecks.splice(idx, 1)[0];
+                if (removed && char.activeCyberdeckId === removed.id) {
+                    const next = getActiveDeck(char);
+                    if (next) setActiveDeck(char, next.id);
+                    else {
+                        char.activeCyberdeckId = null;
+                        char.cyberdeck = null;
+                    }
+                }
+                break;
+            }
+            case 'netprogram': {
+                migrateNetrunningState(char);
+                if (!Number.isInteger(idx) || idx < 0 || idx >= char.netPrograms.length || char.netPrograms[idx] !== name) {
+                    await dialogAlert(`Не удалось найти программу «${name}» в инвентаре. Обновите список.`, { title: 'Продажа не выполнена', kind: 'error' });
+                    this.render();
+                    return;
+                }
+                char.netPrograms.splice(idx, 1);
+                char.cyberdecks.forEach(deck => {
+                    if (Array.isArray(deck.programs)) deck.programs = deck.programs.filter(p => (p?.name || p) !== name);
+                });
+                const active = getActiveDeck(char);
+                char.cyberdeck = active || null;
+                break;
+            }
             default:
                 await dialogAlert('Неизвестный тип позиции.', { title: 'Ошибка', kind: 'error' });
                 return;
