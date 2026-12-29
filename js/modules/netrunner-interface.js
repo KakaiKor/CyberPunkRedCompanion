@@ -112,7 +112,7 @@ export class NetrunnerInterface {
                         <span class="nr-empty-icon">${icon('cpu', { size: 26 })}</span>
                         <div>
                             <strong>Кибердека не куплена</strong>
-                            <p>Чтобы устанавливать программы, нужна кибердека. Базовые модели начинаются с 500 eb — загляните в <strong>Рынок → Нетраннинг</strong>.</p>
+                            <p>Чтобы устанавливать программы, нужна кибердека (500 eb). Загляните в <strong>Рынок → Нетраннинг</strong>.</p>
                             <div class="nr-empty-actions">
                                 <button type="button" class="nr-btn nr-btn--primary nr-go-market">${icon('dollar', { size: 14 })} Купить кибердеку</button>
                             </div>

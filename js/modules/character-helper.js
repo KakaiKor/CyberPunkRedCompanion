@@ -368,35 +368,19 @@ const cardHtml = this.buildCharacterCardHTML({ name, alias: cardData.alias || ''
     }).join('');
 
     const cyberHtml = (cyberware || []).map((c, idx) => `<li data-cyber-idx="${idx}">${icon('cpu', { size: 14 })} ${this.escapeHtml(c)}${this.buildCyberwareTooltip(c)}</li>`).join('');
-    const gearHtmlItems = (gear.items || []).map((g, idx) => `<li data-gear-idx="${idx}">${icon('briefcase', { size: 14 })} ${this.escapeHtml(g)}</li>`).join('');
-
     const deckList = (Array.isArray(cyberdecks) && cyberdecks.length ? cyberdecks : (cyberdeck ? [cyberdeck] : []));
-    const ownedProgramNames = Array.isArray(netPrograms) ? netPrograms : [];
-    const installedNames = new Set();
-    const netrunningEntries = [];
-    deckList.forEach((deck, idx) => {
+    const deckHtml = deckList.map((deck, idx) => {
         const slots = Math.max(0, Number(deck?.slots) || 0);
         const used = getUsedSlots(deck);
         const installed = (Array.isArray(deck?.programs) ? deck.programs : [])
             .map(p => (p && typeof p === 'object' ? p.name : p))
             .filter(Boolean);
-        installed.forEach(n => installedNames.add(n));
-        netrunningEntries.push(`<li data-net-deck-idx="${idx}">${icon('cpu', { size: 14 })} <span><strong>${this.escapeHtml(deck?.name || 'Кибердека')}</strong> — ${slots} слотов, занято ${used}/${slots}${installed.length ? ` · установлено: ${this.escapeHtml(installed.join(', '))}` : ''}</span></li>`);
-    });
-    if (ownedProgramNames.length) {
-        const programsText = ownedProgramNames
-            .map(name => `${this.escapeHtml(name)}${installedNames.has(name) ? ' (установлена)' : ''}`)
-            .join(', ');
-        netrunningEntries.push(`<li data-net-programs>${icon('zap', { size: 14 })} <span>Программы: ${programsText}</span></li>`);
-    }
-    const netrunningHtml = netrunningEntries.length ? `
-    <div class="equipment-card" data-type="netrunning">
-        <h5>${icon('cpu', { size: 14 })} Нетраннинг</h5>
-        <ul class="compact" data-netrunning-list>
-            ${netrunningEntries.join('')}
-        </ul>
-    </div>
-` : '';
+        const slotsText = slots ? ` — ${slots} слотов, занято ${used}/${slots}` : '';
+        const installedText = installed.length ? ` · установлено: ${this.escapeHtml(installed.join(', '))}` : '';
+        return `<li data-net-deck-idx="${idx}">${icon('cpu', { size: 14 })} <span><strong>${this.escapeHtml(deck?.name || 'Кибердека')}</strong>${slotsText}${installedText}</span></li>`;
+    }).join('');
+    const cyberAllHtml = `${cyberHtml}${deckHtml}`;
+    const gearHtmlItems = (gear.items || []).map((g, idx) => `<li data-gear-idx="${idx}">${icon('briefcase', { size: 14 })} ${this.escapeHtml(g)}</li>`).join('');
     const ammoList = this.getAmmoFromChar(ammo);
     let ammoHtml = '';
     if (ammoList.length > 0) {
@@ -525,13 +509,12 @@ ${penaltyDisplay}
                     </div>
                     <div class="equipment-card" data-type="cyberware">
                         <h5>${icon('cpu', { size: 14 })} Киберимпланты</h5>
-                        <ul class="compact" data-cyber-list>${cyberHtml || '<li>— нет —</li>'}</ul>
+                        <ul class="compact" data-cyber-list>${cyberAllHtml || '<li>— нет —</li>'}</ul>
                     </div>
                     <div class="equipment-card" data-type="gear">
                         <h5>${icon('briefcase', { size: 14 })} Снаряжение</h5>
                         <ul class="compact" data-gear-list>${gearHtmlItems || '<li>— нет —</li>'}</ul>
                     </div>
-                    ${netrunningHtml}
                     ${ammoHtml}
                 </div>
             </div>
@@ -924,7 +907,7 @@ ${penaltyDisplay}
                 }
             });
             listContainer.parentElement.appendChild(addBtn);
-            listContainer.querySelectorAll('li').forEach(li => {
+            listContainer.querySelectorAll('li:not([data-net-deck-idx])').forEach(li => {
                 if (!li.querySelector('.remove-item')) {
                     const removeBtn = document.createElement('button');
                     removeBtn.textContent = '✖';
