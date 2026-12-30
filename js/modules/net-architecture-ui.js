@@ -17,15 +17,7 @@ const TYPE_NAMES = {
     [FLOOR_TYPES.ICE]: '💀 Чёрный лёд'
 };
 
-// Короткие атмосферные строки для карточки этажа (без шуток и случайных диалогов).
-const FLOOR_FLAVOR = {
-    [FLOOR_TYPES.PASSWORD]: 'Ледяная стена кода перекрывает канал. Нужен ключ доступа.',
-    [FLOOR_TYPES.FILE]: 'Закрытый пакет данных ждёт, пока его вскроют.',
-    [FLOOR_TYPES.CONTROL_NODE]: 'Управляющий контур дремлет в ожидании команды.',
-    [FLOOR_TYPES.ICE]: 'Лёд не спит: одно неверное действие — и он ударит.'
-};
-
-const COMPLEXITY_LABELS = { easy: 'Лёгкая', medium: 'Средняя', hard: 'Тяжёлая' };
+const COMPLEXITY_LABELS = { easy: 'лёгкая', medium: 'средняя', hard: 'тяжёлая' };
 
 const ICE_STATS = {
     "Адская гончая": { perception: 6, reaction: 6, attack: 6, defense: 2, hp: 20, effect: "2d6 урона по мозгу + возгорание" },
@@ -221,15 +213,12 @@ export class NetArchitectureUI {
     logSessionStart() {
         this.sessionLog = [];
         if (!this.architecture) return;
-        const complexity = COMPLEXITY_LABELS[this.architecture.complexity] || 'Средняя';
+        const complexity = COMPLEXITY_LABELS[this.architecture.complexity] || 'средняя';
         const total = this.architecture.totalFloors
             || (this.architecture.main.length + (this.architecture.branches || []).reduce((sum, b) => sum + (b.floors?.length || 0), 0));
-        this.logEvent(`Канал открыт. Интерфейс ${this.getInterfaceRank()}.`, 'info');
-        this.logEvent(`Архитектура: ${total} эт., сложность «${complexity.toLowerCase()}».`, 'info');
-        const first = this.getCurrentFloor();
-        if (first) {
-            this.logEvent(`Сканирую этаж 1 — ${this.getFloorTypeMeta(first.type).label.toLowerCase()}.`, 'info');
-        }
+        this.logEvent(`Сеанс начат. Интерфейс ${this.getInterfaceRank()}.`, 'info');
+        this.logEvent(`Архитектура: ${total} эт., сложность: ${complexity}.`, 'info');
+        this.logCurrentLocation('Текущий этаж');
     }
 
     logCurrentLocation(prefix) {
@@ -246,14 +235,14 @@ export class NetArchitectureUI {
             const prefix = entry.tone === 'success' ? 'OK' : entry.tone === 'error' ? 'ERR' : entry.tone === 'warn' ? 'WRN' : '>>';
             return `<div class="na-console-line na-console-line--${entry.tone}"><span class="na-console-time">[${entry.time}]</span><span class="na-console-prefix">${prefix}</span><span class="na-console-text">${this.escapeHtml(entry.text)}</span></div>`;
         }).join('');
-        const underAttack = this.isCombat;
+        const inCombat = this.isCombat;
         return `
             <section class="na-console" aria-label="Журнал сеанса">
                 <div class="na-console-head">
-                    <span class="na-console-title">${icon('activity', { size: 14 })} Поток сеанса</span>
-                    <span class="na-console-status${underAttack ? ' is-danger' : ''}"><i class="na-console-dot"></i>${underAttack ? 'канал под атакой' : 'канал активен'}</span>
+                    <span class="na-console-title">${icon('activity', { size: 14 })} Журнал сеанса</span>
+                    <span class="na-console-status${inCombat ? ' is-danger' : ''}"><i class="na-console-dot"></i>${inCombat ? 'сетевой бой' : 'сеанс активен'}</span>
                 </div>
-                <div class="na-console-log" role="log">${lines}<div class="na-console-line na-console-line--prompt"><span class="na-console-cursor" aria-hidden="true"></span>ожидание ввода…</div></div>
+                <div class="na-console-log" role="log">${lines}</div>
             </section>`;
     }
 
@@ -306,9 +295,9 @@ export class NetArchitectureUI {
         if (char.maxHp === undefined) char.maxHp = hp.max;
         saveCharacter(char);
         if (newCurrent <= 0) {
-            this.logEvent('Связь оборвана. Сознание потеряно.', 'error');
+            this.logEvent('Нетраннинг прерван: 0 ПЗ.', 'error');
         } else {
-            this.logEvent(`Урон по мозгу: −${damage} ПЗ (осталось ${newCurrent}/${hp.max}).`, 'error');
+            this.logEvent(`Урон по мозгу: −${damage} ПЗ, осталось ${newCurrent}/${hp.max}.`, 'error');
         }
         this.render();
         if (newCurrent <= 0) {
@@ -505,7 +494,7 @@ async usePathfinder() {
         if (count === 0) count = 1;
         
         const opened = this.revealNextFloors(count);
-        this.logEvent(`Следопыт: скан вперёд, открыто ${opened} эт. (${result} ≥ ${sl}).`, 'success');
+        this.logEvent(`Следопыт: успех (${result} ≥ ${sl}), открыто этажей: ${opened}.`, 'success');
         await this.notify(`Интерфейс ${interfaceRank} + d10(${roll}) + бонус ${bonuses.pathfinder || 0} = ${result} ≥ СЛ ${sl}.\nВы заглянули на ${opened} этаж(ей) вперёд.`, {
             title: 'Следопыт · успех',
             kind: 'success'
@@ -519,7 +508,7 @@ async usePathfinder() {
             this.render();
         }
     } else {
-        this.logEvent(`Следопыт: сигнал утонул в шуме (${result} < ${sl}).`, 'warn');
+        this.logEvent(`Следопыт: провал (${result} < ${sl}).`, 'warn');
         await this.notify(`Интерфейс ${interfaceRank} + d10(${roll}) + бонус ${bonuses.pathfinder || 0} = ${result} < СЛ ${sl}.\nНичего не удалось разглядеть.`, {
             title: 'Следопыт · провал',
             kind: 'error'
@@ -553,7 +542,7 @@ revealNextFloors(count) {
             // Проверяем, что следующий этаж открыт (revealed). Если нет – не пускаем.
             if (floors[this.currentFloorIndex + 1].revealed) {
                 this.currentFloorIndex++;
-                this.logCurrentLocation('Сдвиг вглубь');
+                this.logCurrentLocation('Переход');
                 this.render();
             } else {
                 await this.notify("Следующий этаж ещё не открыт. Используйте «Следопыт» или пройдите текущий этаж.", {
@@ -572,7 +561,7 @@ revealNextFloors(count) {
     async movePrev() {
         if (this.currentFloorIndex > 0) {
             this.currentFloorIndex--;
-            this.logCurrentLocation('Отход назад');
+            this.logCurrentLocation('Назад');
             this.render();
         } else {
             await this.notify("Вы в начале ветки — дальше отступать некуда.", {
@@ -588,7 +577,7 @@ revealNextFloors(count) {
             this.currentBranch = branchId;
             this.currentFloorIndex = 0;
             this.revealBranchFirstFloor(branchId); // открываем первый этаж ответвления
-            this.logCurrentLocation('Вход в ответвление');
+            this.logCurrentLocation('Ответвление');
             this.render();
         }
     }
@@ -598,7 +587,7 @@ revealNextFloors(count) {
             const branch = this.architecture.branches.find(b => b.id === this.currentBranch);
             this.currentBranch = null;
             this.currentFloorIndex = branch.attachAt;
-            this.logCurrentLocation('Возврат на основной путь');
+            this.logCurrentLocation('Основная ветка');
             this.render();
         }
     }
@@ -625,7 +614,7 @@ revealNextFloors(count) {
         const required = floor.sl || 8;
         if (result >= required) {
             floor.isResolved = true;
-            this.logEvent(`Бэкдор: защита снята (${result} ≥ ${required}).`, 'success');
+            this.logEvent(`Бэкдор: успех (${result} ≥ ${required}).`, 'success');
             await this.notify(`Интерфейс ${interfaceRank} + d10(${roll}) + бонус ${bonuses.backdoor || 0} = ${result} ≥ ${required}.\nПароль взломан.`, {
                 title: 'Бэкдор · успех',
                 kind: 'success'
@@ -633,7 +622,7 @@ revealNextFloors(count) {
             this.revealNextFloor();
             this.render();
         } else {
-            this.logEvent(`Бэкдор: защита устояла (${result} < ${required}).`, 'error');
+            this.logEvent(`Бэкдор: провал (${result} < ${required}).`, 'error');
             await this.notify(`Интерфейс ${interfaceRank} + d10(${roll}) + бонус ${bonuses.backdoor || 0} = ${result} < ${required}.\nПароль устоял — попробуйте ещё раз.`, {
                 title: 'Бэкдор · провал',
                 kind: 'error'
@@ -649,7 +638,7 @@ revealNextFloors(count) {
             return;
         }
         const fileLabel = String(floor.content || '').replace(/^Файл:\s*/i, '');
-        this.logEvent(`Пакет извлечён: ${fileLabel}.`, 'success');
+        this.logEvent(`Файл прочитан: ${fileLabel}.`, 'success');
         await this.notify(floor.content, {
             title: 'Файл прочитан',
             kind: 'info'
@@ -667,7 +656,7 @@ revealNextFloors(count) {
             return;
         }
         const nodeLabel = String(floor.content || '').replace(/^Управляет:\s*/i, '');
-        this.logEvent(`Узел под контролем: ${nodeLabel}.`, 'success');
+        this.logEvent(`Узел захвачен: ${nodeLabel}.`, 'success');
         await this.notify(`${floor.content}.\nТеперь вы можете управлять этой системой.`, {
             title: 'Узел под контролем',
             kind: 'success'
@@ -724,14 +713,14 @@ revealNextFloors(count) {
             const playerResult = interfaceRank + playerRoll + (bonuses.reaction || 0);
             const iceReaction = ice.reaction + iceRoll;
             if (iceReaction > playerResult) {
-                this.logEvent(`Засада: ${ice.name} атакует первым!`, 'error');
+                this.logEvent(`Засада: ${ice.name} атакует до вас.`, 'error');
                 await this.notify(`${ice.name} затаился и атакует первым!`, {
                     title: 'Засада в сети',
                     kind: 'warning'
                 });
                 await this.iceAttack(floorId, true);
             } else {
-                this.logEvent(`Обнаружен лёд: ${ice.name} (ЦЕЛ ${ice.maxHp}). Инициатива у вас.`, 'warn');
+                this.logEvent(`Чёрный лёд: ${ice.name}, ЦЕЛ ${ice.maxHp}. Инициатива у вас.`, 'warn');
                 await this.notify(`Вы заметили ${ice.name} первым и получаете инициативу.`, {
                     title: 'Инициатива',
                     kind: 'success'
@@ -786,7 +775,7 @@ revealNextFloors(count) {
         }
 
         if (bonuses.shieldActive && iceResult > playerResult) {
-            this.logEvent(`Щит поглотил атаку ${ice.name}.`, 'success');
+            this.logEvent(`Щит поглотил атаку: ${ice.name}.`, 'success');
             await this.notify(`Щит заблокировал урон от ${ice.name}!`, {
                 title: 'Щит поглотил атаку',
                 kind: 'success'
@@ -797,14 +786,14 @@ revealNextFloors(count) {
         }
 
         if (iceResult > playerResult) {
-            this.logEvent(`Атака ${ice.name}: ${damage} урона по мозгу.`, 'error');
+            this.logEvent(`Атака: ${ice.name}, ${damage} урона по мозгу.`, 'error');
             await this.notify(`${ice.name} атакует! Урон: ${damage} по мозгу.`, {
                 title: 'Атака чёрного льда',
                 kind: 'error'
             });
             await this.applyDamageToCharacter(damage);
         } else {
-            this.logEvent(`Уклонение от ${ice.name}.`, 'success');
+            this.logEvent(`Уклонение: ${ice.name}.`, 'success');
             await this.notify(`Вы уклонились от атаки ${ice.name}.`, {
                 title: 'Уклонение',
                 kind: 'success'
@@ -831,7 +820,7 @@ revealNextFloors(count) {
         if (playerResult > iceDefense) {
             const damage = this.rollDice(1,6);
             ice.hp -= damage;
-            this.logEvent(`Разряд: ${damage} урона ${ice.name}, осталось ЦЕЛ ${Math.max(0, ice.hp)}.`, 'success');
+            this.logEvent(`Разряд: ${damage} урона, ${ice.name} — ЦЕЛ ${Math.max(0, ice.hp)}.`, 'success');
             await this.notify(`Разряд нанёс ${damage} урона ${ice.name}. Осталось ЦЕЛ: ${Math.max(0, ice.hp)}.`, {
                 title: 'Разряд · попадание',
                 kind: 'success'
@@ -873,7 +862,7 @@ revealNextFloors(count) {
         const playerResult = interfaceRank + playerRoll;
         const icePerception = ice.perception + iceRoll;
         if (playerResult > icePerception) {
-            this.logEvent(`Подкат: выход из боя с ${ice.name}, шаг назад.`, 'success');
+            this.logEvent('Подкат: успех, шаг назад.', 'success');
             await this.notify(`Вы ускользнули от ${ice.name} на предыдущий этаж.`, {
                 title: 'Подкат · успех',
                 kind: 'success'
@@ -884,7 +873,7 @@ revealNextFloors(count) {
             }
             this.endCombatOnFloor(floorId);
         } else {
-            this.logEvent(`Подкат не удался — ${ice.name} атакует.`, 'error');
+            this.logEvent(`Подкат: провал, ${ice.name} атакует.`, 'error');
             await this.notify(`Не удалось ускользнуть. ${ice.name} атакует!`, {
                 title: 'Подкат · провал',
                 kind: 'error'
@@ -927,7 +916,7 @@ revealNextFloors(count) {
                 damage = this.rollDice(2,6);
             }
             ice.hp -= damage;
-            this.logEvent(`${program.name}: ${damage} урона ${ice.name}, осталось ЦЕЛ ${Math.max(0, ice.hp)}.`, 'success');
+            this.logEvent(`${program.name}: ${damage} урона, ${ice.name} — ЦЕЛ ${Math.max(0, ice.hp)}.`, 'success');
             await this.notify(`${program.name} нанёс ${damage} урона ${ice.name}. Осталось ЦЕЛ: ${Math.max(0, ice.hp)}.`, {
                 title: 'Атака программы',
                 kind: 'success'
@@ -1097,7 +1086,6 @@ revealNextFloors(count) {
                 </div>
                 <div class="na-floor-body">
                     <p class="na-floor-desc">${this.escapeHtml(floor.content)}</p>
-                    <p class="na-floor-flavor">${this.escapeHtml(resolved ? 'Канал чист — можно двигаться дальше.' : (FLOOR_FLAVOR[floor.type] || ''))}</p>
                     ${chips.length ? `<div class="na-floor-chips">${chips.join('')}</div>` : ''}
                     ${iceBlock}
                 </div>`;

@@ -5116,20 +5116,6 @@ html.cpr-dialog-open body {
 .na-floor-status--done { border-color: rgba(61, 220, 151, .45); background: rgba(61, 220, 151, .08); color: var(--ip); }
 .na-floor-body { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .na-floor-desc { margin: 0; font-size: 14px; line-height: 1.55; color: var(--text); overflow-wrap: anywhere; }
-.na-floor-flavor {
-    margin: 0;
-    font-family: var(--mono);
-    font-size: 10.5px;
-    line-height: 1.5;
-    letter-spacing: .02em;
-    color: var(--dim);
-}
-.na-floor-flavor::before {
-    content: '> ';
-    color: var(--na-tone);
-    opacity: .8;
-}
-.na-floor--resolved .na-floor-flavor { color: rgba(61, 220, 151, .72); }
 .na-floor--active::before {
     content: '';
     position: absolute;
