@@ -655,8 +655,10 @@ javascript
 
 Генератор историй – бит-чарт: Крюк → (Развитие ↔ Клиффхэнгер) × N → Кульминация → Развязка.
 
+Тоны сценария: «Любой», «Нуар», «Кибер-экшн», «Хоррор», «Корпоративная драма», «Уличный». Тон фильтрует развития, клиффхэнгеры и кульминации по тегам (TONE_TAGS в story-director.js); для «Уличного» добавлены теги уличный/криминал/социальный/экшн/напряжение. Кодовые имена операций собираются из списков CODENAME_ADJ и CODENAME_NOUN. Пары NPC в битах разработаны так, чтобы повторяющаяся комбинации не появлялись.
+
 Данные для генератора историй
-Файлы в data/: story-hooks.js, story-developments.js, story-cliffhangers.js, story-climaxes.js, story-resolutions.js, story-twists.js, story-npcs.js, story-locations.js, story-clues.js, story-items.js, story-enemies.js.
+Файлы в data/: story-hooks.js, story-developments.js, story-cliffhangers.js, story-climaxes.js, story-resolutions.js, story-twists.js, story-npcs.js, story-locations.js, story-clues.js, story-items.js, story-enemies.js. Контент расширен по всем тонам: 81 развитие, 48 клиффхэнгеров, 23 кульминации, 38 локаций.
 
 Интеграции
 Использует AdvancedContractGenerator для заказчика/цели/места/награды.

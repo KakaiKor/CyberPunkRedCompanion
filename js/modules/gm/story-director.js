@@ -78,8 +78,8 @@ const THEME_KEYWORDS = {
 
 const THEME_ORDER = ['corporate', 'street', 'tech', 'law', 'nomad', 'media', 'horror'];
 
-const CODENAME_ADJ = ['Тихий', 'Стеклянный', 'Полуночный', 'Красный', 'Мёртвый', 'Слепой', 'Сломанный', 'Чёрный', 'Последний', 'Железный', 'Голодный', 'Пыльный', 'Ледяной', 'Ржавый', 'Дикий', 'Бумажный', 'Солёный', 'Огненный', 'Немой', 'Оловянный'];
-const CODENAME_NOUN = ['Гром', 'Волк', 'Конвой', 'Фонарь', 'Канал', 'Тигр', 'Компас', 'Кристалл', 'Шёпот', 'Протокол', 'Рассвет', 'Якорь', 'Мотылёк', 'Клинок', 'Дозор', 'Прилив', 'След', 'Маяк', 'Шторм', 'Предел'];
+const CODENAME_ADJ = ['Тихий', 'Стеклянный', 'Полуночный', 'Красный', 'Мёртвый', 'Слепой', 'Сломанный', 'Чёрный', 'Последний', 'Железный', 'Голодный', 'Пыльный', 'Ледяной', 'Ржавый', 'Дикий', 'Бумажный', 'Солёный', 'Огненный', 'Немой', 'Оловянный', 'Мокрый', 'Гулкий', 'Острый', 'Короткий', 'Северный', 'Костяной', 'Медный', 'Ночной', 'Пустой', 'Серый', 'Тонкий', 'Тяжёлый', 'Холодный', 'Чужой', 'Ядовитый', 'Бархатный', 'Вольный', 'Двойной', 'Каменный', 'Лишний'];
+const CODENAME_NOUN = ['Гром', 'Волк', 'Конвой', 'Фонарь', 'Канал', 'Тигр', 'Компас', 'Кристалл', 'Шёпот', 'Протокол', 'Рассвет', 'Якорь', 'Мотылёк', 'Клинок', 'Дозор', 'Прилив', 'След', 'Маяк', 'Шторм', 'Предел', 'Ключ', 'Шлюз', 'Вектор', 'Свидетель', 'Обрыв', 'Ярус', 'Сектор', 'Контур', 'Двигатель', 'Пепел', 'Призрак', 'Тупик', 'Рубеж', 'Осколок', 'Глушитель', 'Пропуск', 'Разлом', 'Счёт', 'Патруль', 'Курьер'];
 
 const TONE_TAGS = {
     'нуар': ['нуар', 'мистерия', 'детектив', 'интрига', 'напряжение'],
@@ -89,7 +89,9 @@ const TONE_TAGS = {
     'хоррор': ['хоррор', 'выживание', 'напряжение', 'неожиданность', 'фанатик'],
     'horror': ['хоррор', 'выживание', 'напряжение', 'неожиданность', 'фанатик'],
     'корпоративная драма': ['корпоративный', 'интрига', 'социальный', 'драма'],
-    'corporate': ['корпоративный', 'интрига', 'социальный', 'драма']
+    'corporate': ['корпоративный', 'интрига', 'социальный', 'драма'],
+    'уличный': ['уличный', 'криминал', 'социальный', 'экшн', 'напряжение'],
+    'street': ['уличный', 'криминал', 'социальный', 'экшн', 'напряжение']
 };
 
 const THEME_LOCATION_TAGS = {
@@ -280,6 +282,37 @@ const CLIMAX_POOLS = {
     espionage: ['climax_finalnyy_akt', 'climax_finalnoe_otkrovenie', 'climax_raskrytie_zagovora', 'climax_finalnaya_bitva', 'climax_vzlom_soznaniya', 'climax_izmennik'],
     psyop: ['climax_finalnoe_otkrovenie', 'climax_raskrytie_zagovora', 'climax_sudebnoe_shou', 'climax_finalnyy_akt', 'climax_obnaruzhenie', 'climax_soyuz_s_vragom']
 };
+
+const TONE_DEV_EXTRAS = [
+    'dev_nochnoy_dopros', 'dev_hvost', 'dev_propavshiy_nositel', 'dev_anonimnyy_informator',
+    'dev_tihaya_sdelka', 'dev_falshivyy_sled', 'dev_zasada_na_vyhode', 'dev_proryv_cherez_kordon',
+    'dev_perestrelka_na_sklade', 'dev_ugon_transporta', 'dev_otvlechenie', 'dev_chernyy_hod',
+    'dev_podozritelnyy_shum', 'dev_chuzhaya_krov', 'dev_pustaya_obolochka', 'dev_signal_iz_mertvoy_seti',
+    'dev_kult_v_podvale', 'dev_prosba_o_pomoshchi', 'dev_sovet_direktorov', 'dev_vneplanovaya_proverka',
+    'dev_novyy_kurator', 'dev_utechka_v_pressu', 'dev_peredel_rayona', 'dev_fikser_kinul',
+    'dev_podpolnyy_turnir', 'dev_dolg_ulicy', 'dev_nalet_na_furgon', 'dev_peremirie_band',
+    'dev_pokazanie_cenoy', 'dev_lozhnyy_zakazchik', 'dev_sliyanie_otdelov', 'dev_press_tur',
+    'dev_pustoy_etazh', 'dev_tihiy_pacient'
+];
+
+const TONE_CLIFF_EXTRAS = [
+    'cliff_nochnoy_dopros', 'cliff_podmena_ulik', 'cliff_lovushka_dlya_krota',
+    'cliff_proryv_cherez_blokpost', 'cliff_zahvat_na_kryshe', 'cliff_perehvat_v_tonnele',
+    'cliff_svet_pogas', 'cliff_dveri_zablokirovany', 'cliff_chuzhoy_v_komande',
+    'cliff_slushanie_komissii', 'cliff_ultimatum_soveta', 'cliff_audit_v_ofise',
+    'cliff_razborka_v_rayone', 'cliff_dolzhnik_na_poroge', 'cliff_ulichnyy_sud',
+    'cliff_nochnoy_reyder', 'cliff_tihiy_kontakt'
+];
+
+const TONE_CLIMAX_EXTRAS = [
+    'climax_vstrecha_naedine', 'climax_poslednee_slovo', 'climax_voyna_za_kvartal',
+    'climax_razbor_na_rayone', 'climax_zasedanie_soveta', 'climax_osada_ukrytiya',
+    'climax_prervannyy_ritual', 'climax_proryv'
+];
+
+Object.values(DEV_POOLS).forEach(pool => pool.push(...TONE_DEV_EXTRAS));
+Object.values(CLIFF_POOLS).forEach(pool => pool.push(...TONE_CLIFF_EXTRAS));
+Object.values(CLIMAX_POOLS).forEach(pool => pool.push(...TONE_CLIMAX_EXTRAS));
 
 const RESOLUTION_POOLS = {
     extraction: ['res_schastlivyy_konets', 'res_uspeh_s_poteryami', 'res_antagonist_sbegaet', 'res_zasluga', 'res_triumf_komandy', 'res_podarok_sudby'],
@@ -609,7 +642,7 @@ function uniqueName(used, options = { nicknameChance: 0.25 }) {
 function selectCoreCast(contract, theme, complexity) {
     const usedIds = new Set();
     const usedNames = new Set();
-    const desired = complexity === 'long' ? 4 : 3;
+    const desired = complexity === 'long' ? 7 : complexity === 'short' ? 3 : 5;
     const client = String(contract.client || '');
 
     let contactId = null;
@@ -951,7 +984,40 @@ export class StoryDirector {
         const coreCast = plan.coreCast || [];
         const extraLocations = plan.extraLocations || [];
         const n = coreCast.length;
-        let castCursor = 0;
+        const totalDevs = Math.ceil(count / 2);
+        const cliffNpcIndexes = [];
+        const pickCliffNpcIndex = (cIdx) => {
+            if (n <= 1) return 0;
+            const neighbor = new Set();
+            const addDevPair = (d) => {
+                if (d < 0 || d >= totalDevs) return;
+                neighbor.add((d * 2) % n);
+                neighbor.add((d * 2 + 1) % n);
+            };
+            addDevPair(cIdx);
+            addDevPair(cIdx + 1);
+            const earlierCliffs = new Set(cliffNpcIndexes);
+            const earlierDevs = new Set();
+            for (let d = 0; d < cIdx; d++) {
+                earlierDevs.add((d * 2) % n);
+                earlierDevs.add((d * 2 + 1) % n);
+            }
+            let best = (cIdx * 2) % n;
+            let bestScore = Infinity;
+            for (let offset = 0; offset < n; offset++) {
+                const idx = (cIdx * 2 + offset) % n;
+                let score = 0;
+                if (neighbor.has(idx)) score += 10;
+                if (earlierCliffs.has(idx)) score += 5;
+                if (earlierDevs.has(idx)) score += 1;
+                if (score < bestScore) {
+                    bestScore = score;
+                    best = idx;
+                }
+            }
+            cliffNpcIndexes.push(best);
+            return best;
+        };
 
         for (let i = 0; i < count; i++) {
             const isDev = i % 2 === 0;
@@ -968,6 +1034,8 @@ export class StoryDirector {
                 text: StoryDirector.customizeBeatText(template.text, contract)
             };
 
+            const devIndex = devOrder;
+            const cliffIndex = cliffOrder;
             const isFinalCliff = !isDev && cliffOrder === totalCliffs - 1;
             let loc;
             if (isDev) {
@@ -984,11 +1052,12 @@ export class StoryDirector {
             }
             const beatNpcs = [];
             if (n > 0) {
-                beatNpcs.push(coreCast[castCursor % n]);
-                castCursor += 1;
                 if (isDev) {
-                    beatNpcs.push(coreCast[castCursor % n]);
-                    castCursor += 1;
+                    const start = (devIndex * 2) % n;
+                    beatNpcs.push(coreCast[start]);
+                    if (n > 1) beatNpcs.push(coreCast[(start + 1) % n]);
+                } else {
+                    beatNpcs.push(coreCast[pickCliffNpcIndex(cliffIndex)]);
                 }
             }
             const beatClue = clueByBeat.get(i) || null;
@@ -1063,8 +1132,8 @@ export class StoryDirector {
             });
         };
         add(shuffle(preferred.filter(matchesTone)));
-        add(shuffle(preferred.filter(t => !matchesTone(t))));
         add(shuffle(source.filter(matchesTone)));
+        add(shuffle(preferred.filter(t => !matchesTone(t))));
         add(shuffle(source));
         return ordered;
     }
@@ -1160,7 +1229,12 @@ export class StoryDirector {
         const pool = CLIMAX_POOLS[contract.type] || CLIMAX_POOLS.extraction;
         let templates = pool.map(id => STORY_CLIMAXES.find(t => t.id === id)).filter(Boolean);
         const toneMatched = templates.filter(t => toneMatches(t.tags, plan.tone));
-        if (toneMatched.length) templates = toneMatched;
+        if (toneMatched.length) {
+            templates = toneMatched;
+        } else {
+            const globalTone = STORY_CLIMAXES.filter(t => toneMatches(t.tags, plan.tone));
+            if (globalTone.length) templates = globalTone;
+        }
         const template = pick(templates.length ? templates : STORY_CLIMAXES) || STORY_CLIMAXES[0];
         const antagonist = plan.antagonist;
         const clue = plan.usedClues?.[plan.usedClues.length - 1] || plan.clues?.[0] || null;
