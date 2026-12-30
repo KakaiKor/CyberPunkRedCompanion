@@ -42,42 +42,6 @@ function getRandomControlNode() {
     return nodes[Math.floor(Math.random() * nodes.length)];
 }
 
-// Короткие диалоги, чтобы действия по этажам были больше, чем сухая формула/информация
-const FLOOR_DIALOGUES = {
-    [FLOOR_TYPES.PASSWORD]: [
-        '— Коробка с ключами поднята? — Пароль ломается.',
-        '— Дверь взломана. А пароль, кстати, был «клавиатура123».',
-        '— Сейф раскрыт. Внутри — ни одной цифры.'
-    ],
-    [FLOOR_TYPES.FILE]: [
-        '— Пакет открыт. Внутри сухая информация, но что-то шевелится.',
-        '— Файл прочитан. Кажется, в нём был лишний скриншот.'
-    ],
-    [FLOOR_TYPES.CONTROL_NODE]: [
-        '— Узел активирован. Система вздремывает.',
-        '— Нод под контролем. Его механизмы перестали ждать.'
-    ]
-};
-
-function getFloorDialogue(floor) {
-    if (!floor) return '';
-    // Особый диалог для файла «Переписка менеджеров»
-    if (floor.type === FLOOR_TYPES.FILE && String(floor.content || '').includes('Переписка менеджеров')) {
-        return 'Менеджер: «Кто без оправданий открывает мои переписки?»\nНетраннер: «Это часть твоей работы, приятель.»';
-    }
-    const list = FLOOR_DIALOGUES[floor.type];
-    if (!list || !list.length) return '';
-    return list[Math.floor(Math.random() * list.length)];
-}
-
-function getFloorInfoText(floor) {
-    if (!floor) return '';
-    if (floor.type === FLOOR_TYPES.PASSWORD) return 'Сейф под ключом: для открытия нужен взлом.';
-    if (floor.type === FLOOR_TYPES.FILE) return 'Прочитать данные с этого этажа.';
-    if (floor.type === FLOOR_TYPES.CONTROL_NODE) return 'Активировать управляющий узел.';
-    return '';
-}
-
 function getRandomIceType() {
     return Object.keys(ICE_STATS)[Math.floor(Math.random() * Object.keys(ICE_STATS).length)];
 }
@@ -587,7 +551,7 @@ revealNextFloors(count) {
         const required = floor.sl || 8;
         if (result >= required) {
             floor.isResolved = true;
-            await this.notify(`Интерфейс ${interfaceRank} + d10(${roll}) + бонус ${bonuses.backdoor || 0} = ${result} ≥ ${required}.\nПароль взломан.\n${getFloorDialogue(floor)}`, {
+            await this.notify(`Интерфейс ${interfaceRank} + d10(${roll}) + бонус ${bonuses.backdoor || 0} = ${result} ≥ ${required}.\nПароль взломан.`, {
                 title: 'Бэкдор · успех',
                 kind: 'success'
             });
@@ -608,7 +572,7 @@ revealNextFloors(count) {
             await this.notify("Этот этаж ещё не открыт.", { title: 'Этаж скрыт', kind: 'warning' });
             return;
         }
-        await this.notify(`${floor.content}.\n${getFloorInfoText(floor)}`, {
+        await this.notify(floor.content, {
             title: 'Файл прочитан',
             kind: 'info'
         });
@@ -624,7 +588,7 @@ revealNextFloors(count) {
             await this.notify("Этот этаж ещё не открыт.", { title: 'Этаж скрыт', kind: 'warning' });
             return;
         }
-        await this.notify(`${floor.content}.\n${getFloorInfoText(floor)}\n${getFloorDialogue(floor)}`, {
+        await this.notify(`${floor.content}.\nТеперь вы можете управлять этой системой.`, {
             title: 'Узел под контролем',
             kind: 'success'
         });
@@ -1039,7 +1003,6 @@ revealNextFloors(count) {
                 </div>
                 <div class="na-floor-body">
                     <p class="na-floor-desc">${this.escapeHtml(floor.content)}</p>
-                    ${getFloorInfoText(floor) ? `<p class="na-floor-story">${this.escapeHtml(getFloorInfoText(floor))}</p>` : ''}
                     ${chips.length ? `<div class="na-floor-chips">${chips.join('')}</div>` : ''}
                     ${iceBlock}
                 </div>`;

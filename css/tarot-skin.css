@@ -5116,7 +5116,6 @@ html.cpr-dialog-open body {
 .na-floor-status--done { border-color: rgba(61, 220, 151, .45); background: rgba(61, 220, 151, .08); color: var(--ip); }
 .na-floor-body { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .na-floor-desc { margin: 0; font-size: 14px; line-height: 1.55; color: var(--text); overflow-wrap: anywhere; }
-.na-floor-story { margin: 0; font-size: 12px; line-height: 1.5; color: var(--dim); font-style: italic; overflow-wrap: anywhere; }
 .na-floor-chips { display: flex; flex-direction: row; flex-wrap: wrap; gap: 6px; }
 .na-chip {
     display: inline-flex;
