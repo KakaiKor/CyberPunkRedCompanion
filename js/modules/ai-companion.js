@@ -4,6 +4,7 @@
 import { loadCharacter } from '../storage.js';
 import { getHP } from '../utils.js';
 import { computeHumanity } from './humanity-rules.js';
+import { getSoloBonuses } from './combat/solo-awareness.js';
 import { dialogAlert } from './ui/dialog.js';
 import { generalTips, contextTips, pickTip } from '../data/ai-tips.js';
 const NAME = 'ЮКИ';               // ← имя можно поменять тут
@@ -1075,10 +1076,11 @@ export class AICompanion {
     }
         // ─── Инициатива ────────────────────────────────────────
           refreshInitFormula() {
-        const { ref, bonus } = this.getInitData();
+        const { ref, bonus, soloBonus } = this.getInitData();
         if (!this.initFormula) return;
         const bonusText = bonus > 0 ? ` + ${bonus}` : '';
-        this.initFormula.textContent = `РЕФ ${ref}${bonusText} + d10`;
+        const soloText = soloBonus > 0 ? ` · БЧ +${soloBonus}` : '';
+        this.initFormula.textContent = `РЕФ ${ref}${bonusText} + d10${soloText}`;
     }
 
     // Возвращает финальный РЕФ и бонус к инициативе
@@ -1086,11 +1088,13 @@ export class AICompanion {
         const char = loadCharacter();
         // Приоритет — финальные значения, посчитанные в character-helper.js
         const finalStats = window.__finalStats || null;
-        const bonus = window.__initiativeBonus || 0;
+        const cyberBonus = window.__initiativeBonus || 0;
+        const soloBonus = Math.max(0, Number(getSoloBonuses(char).initiative) || 0);
+        const bonus = cyberBonus + soloBonus;
         const ref = finalStats?.REF !== undefined
             ? finalStats.REF
             : ((char && char.baseStats && char.baseStats.REF) || (char && char.REF) || 6);
-        return { ref, bonus };
+        return { ref, bonus, cyberBonus, soloBonus };
     }
 
        rollInitiative() {
@@ -1099,7 +1103,7 @@ export class AICompanion {
             alert('Сначала создайте персонажа.');
             return;
         }
-        const { ref, bonus } = this.getInitData();
+        const { ref, bonus, soloBonus } = this.getInitData();
         const d10 = Math.floor(Math.random() * 10) + 1;
         const total = ref + bonus + d10;
         // Анимация «роллинга»
@@ -1123,11 +1127,12 @@ export class AICompanion {
 
         // В лог
                const bonusText = bonus > 0 ? ` + ${bonus}` : '';
+        const soloText = soloBonus > 0 ? ` · БЧ +${soloBonus}` : '';
         // В свёрнутой строке показываем последний бросок, а не базовое значение.
         if (this.initFormula) {
-            this.initFormula.textContent = `РЕФ ${ref}${bonusText} + d10 ${d10} = ${total}`;
+            this.initFormula.textContent = `РЕФ ${ref}${bonusText} + d10 ${d10} = ${total}${soloText}`;
         }
-        this.addLog(`Инициатива → ${total} (РЕФ ${ref}${bonusText} + d10 ${d10})`);
+        this.addLog(`Инициатива → ${total} (РЕФ ${ref}${bonusText} + d10 ${d10}${soloBonus > 0 ? `, Боевое чутьё +${soloBonus}` : ''})`);
         // ЮКИ комментирует
         if (d10 === 10) this.say('Джекпот! Инициатива на максимуме.', 'active');
         else if (d10 === 1) this.say('Ох. Не твой день.', 'warning');
