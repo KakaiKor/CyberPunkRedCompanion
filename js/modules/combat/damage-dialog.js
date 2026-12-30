@@ -4,6 +4,8 @@
 
 import { icon } from '../ui/icons.js';
 import { dialogAlert } from '../ui/dialog.js';
+import { loadCharacter } from '../../storage.js';
+import { getSoloBonuses } from './solo-awareness.js';
 
 const MODE_PRESETS = {
     damage: [5, 10, 15, 20],
@@ -163,6 +165,7 @@ export function openHpDialog({ currentHp, maxHp, initialMode = 'damage', allowHe
     return new Promise((resolve) => {
         const totalSevere = Math.ceil(max / 2);
         const missingHp = Math.max(0, max - current);
+        const soloDR = Math.max(0, Number(getSoloBonuses(loadCharacter()).damageReduction) || 0);
         active = { layer, resolve };
 
         layer.innerHTML = `
@@ -206,6 +209,14 @@ export function openHpDialog({ currentHp, maxHp, initialMode = 'damage', allowHe
                         </div>
                     </label>
                     <div class="dmg-presets" role="group" aria-label="Быстрый выбор"></div>
+                    ${soloDR > 0 ? `
+                    <label class="cold-checkbox-label combat-check dmg-solo-dr" id="dmgSoloDrRow">
+                        <input type="checkbox" id="dmgSoloDrCheck">
+                        <span class="combat-check-copy">
+                            <strong>Отражение повреждений</strong>
+                            <small>−${soloDR} к первому получаемому урону в раунде (Боевое чутьё). Введи полный урон — уменьшение применится автоматически.</small>
+                        </span>
+                    </label>` : ''}
                     <div class="dmg-preview" data-dmg-preview data-state="idle" aria-live="polite">
                         <div class="dmg-preview-main">
                             <span class="dmg-preview-label">После урона</span>
@@ -238,6 +249,8 @@ export function openHpDialog({ currentHp, maxHp, initialMode = 'damage', allowHe
         const prefixEl = layer.querySelector('.dmg-input-prefix');
         const previewLabelEl = layer.querySelector('.dmg-preview-label');
         const modeBtns = [...layer.querySelectorAll('[data-dmg-mode]')];
+        const drRow = layer.querySelector('#dmgSoloDrRow');
+        const drCheck = layer.querySelector('#dmgSoloDrCheck');
 
         let currentMode = allowHeal && initialMode === 'heal' ? 'heal' : 'damage';
         let currentState = null;
@@ -265,10 +278,16 @@ export function openHpDialog({ currentHp, maxHp, initialMode = 'damage', allowHe
         };
 
         const applyState = (amountValue) => {
-            const amount = Math.max(0, Math.floor(Number(amountValue) || 0));
+            const entered = Math.max(0, Math.floor(Number(amountValue) || 0));
+            const drActive = currentMode === 'damage' && !!drCheck && drCheck.checked && soloDR > 0;
+            const drApplied = drActive ? Math.min(entered, soloDR) : 0;
+            const amount = Math.max(0, entered - drApplied);
             const state = currentMode === 'heal'
                 ? calcHealState({ currentHp: current, maxHp: max, amount })
                 : calcDamageState({ currentHp: current, maxHp: max, damage: amount });
+            if (drApplied > 0) {
+                state.note = `Отражение повреждений: −${drApplied} (введено ${entered} → ${amount}). ${state.note}`;
+            }
             currentState = state;
             dialog.dataset.state = state.state;
             layer.dataset.state = state.state;
@@ -293,7 +312,7 @@ export function openHpDialog({ currentHp, maxHp, initialMode = 'damage', allowHe
             if (noteEl) noteEl.textContent = state.note;
             confirmBtn.disabled = !state.valid;
             presetsEl.querySelectorAll('[data-dmg-preset]').forEach((btn) => {
-                btn.classList.toggle('is-active', state.valid && Number(btn.dataset.dmgPreset) === state.amount);
+                btn.classList.toggle('is-active', state.valid && Number(btn.dataset.dmgPreset) === entered);
             });
         };
 
@@ -313,6 +332,8 @@ export function openHpDialog({ currentHp, maxHp, initialMode = 'damage', allowHe
             if (fieldLabelEl) fieldLabelEl.textContent = ui.fieldLabel;
             if (prefixEl) prefixEl.textContent = ui.prefix;
             if (previewLabelEl) previewLabelEl.textContent = ui.previewLabel;
+            if (drRow) drRow.style.display = currentMode === 'damage' ? '' : 'none';
+            if (drCheck && currentMode !== 'damage') drCheck.checked = false;
             confirmBtn.innerHTML = `${icon(ui.icon, { size: 14 })} ${ui.confirmText}`;
             input.value = '';
             input.placeholder = '0';
@@ -336,6 +357,11 @@ export function openHpDialog({ currentHp, maxHp, initialMode = 'damage', allowHe
         };
 
         input.addEventListener('input', () => {
+            const raw = input.value.trim();
+            applyState(raw === '' ? 0 : parseInt(raw, 10));
+        });
+
+        drCheck?.addEventListener('change', () => {
             const raw = input.value.trim();
             applyState(raw === '' ? 0 : parseInt(raw, 10));
         });

@@ -133,7 +133,8 @@ export class CombatFormulas {
     const char = loadCharacter();
     const traumaInfo = this.getTraumaPenalties(char, type);
     const allTraumas = (char && Array.isArray(char.traumas)) ? char.traumas : [];
-    const soloAttackBonus = getSoloBonuses(char).attack;
+    const soloBonuses = getSoloBonuses(char);
+    const soloAttackBonus = soloBonuses.attack;
     const soloAttackDesc = soloAttackBonus > 0 ? ` + ${soloAttackBonus} (Точная атака)` : '';
 
     let attackValue = 0;
@@ -190,6 +191,12 @@ export class CombatFormulas {
         `;
     }
 
+    const fumbleNote = roll === 1
+        ? (soloBonuses.critRecovery
+            ? `<div class="combat-roll-result__note">🎯 Выпала 1: критический провал проигнорирован («Восстановление после осечки»), но бросок всё равно считается как 1.</div>`
+            : `<div class="combat-roll-result__note">⚠️ Выпала 1 — критический провал атаки.</div>`)
+        : '';
+
     let resultHtml = '';
     if (isHit) {
         resultHtml = `
@@ -198,6 +205,7 @@ export class CombatFormulas {
                 <div class="combat-roll-result__formula">${attackDesc} = <strong>${attackValue}</strong></div>
                 <div class="combat-roll-result__meta">Против СЛ ${target}: ${attackValue} − ${target} = запас +${excess}</div>
                 <div class="combat-roll-result__note">Запас сверх СЛ — не бонус к урону: попадание одно, урон оружия от него не меняется. Большой запас даёт преимущество только в автоогне (ограничивает множитель урона). → Переходи к броску урона. Не забудь про ОС брони цели.</div>
+                ${fumbleNote}
             </div>
             ${traumaBlock}
         `;
@@ -208,6 +216,7 @@ export class CombatFormulas {
                 <div class="combat-roll-result__head">❌ ПРОМАХ <small>(не хватило ${missBy})</small></div>
                 <div class="combat-roll-result__formula">${attackDesc} = <strong>${attackValue}</strong></div>
                 <div class="combat-roll-result__meta">Против СЛ ${target}</div>
+                ${fumbleNote}
             </div>
             ${traumaBlock}
         `;

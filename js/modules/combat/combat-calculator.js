@@ -1,5 +1,8 @@
 // modules/combat/combat-calculator.js
 import { critBody, critHead } from '../../data.js';
+import { loadCharacter } from '../../storage.js';
+import { getSoloBonuses } from './solo-awareness.js';
+import { icon } from '../ui/icons.js';
 
 export class CombatCalculatorUI {
     constructor() {
@@ -13,6 +16,7 @@ export class CombatCalculatorUI {
         const damageDiceSelect = document.getElementById('damageDice');
         const armorInput = document.getElementById('armorInput');
         const coldCheck = document.getElementById('coldWeaponCheck');
+        const weaknessCheck = document.getElementById('soloWeaknessCheck');
         const damageResultDiv = document.getElementById('damageResult');
 
         if (!rollDamageBtn) return;
@@ -23,8 +27,13 @@ export class CombatCalculatorUI {
             const armorOriginal = parseInt(armorInput?.value) || 0;
             const cold = coldCheck?.checked || false;
             const armorEffective = cold ? Math.ceil(armorOriginal / 2) : armorOriginal;
-            const absorbed = Math.min(total, armorEffective);
-            const finalDamage = Math.max(0, total - armorEffective);
+
+            const solo = getSoloBonuses(loadCharacter());
+            const weaknessActive = !!(weaknessCheck && weaknessCheck.checked && !weaknessCheck.disabled);
+            const weaknessBonus = weaknessActive ? Math.max(0, Number(solo.weakness) || 0) : 0;
+            const totalBeforeArmor = total + weaknessBonus;
+            const absorbed = Math.min(totalBeforeArmor, armorEffective);
+            const finalDamage = Math.max(0, totalBeforeArmor - armorEffective);
 
             const isCrit = sixes >= 2;
 
@@ -34,6 +43,9 @@ export class CombatCalculatorUI {
                         <span class="damage-roll-label">1 · Бросок урона</span>
                         <div class="damage-roll-formula">
                             <strong>${diceString}</strong> → [${rolls.join(', ')}] = <strong>${total}</strong> урона
+                            ${weaknessBonus > 0
+                                ? `<br><span class="damage-solo-bonus">${icon('target', { size: 12 })} Выявление слабости: +${weaknessBonus} → <strong>${totalBeforeArmor}</strong> урона до брони</span>`
+                                : ''}
                         </div>
                     </div>
                     <div class="damage-roll-step">
@@ -42,12 +54,12 @@ export class CombatCalculatorUI {
                             ${cold
                                 ? `⚔️ Холодное оружие: ОС ${armorOriginal} → половина ОС (округление вверх) = <strong>${armorEffective}</strong><br>`
                                 : `ОС брони цели: <strong>${armorOriginal}</strong><br>`}
-                            Броня поглощает <strong>${absorbed}</strong> из ${total} урона
+                            Броня поглощает <strong>${absorbed}</strong> из ${totalBeforeArmor} урона
                         </div>
                     </div>
                     <div class="damage-roll-step">
                         <span class="damage-roll-label">3 · Расчёт</span>
-                        <div class="damage-roll-calc">${total} (бросок) − ${absorbed} (поглотила броня) = <strong>${finalDamage} ПЗ</strong></div>
+                        <div class="damage-roll-calc">${totalBeforeArmor}${weaknessBonus > 0 ? ` (${total} + ${weaknessBonus})` : ''} (урон) − ${absorbed} (поглотила броня) = <strong>${finalDamage} ПЗ</strong></div>
                     </div>
                     <div class="damage-roll-final">
                         💥 Итоговый урон: <strong>${finalDamage} ПЗ</strong>
@@ -68,6 +80,7 @@ export class CombatCalculatorUI {
 
                         html += `</div>`;
             if (damageResultDiv) damageResultDiv.innerHTML = html;
+            if (weaknessActive && weaknessCheck) weaknessCheck.checked = false;
 
             // ─── [ЮКИ] Оповещаем о броске урона ────────────────
             const weaponName = document.getElementById('attackWeaponSelect')?.value || null;
@@ -76,11 +89,12 @@ export class CombatCalculatorUI {
                     skill: weaponName ? `Урон: ${weaponName}` : 'Урон',
                     total: finalDamage,
                     d10: total,       // сумма кубов урона
-                    mod: -absorbed, // сколько поглотила броня
+                    mod: -absorbed + weaknessBonus, // бонус к урону и поглощение бронёй
                     success: isCrit,  // критическая травма
                     kind: 'damage',
                     sixes: sixes,
-                    rawTotal: total,
+                    rawTotal: totalBeforeArmor,
+                    soloWeaknessBonus: weaknessBonus,
                     armor: armorOriginal,
                     effectiveArmor: armorEffective
                 }
