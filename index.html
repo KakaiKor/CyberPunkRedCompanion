@@ -91,6 +91,16 @@
     </div>
 
     <div class="app-container">
+        <div class="mobile-drawer-backdrop" id="mobileDrawerBackdrop" aria-hidden="true"></div>
+        <aside class="mobile-drawer" id="mobileDrawer" aria-label="Мобильное меню" aria-hidden="true">
+            <div class="mobile-drawer-head">
+                <span class="mobile-drawer-title">Навигация</span>
+                <button type="button" class="mobile-drawer-close" id="mobileDrawerClose" aria-label="Закрыть меню">×</button>
+            </div>
+            <div class="mobile-drawer-slot" id="mobileDrawerSearchSlot"></div>
+            <div class="mobile-drawer-slot" id="mobileDrawerNavSlot"></div>
+            <div class="mobile-drawer-slot" id="mobileDrawerActionsSlot"></div>
+        </aside>
         <header class="app-header">
             <a class="app-brand" href="#" aria-label="Cyberpunk RED Companion">
                 <span class="brand-mark" aria-hidden="true">C</span>
@@ -103,6 +113,9 @@
                 <button type="button" class="mode-btn is-active" data-mode="player" aria-pressed="true"><span data-icon="user" data-icon-size="15"></span><span class="mode-label">Игрок</span></button>
                 <button type="button" class="mode-btn" data-mode="gm" aria-pressed="false"><span data-icon="bot" data-icon-size="15"></span><span class="mode-label">Мастер</span></button>
             </div>
+            <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Открыть меню" aria-expanded="false" aria-controls="mobileDrawer">
+                <span></span><span></span><span></span>
+            </button>
             <form class="search-bar" role="search" onsubmit="return false">
                 <span class="search-icon" data-icon="search" data-icon-size="16"></span>
                 <input type="text" id="globalSearch" placeholder="Поиск по приложению…" autocomplete="off">
@@ -1558,6 +1571,7 @@
                             <li><strong>✨ Исправлено:</strong> Автоогонь подтягивает оружие, РЕФ и навык из карточки персонажа и синхронизируется с калькулятором атаки</li>
                             <li><strong>✨ Исправлено:</strong> Таблица дистанции больше не перекрывает карточку и не растягивает страницу; в мастере кибердека не выдаётся по умолчанию</li>
                             <li><strong>✨ Добавлено:</strong> Соло: механика «Боевое чутьё» с распределением очков (Отражение повреждений, Рефлекторная инициатива, Точная атака, Выявление слабости, Обнаружение угроз, Восстановление после осечки) в калькуляторе боя</li>
+                            <li><strong>✨ Добавлено:</strong> Мобильное бургер-меню: навигация, поиск и действия шапки в выезжающей панели; улучшены мобильные подвкладки и отступы</li>
                         </ul>
                     </div>
                     <div class="changelog-version">
